@@ -120,10 +120,10 @@ class MockSoCDebugInterface(BaseProtocolInterface):
     Realistic in-memory mock of the SoCDebug ADP controller, AHB bus,
     core step controller FSM, and clock divider registers.
     """
-    def __init__(self, clk_freq=50_000_000, default_baud=115200, default_ft_div=1):
+    def __init__(self, clk_freq=100_000_000, default_baud=115200, default_ft_div=1):
         self.clk_freq = clk_freq
         self.current_baud = default_baud
-        self.uart_div = clk_freq // default_baud # 434 (0x01B2)
+        self.uart_div = clk_freq // default_baud # 868 (0x0364)
         self.ft_div = default_ft_div            # 1 (FPGA default)
         self.addr = 0x80000000
         self.val = 0x00000000
@@ -354,7 +354,7 @@ class MockSoCDebugInterface(BaseProtocolInterface):
 
 
 class SoCDebugTester:
-    def __init__(self, iface: BaseProtocolInterface, clk_freq=50_000_000, verbose=True):
+    def __init__(self, iface: BaseProtocolInterface, clk_freq=100_000_000, verbose=True):
         self.iface = iface
         self.clk_freq = clk_freq
         self.verbose = verbose
@@ -682,11 +682,11 @@ class SoCDebugTester:
         r_uart_div = self.send_cmd("R")
         self.send_cmd("A 0B0000E4")
         r_ft_div = self.send_cmd("R")
-        self.record_result("Read Default UART Divider via AHB (434)", "0x000001b2" in r_uart_div, f"UART={r_uart_div}")
+        self.record_result("Read Default UART Divider via AHB (868)", "0x00000364" in r_uart_div, f"UART={r_uart_div}")
         self.record_result("Read Default FT1248 Divider via AHB (1)", "0x00000001" in r_ft_div, f"FT={r_ft_div}")
 
-        # 5.2 Core writes 217 (230400 baud) to 0x0B00_00E0 via AHB
-        print("[*] 5.2 Core Writing 217 (230400 Baud) to 0x0B00_00E0 via AHB Slave...")
+        # 5.2 Core writes 217 (460800 baud at 100MHz) to 0x0B00_00E0 via AHB
+        print("[*] 5.2 Core Writing 217 to 0x0B00_00E0 via AHB Slave...")
         self.send_cmd("A 0B0000E0")
         self.send_cmd("W 000000D9")
         # Query via debugger command 'B'
@@ -700,15 +700,15 @@ class SoCDebugTester:
         d_query = self.send_cmd("D")
         self.record_result("Debugger 'D' Reflects Core AHB FT1248 Write (8)", "0x08" in d_query, f"Resp={d_query}")
 
-        # 5.4 Debugger restores dividers via command 'B 0101b2' and 'D 01'
-        print("[*] 5.4 Debugger Restoring Dividers via ADP Command 'B 0101b2' & 'D 01'...")
-        self.send_cmd("B 0101b2")
+        # 5.4 Debugger restores dividers via command 'B 010364' and 'D 01'
+        print("[*] 5.4 Debugger Restoring Dividers via ADP Command 'B 010364' & 'D 01'...")
+        self.send_cmd("B 010364")
         self.send_cmd("D 01")
         self.send_cmd("A 0B0000E0")
         r_restore_uart = self.send_cmd("R")
         self.send_cmd("A 0B0000E4")
         r_restore_ft = self.send_cmd("R")
-        self.record_result("Core AHB Read Reflects Debugger Restore (UART=434)", "0x000001b2" in r_restore_uart, f"UART={r_restore_uart}")
+        self.record_result("Core AHB Read Reflects Debugger Restore (UART=868)", "0x00000364" in r_restore_uart, f"UART={r_restore_uart}")
         self.record_result("Core AHB Read Reflects Debugger Restore (FT=1)", "0x00000001" in r_restore_ft, f"FT={r_restore_ft}")
 
         # 5.5 Core Execution of Instructions to Switch Baud Rate to 230400
@@ -742,11 +742,11 @@ class SoCDebugTester:
         b_switched = self.send_cmd("B")
         self.record_result("CPU Core Instruction Execution Changed Baud Rate to 230400", "00d9" in b_switched.lower(), f"Resp={b_switched}")
 
-        # Restore back to 115200 baud via debugger command 'B 0101b2'
-        print("[*] 5.6 Restoring 115200 Baud via Debugger Command 'B 0101b2'...")
-        self.send_cmd("B 0101b2")
+        # Restore back to 115200 baud via debugger command 'B 010364'
+        print("[*] 5.6 Restoring 115200 Baud via Debugger Command 'B 010364'...")
+        self.send_cmd("B 010364")
         b_final = self.send_cmd("B")
-        self.record_result("Debugger Command Restored 115200 Baud (0x01B2 = 434)", "01b2" in b_final.lower(), f"Resp={b_final}")
+        self.record_result("Debugger Command Restored 115200 Baud (0x0364 = 868)", "0364" in b_final.lower(), f"Resp={b_final}")
 
     def run_all(self, test_filter="all", bin_path="step_test.bin"):
         t0 = time.time()
@@ -791,8 +791,8 @@ def main():
                         help="Run using full in-memory simulator without hardware")
     parser.add_argument("--test", choices=["all", "step", "clkdiv", "uart", "ft1248", "debug", "postmortem"], default="all",
                         help="Subset of tests to run (default: all)")
-    parser.add_argument("--clk-freq", type=int, default=50_000_000,
-                        help="SoC Core clock frequency in Hz (default: 50 MHz for FPGA)")
+    parser.add_argument("--clk-freq", type=int, default=100_000_000,
+                        help="SoC Core clock frequency in Hz (default: 100 MHz for FPGA)")
     parser.add_argument("--program", default="step_test.bin",
                         help="Binary program to load for step testing (default: step_test.bin)")
 

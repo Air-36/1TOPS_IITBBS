@@ -26,11 +26,11 @@
 ////////////////////////////////////////////////////////////////////////////////
 
 module tops_soc_zcu102_top #(
-  parameter CLK_FREQ    = 50_000_000,   // 50 MHz SoC clock from the MMCM (same as Basys 3)
+  parameter CLK_FREQ    = 100_000_000,  // 100 MHz SoC clock from the MMCM
   parameter BAUD_RATE   = 115200,       // Debugger UART baud rate
   parameter PROMPT_CHAR = "]",          // ADP CLI prompt
   parameter FT_WIDTH    = 1,            // FT1248 bus width (1-bit on PMOD0)
-  parameter FT_CLKDIV   = 8'd1          // FT1248 SCLK = 50 MHz / (2 * (1 + 1)) = 12.5 MHz
+  parameter FT_CLKDIV   = 8'd1          // FT1248 SCLK = 100 MHz / (2 * (1 + 1)) = 25.0 MHz
 ) (
   // 1. Clock: one board oscillator, selected at build time (only that pair exists as ports,
   //    so only its constraints/IOSTANDARD are applied: constrs/zcu102_clk125.xdc or _si570.xdc)
@@ -87,9 +87,9 @@ module tops_soc_zcu102_top #(
   assign UART2_RXD_I_FPGA_TXD = uart_tx;
 
   // -------------------------------------------------------------------------
-  // On-chip clock generation: board oscillator -> MMCME4 -> 50 MHz SoC clock
-  //   CLK125: 125 MHz x 8 = 1000 MHz VCO / 20 = 50 MHz
-  //   SI570 : 300 MHz x 4 = 1200 MHz VCO / 24 = 50 MHz
+  // On-chip clock generation: board oscillator -> MMCME4 -> 100 MHz SoC clock
+  //   CLK125: 125 MHz x 8 = 1000 MHz VCO / 10 = 100 MHz
+  //   SI570 : 300 MHz x 4 = 1200 MHz VCO / 12 = 100 MHz
   // -------------------------------------------------------------------------
   wire clk_soc;
   wire mmcm_locked;
@@ -98,11 +98,11 @@ module tops_soc_zcu102_top #(
 `ifdef ZCU102_CLK_SI570
   localparam real  IN_PERIOD = 3.333;   // 300 MHz
   localparam real  MULT      = 4.0;     // VCO 1200 MHz
-  localparam real  DIV0      = 24.0;    // 50 MHz
+  localparam real  DIV0      = 12.0;    // 100 MHz
 `else
   localparam real  IN_PERIOD = 8.000;   // 125 MHz
   localparam real  MULT      = 8.0;     // VCO 1000 MHz
-  localparam real  DIV0      = 20.0;    // 50 MHz
+  localparam real  DIV0      = 10.0;    // 100 MHz
 `endif
 
   wire clk_ibuf;                        // after the differential input buffer
@@ -165,11 +165,12 @@ module tops_soc_zcu102_top #(
   // -------------------------------------------------------------------------
   // Synchronous UART RX Monitor & Activity / Character ']' Detector
   // -------------------------------------------------------------------------
-  // Baud timing: at 50 MHz SoC clock and 115200 baud, bit period is 434 cycles.
-  localparam int UART_CLKS_PER_BIT = CLK_FREQ / BAUD_RATE; // 50_000_000 / 115200 = 434
-  localparam int UART_HALF_BIT     = UART_CLKS_PER_BIT / 2; // 217
+  // Baud timing: at 100 MHz SoC clock and 115200 baud, bit period is 868 cycles.
+  localparam int UART_CLKS_PER_BIT = CLK_FREQ / BAUD_RATE; // 100_000_000 / 115200 = 868
+  localparam int UART_HALF_BIT     = UART_CLKS_PER_BIT / 2; // 434
   localparam int CLK_CNT_W         = $clog2(UART_CLKS_PER_BIT + 1);
-  localparam int PULSE_CYCLES      = CLK_FREQ / 5;          // ~200 ms visible blink (10,000,000 cycles)
+  localparam int PULSE_CYCLES      = CLK_FREQ / 5;          // ~200 ms visible blink (20,000,000 cycles)
+  localparam int PULSE_CNT_W       = $clog2(PULSE_CYCLES + 1);
   localparam [7:0] TARGET_CHAR     = 8'h5D;                 // ASCII ']' (0x5D)
 
   // 1. Two-stage synchronizer to prevent metastability on asynchronous uart_rx input
@@ -270,7 +271,7 @@ module tops_soc_zcu102_top #(
   wire char_match = rx_byte_valid && (rx_byte == TARGET_CHAR);
   wire any_byte   = rx_byte_valid;
 
-  logic [23:0] pulse_timer;
+  logic [PULSE_CNT_W-1:0] pulse_timer;
   logic        sticky_match;
 
   always_ff @(posedge clk_soc) begin
@@ -285,7 +286,7 @@ module tops_soc_zcu102_top #(
 
       // Pulse stretcher: keeps LED ON for ~200ms when any byte arrives
       if (any_byte) begin
-        pulse_timer <= PULSE_CYCLES[23:0];
+        pulse_timer <= PULSE_CYCLES[PULSE_CNT_W-1:0];
       end else if (pulse_timer > 0) begin
         pulse_timer <= pulse_timer - 1'b1;
       end
@@ -301,8 +302,8 @@ module tops_soc_zcu102_top #(
   // -------------------------------------------------------------------------
   wire TrapM;
   logic       trap_seen;
-  logic [24:0] heartbeat = '0;                // free-running; FPGA registers power up at 0
-  logic [23:0] spi_pulse;
+  logic [25:0] heartbeat = '0;                // free-running; FPGA registers power up at 0
+  logic [PULSE_CNT_W-1:0] spi_pulse;
   always_ff @(posedge clk_soc) begin
     heartbeat <= heartbeat + 1'b1;
     if (reset_ext) begin
@@ -310,7 +311,7 @@ module tops_soc_zcu102_top #(
       spi_pulse <= '0;
     end else begin
       if (TrapM) trap_seen <= 1'b1;
-      if (!PMOD0_0)              spi_pulse <= PULSE_CYCLES[23:0];   // CS asserted
+      if (!PMOD0_0)              spi_pulse <= PULSE_CYCLES[PULSE_CNT_W-1:0];   // CS asserted
       else if (spi_pulse != '0)  spi_pulse <= spi_pulse - 1'b1;
     end
   end
@@ -318,7 +319,7 @@ module tops_soc_zcu102_top #(
   assign GPIO_LED_4 = mmcm_locked;
   assign GPIO_LED_5 = trap_seen;
   assign GPIO_LED_6 = (spi_pulse != '0);
-  assign GPIO_LED_7 = heartbeat[24];          // 50 MHz / 2^25 = ~1.5 Hz
+  assign GPIO_LED_7 = heartbeat[25];          // 100 MHz / 2^26 = ~1.5 Hz
 
   // -------------------------------------------------------------------------
   // SPI boot interface (PMOD0 top row). CS is decoded combinationally from the SPI

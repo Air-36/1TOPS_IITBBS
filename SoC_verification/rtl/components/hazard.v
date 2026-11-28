@@ -27,6 +27,7 @@ module hazard (
     // Global Pipeline Stall Controls
     output       StallF,
     output       StallD,
+    output       StallIFU,
     output       StallE,
     output       StallM,
     output       StallW,
@@ -57,8 +58,11 @@ module hazard (
             ForwardBE = 2'b00; // No forwarding
     end
 
-    // Load-Use Data Hazard (only active for memory load: ResultSrcE == 3'b001)
-    wire lwStall = (ResultSrcE == 3'b001) & ((Rs1D == RdE) | (Rs2D == RdE)) & (RdE != 5'd0);
+    // Load-Use and CSR-Use Data Hazard:
+    //   ResultSrcE == 3'b001 (Mem Load) or 3'b100 (CSR Read)
+    // Stall 1 cycle so dependent instruction receives registered W-stage result
+    // instead of combinational M-stage CSR read forwarding.
+    wire lwStall = ((ResultSrcE == 3'b001) | (ResultSrcE == 3'b100)) & ((Rs1D == RdE) | (Rs2D == RdE)) & (RdE != 5'd0);
 
     // Full Pipeline Stall Cascade for AHB Wait-States:
     // If LSU is waiting for memory/peripheral, freeze the entire machine.
@@ -66,11 +70,12 @@ module hazard (
     // A pipeline flush (branch, jump, trap) overrides IFU fetch stalls so PC can be redirected.
     wire FlushCause = PCSrcE || TrapM || mretM;
 
-    assign StallW = LSUStallM | ExternalStall;
-    assign StallM = LSUStallM | ExternalStall;
-    assign StallE = LSUStallM | ExternalStall;
-    assign StallD = LSUStallM | (lwStall & ~FlushCause) | ExternalStall;
-    assign StallF = LSUStallM | ((IFUStallF | lwStall) & ~FlushCause) | ExternalStall;
+    assign StallW   = LSUStallM | ExternalStall;
+    assign StallM   = LSUStallM | ExternalStall;
+    assign StallE   = LSUStallM | ExternalStall;
+    assign StallD   = LSUStallM | (lwStall & ~FlushCause) | ExternalStall;
+    assign StallIFU = LSUStallM | lwStall | ExternalStall;
+    assign StallF   = LSUStallM | ((IFUStallF | lwStall) & ~FlushCause) | ExternalStall;
 
     // Pipeline Flushes (Gated during bus wait-states and external debugger freeze)
     assign FlushD = (!LSUStallM) && (!ExternalStall) && FlushCause;

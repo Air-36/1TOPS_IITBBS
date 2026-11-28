@@ -78,6 +78,38 @@ class soc_plic_irq_test extends soc_base_test;
             `uvm_info("TEST", "MExtInt successfully ASSERTED at SoC boundary via PLIC routing!", UVM_LOW)
         end
 
+        // Phase 3b: Corner Cases - Threshold Masking & Enable Masking
+        `uvm_info("TEST", "--- Phase 3b: Testing PLIC Threshold & Enable Masking ---", UVM_LOW)
+        // Threshold == Priority (4 >= 4) must mask the interrupt
+        ahb_seq.write_word(PLIC_THRESHOLD, 32'd4);
+        #40;
+        if (env.irq_vif.mext_int !== 1'b0) begin
+            `uvm_error("TEST", "MExtInt was NOT masked when PLIC_THRESHOLD == Priority (4)!")
+        end
+        ahb_seq.read_check(PLIC_CLAIM, 32'd0, 32'h7, "Claim returns 0 when masked by threshold");
+
+        // Lower Threshold < Priority (3 < 4) -> MExtInt must re-assert
+        ahb_seq.write_word(PLIC_THRESHOLD, 32'd3);
+        #40;
+        if (env.irq_vif.mext_int !== 1'b1) begin
+            `uvm_error("TEST", "MExtInt did NOT re-assert when PLIC_THRESHOLD lowered to 3!")
+        end
+
+        // Disable Source 2 in PLIC_ENABLE -> MExtInt must deassert
+        ahb_seq.write_word(PLIC_ENABLE, 32'd0);
+        #40;
+        if (env.irq_vif.mext_int !== 1'b0) begin
+            `uvm_error("TEST", "MExtInt was NOT masked when PLIC_ENABLE == 0!")
+        end
+
+        // Re-enable Source 2 & restore Threshold 0
+        ahb_seq.write_word(PLIC_THRESHOLD, 32'd0);
+        ahb_seq.write_word(PLIC_ENABLE, 32'd4);
+        #40;
+        if (env.irq_vif.mext_int !== 1'b1) begin
+            `uvm_error("TEST", "MExtInt did NOT re-assert after PLIC_ENABLE restored!")
+        end
+
         // Phase 4: Claim Interrupt via AHB Bus
         `uvm_info("TEST", "--- Phase 4: Claiming Interrupt from PLIC via AHB Bus ---", UVM_LOW)
         ahb_seq.read_check(PLIC_CLAIM, 32'd2, 32'h7, "Claimed Source ID == 2 (GPIO)");

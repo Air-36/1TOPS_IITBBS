@@ -8,12 +8,12 @@
 // Top-level FPGA wrapper for 1TOPS SoC (sourced from 1tops_soc/source/)
 
 module tops_soc_fpga_top #(
-  parameter CLK_FREQ    = 50_000_000, // 50 MHz SoC clock from on-chip MMCM
+  parameter CLK_FREQ    = 100_000_000, // 100 MHz SoC clock from on-chip MMCM
   parameter BAUD_RATE   = 115200,     // Debugger UART baud rate
   parameter PROMPT_CHAR = "]",        // ADP CLI prompt
   // NOTE: Sourced strictly from source/debugger/socdebug_adp_control.v
   parameter FT_WIDTH    = 1,          // FT1248 bus width (1-bit on Basys 3 PMOD JB)
-  parameter FT_CLKDIV   = 8'd1        // SCLK = 50 MHz / (2 * (1 + 1)) = 12.5 MHz FT1248 clock
+  parameter FT_CLKDIV   = 8'd1        // SCLK = 100 MHz / (2 * (1 + 1)) = 25.0 MHz FT1248 clock
 ) (
   // 1. Clock and Reset (Basys 3 Onboard)
   input  logic                clk,              // 100 MHz on-board oscillator (Pin W5)
@@ -48,7 +48,7 @@ module tops_soc_fpga_top #(
 );
 
   // -------------------------------------------------------------------------
-  // On-Chip Clock Generation: 100 MHz (Pin W5) -> 50 MHz SoC Core Clock
+  // On-Chip Clock Generation: 100 MHz (Pin W5) -> 100 MHz SoC Core Clock
   // -------------------------------------------------------------------------
   wire clk_soc;
   wire mmcm_locked;
@@ -62,7 +62,7 @@ module tops_soc_fpga_top #(
     .CLKFBOUT_MULT_F    (10.0),       // VCO = 100 MHz * 10.0 = 1000 MHz (Valid: 600-1200 MHz)
     .CLKFBOUT_PHASE     (0.0),
     .CLKIN1_PERIOD      (10.0),       // 100 MHz input
-    .CLKOUT0_DIVIDE_F   (20.0),       // Output = 1000 MHz / 20.0 = 50.0 MHz
+    .CLKOUT0_DIVIDE_F   (10.0),       // Output = 1000 MHz / 10.0 = 100.0 MHz
     .CLKOUT0_DUTY_CYCLE (0.5),
     .CLKOUT0_PHASE      (0.0),
     .DIVCLK_DIVIDE      (1),
@@ -107,11 +107,12 @@ module tops_soc_fpga_top #(
   // -------------------------------------------------------------------------
   // Synchronous UART RX Monitor & Activity / Character ']' Detector
   // -------------------------------------------------------------------------
-  // Baud timing: at 50 MHz SoC clock and 115200 baud, bit period is 434 cycles.
-  localparam int UART_CLKS_PER_BIT = CLK_FREQ / BAUD_RATE; // 50_000_000 / 115200 = 434
-  localparam int UART_HALF_BIT     = UART_CLKS_PER_BIT / 2; // 217
+  // Baud timing: at 100 MHz SoC clock and 115200 baud, bit period is 868 cycles.
+  localparam int UART_CLKS_PER_BIT = CLK_FREQ / BAUD_RATE; // 100_000_000 / 115200 = 868
+  localparam int UART_HALF_BIT     = UART_CLKS_PER_BIT / 2; // 434
   localparam int CLK_CNT_W         = $clog2(UART_CLKS_PER_BIT + 1);
-  localparam int PULSE_CYCLES      = CLK_FREQ / 5;          // ~200 ms visible blink (10,000,000 cycles)
+  localparam int PULSE_CYCLES      = CLK_FREQ / 5;          // ~200 ms visible blink (20,000,000 cycles)
+  localparam int PULSE_CNT_W       = $clog2(PULSE_CYCLES + 1);
   localparam [7:0] TARGET_CHAR     = 8'h5D;                 // ASCII ']' (0x5D)
 
   // 1. Two-stage synchronizer to prevent metastability on asynchronous uart_rx input
@@ -212,7 +213,7 @@ module tops_soc_fpga_top #(
   wire char_match = rx_byte_valid && (rx_byte == TARGET_CHAR);
   wire any_byte   = rx_byte_valid;
 
-  logic [23:0] pulse_timer;
+  logic [PULSE_CNT_W-1:0] pulse_timer;
   logic        sticky_match;
 
   always_ff @(posedge clk_soc) begin
@@ -227,7 +228,7 @@ module tops_soc_fpga_top #(
 
       // Pulse stretcher: keeps LED ON for ~200ms when any byte arrives
       if (any_byte) begin
-        pulse_timer <= PULSE_CYCLES[23:0];
+        pulse_timer <= PULSE_CYCLES[PULSE_CNT_W-1:0];
       end else if (pulse_timer > 0) begin
         pulse_timer <= pulse_timer - 1'b1;
       end

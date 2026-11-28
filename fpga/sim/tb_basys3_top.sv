@@ -13,12 +13,12 @@
 // =============================================================================
 `timescale 1ns/1ps
 module tb_basys3_top;
-  localparam integer CLK_FREQ = 50_000_000;
+  localparam integer CLK_FREQ = 100_000_000;
   localparam integer BAUD     = 115200;
   localparam integer BIT_CLKS = CLK_FREQ / BAUD;     // same integer divider as the debugger
 
   reg  clk = 1'b0;
-  always #10 clk = ~clk;                             // 50 MHz (sim bypasses the MMCM)
+  always #5 clk = ~clk;                              // 100 MHz (sim bypasses the MMCM)
 
   reg  btnc = 1'b1;                                  // btnC pressed at power-on
   reg  sw0 = 1'b0, sw1 = 1'b0;                       // dbg_sel, boot_mode

@@ -66,6 +66,9 @@ test_reset: compile
 test_single_rw: compile
 	$(VSIM) -c -voptargs="+acc" +UVM_TESTNAME=soc_ahb_single_rw_test +UVM_VERBOSITY=UVM_LOW -do "run -all; quit -f" work.tb_soc_coreless_top
 
+test_subword: compile
+	$(VSIM) -c -voptargs="+acc" +UVM_TESTNAME=soc_ahb_subword_test +UVM_VERBOSITY=UVM_LOW -do "run -all; quit -f" work.tb_soc_coreless_top
+
 test_addr_decode: compile
 	$(VSIM) -c -voptargs="+acc" +UVM_TESTNAME=soc_ahb_address_decode_test +UVM_VERBOSITY=UVM_LOW -do "run -all; quit -f" work.tb_soc_coreless_top
 

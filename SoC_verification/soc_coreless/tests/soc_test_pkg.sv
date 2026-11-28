@@ -18,6 +18,7 @@ package soc_test_pkg;
     `include "soc_base_test.sv"
     `include "soc_reset_test.sv"
     `include "soc_ahb_single_rw_test.sv"
+    `include "soc_ahb_subword_test.sv"
     `include "soc_ahb_address_decode_test.sv"
     `include "soc_gpio_vip_test.sv"
     `include "soc_clint_irq_test.sv"

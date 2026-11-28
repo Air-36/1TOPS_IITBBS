@@ -35,15 +35,20 @@ class soc_scoreboard extends uvm_scoreboard;
     virtual function void write_ahb(ahb_transfer#(32, 32) tr);
         total_ahb_trans++;
 
-        // Track DRAM write/read integrity
+        // Track DRAM write/read integrity (respecting HWSTRB byte enables)
         if (tr.addr >= 32'h8001_0000 && tr.addr < 32'h8001_8000) begin
+            bit [31:0] word_addr = {tr.addr[31:2], 2'b00};
             if (tr.write) begin
-                shadow_dram[tr.addr] = tr.data;
-            end else if (shadow_dram.exists(tr.addr)) begin
-                if (tr.rdata !== shadow_dram[tr.addr]) begin
+                bit [31:0] cur = shadow_dram.exists(word_addr) ? shadow_dram[word_addr] : 32'h0;
+                for (int b = 0; b < 4; b++) begin
+                    if (tr.strb[b]) cur[8*b +: 8] = tr.data[8*b +: 8];
+                end
+                shadow_dram[word_addr] = cur;
+            end else if (shadow_dram.exists(word_addr)) begin
+                if (tr.rdata !== shadow_dram[word_addr]) begin
                     `uvm_error("SCB_DRAM_MISMATCH",
                                $sformatf("[DRAM 0x%08h] Read: 0x%08h != Expected: 0x%08h",
-                                         tr.addr, tr.rdata, shadow_dram[tr.addr]))
+                                         word_addr, tr.rdata, shadow_dram[word_addr]))
                     error_count++;
                 end
             end

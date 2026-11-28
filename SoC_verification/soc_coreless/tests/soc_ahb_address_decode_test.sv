@@ -82,6 +82,34 @@ class soc_ahb_address_decode_test extends soc_base_test;
         ahb_seq.write_word(32'h8001_7FFC, 32'h7777_8888);
         ahb_seq.read_check(32'h8001_7FFC, 32'h7777_8888, 32'hFFFF_FFFF, "DRAM Boundary");
 
+        // 12. Unmapped Addresses & Out-of-Bounds Boundary Isolation
+        `uvm_info("TEST", "--- Checking Unmapped Regions & Boundary Non-Aliasing ---", UVM_LOW)
+        ahb_seq.write_word(32'h2000_0000, 32'hDEAD_BEEF);
+        ahb_seq.read_word(32'h2000_0000, rd_val, resp);
+        if (resp !== 1'b0 || rd_val !== 32'h0000_0000) begin
+            `uvm_error("TEST", $sformatf("Unmapped 0x2000_0000 unexpected resp=%0b data=0x%08h", resp, rd_val))
+        end
+
+        ahb_seq.read_word(32'h4000_0000, rd_val, resp);
+        if (resp !== 1'b0 || rd_val !== 32'h0000_0000) begin
+            `uvm_error("TEST", $sformatf("Unmapped 0x4000_0000 unexpected resp=%0b data=0x%08h", resp, rd_val))
+        end
+
+        // Write 1 word past IRAM & DRAM end and verify base words did not alias
+        ahb_seq.write_word(32'h8000_8000, 32'hBAD0_0001);
+        ahb_seq.read_word(32'h8000_8000, rd_val, resp);
+        if (rd_val !== 32'h0000_0000) begin
+            `uvm_error("TEST", $sformatf("Past-IRAM 0x8000_8000 returned non-zero: 0x%08h", rd_val))
+        end
+        ahb_seq.read_check(32'h8000_0000, 32'h1111_2222, 32'hFFFF_FFFF, "IRAM Base Uncorrupted");
+
+        ahb_seq.write_word(32'h8001_8000, 32'hBAD0_0002);
+        ahb_seq.read_word(32'h8001_8000, rd_val, resp);
+        if (rd_val !== 32'h0000_0000) begin
+            `uvm_error("TEST", $sformatf("Past-DRAM 0x8001_8000 returned non-zero: 0x%08h", rd_val))
+        end
+        ahb_seq.read_check(32'h8001_0000, 32'h5555_6666, 32'hFFFF_FFFF, "DRAM Base Uncorrupted");
+
         `uvm_info("TEST", "==================================================", UVM_NONE)
         `uvm_info("TEST", " FULL ADDRESS DECODING TEST PASSED SUCCESSFULLY!  ", UVM_NONE)
         `uvm_info("TEST", "==================================================", UVM_NONE)

@@ -14,12 +14,12 @@
 // =============================================================================
 `timescale 1ns/1ps
 module tb_zcu102_top;
-  localparam integer CLK_FREQ = 50_000_000;
+  localparam integer CLK_FREQ = 100_000_000;
   localparam integer BAUD     = 115200;
   localparam integer BIT_CLKS = CLK_FREQ / BAUD;     // same integer divider as the debugger
 
   reg  clk = 1'b0;
-  always #10 clk = ~clk;                             // 50 MHz (sim bypasses the MMCM)
+  always #5 clk = ~clk;                              // 100 MHz (sim bypasses the MMCM)
 
   reg  cpu_reset = 1'b1;                             // SW20 pressed at power-on
   reg  dip0 = 1'b0, dip1 = 1'b0;                     // SW13.1 dbg_sel, SW13.2 boot_mode

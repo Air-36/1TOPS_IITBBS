@@ -87,13 +87,10 @@ module cpu_exec_monitor (
                     if (HWDATA == 32'd1 || HWDATA == 32'd42) begin
                         test_passed <= 1'b1;
                         $display("[CPU_MONITOR @ %0t] >>> PASS DETECTED! Scratchpad = 0x%08x <<<", $time, HWDATA);
-<<<<<<< HEAD
                     end else if (fail_seen && (HWDATA & 1) && HWDATA != 1) begin
                         test_failed <= 1'b1;
                         error_code <= HWDATA >> 1;
                         $display("[CPU_MONITOR @ %0t] >>> FAIL DETECTED! Scratchpad Code = 0x%08x <<<", $time, HWDATA >> 1);
-=======
->>>>>>> origin/main
                     end
                 end
 

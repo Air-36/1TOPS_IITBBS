@@ -93,7 +93,7 @@ wire        FenceIE;
 wire        RegWriteM;
 wire        MemWriteM_raw;
 wire        RegWriteW;
-wire        StallF, StallD, StallE, StallM, StallW, FlushE, FlushD, FlushM;
+wire        StallF, StallD, StallIFU, StallE, StallM, StallW, FlushE, FlushD, FlushM;
 wire [1:0]  ForwardAE, ForwardBE;
 
 // CSR & Trap Signals
@@ -171,7 +171,7 @@ ahbinterface #(1'b0) ifu_bus (
     .HCLK(clk),
     .HRESETn(~reset),
     .Flush(FlushD),
-    .Stall(StallD),
+    .Stall(StallIFU),
     .Req(1'b1),
     .Write(1'b0),
     .Addr(PC),
@@ -248,7 +248,7 @@ pl_reg_de plde(
 // EXECUTE STAGE (E)
 // =========================================================================
 wire [31:0] ResultM;
-mux5 #(32)  resmuxM(ALUResultM, 32'b0, PCPlus4M, lAuiPCM, CSRReadValM, ResultSrcM, ResultM);
+mux5 #(32)  resmuxM(ALUResultM, 32'b0, PCPlus4M, lAuiPCM, 32'b0, ResultSrcM, ResultM);
 
 mux3 #(32) FAE(ReadData1E, ResultW, ResultM, ForwardAE, SrcAE);
 mux3 #(32) FBE(ReadData2E, ResultW, ResultM, ForwardBE, WriteDataE);
@@ -492,7 +492,7 @@ hazard hazardunit(
     .IFUStallF(IFUStallF),
     .ExternalStall(ExternalStall),
     .ForwardAE(ForwardAE), .ForwardBE(ForwardBE),
-    .StallF(StallF), .StallD(StallD), .StallE(StallE), .StallM(StallM), .StallW(StallW),
+    .StallF(StallF), .StallD(StallD), .StallIFU(StallIFU), .StallE(StallE), .StallM(StallM), .StallW(StallW),
     .FlushD(FlushD), .FlushE(FlushE), .FlushM(FlushM)
 );
 
