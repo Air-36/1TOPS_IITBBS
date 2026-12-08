@@ -1,4 +1,4 @@
-SpyGlass run started at 12:20:26 PM on Nov 08 2026 
+SpyGlass run started at 04:17:23 AM on Dec 09 2026 
 
 SpyGlass Predictive Analyzer(R) - Version SpyGlass_vW-2024.09-SP2-8
 Synopsys TestMAX(TM)
@@ -135,11 +135,13 @@ Total Rules Enabled Only For Save : 36
              -batch \
              -nl \
              -top 'riscv_soc_ahb' \
+             -sgdc 'soc_constraints.sgdc' \
              -wdir './spyglass-1/riscv_soc_ahb/lint/lint_abstract' \
              -dbdir './spyglass-1/riscv_soc_ahb/.SG_SaveRestoreDB' \
              -mixed \
              -rules='LINT_abstract01' \
              -policy='lint' \
+             +define+SOC_LINT_SMALL_RAM \
              -enableSV \
              --goal_info 'lint/lint_abstract@' \
              -projectwdir './spyglass-1' \
@@ -257,10 +259,11 @@ Total Rules Enabled Only For Save : 36
              ../source/uncore/sysctrl_apb.sv
 
  Reading sgdc file "soc_constraints.sgdc" ...
+Performing unification checks on SGDC... done
 
 INFO [76]    Using './spyglass-1/riscv_soc_ahb/WORK/64' as the Work Directory for 64bit precompiled dump.
 Checking Rule SGDC_power_est29 (Rule 1 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
-Checking Rule PECHECK04 (Rule 2 of total 164) .... done (Time = 0.02s, Memory = 0.0K)
+Checking Rule PECHECK04 (Rule 2 of total 164) .... done (Time = 0.01s, Memory = 0.0K)
 Checking Rule PECHECK18 (Rule 3 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule PEMVDD01 (Rule 4 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule PrecompileLibCheck01 (Rule 5 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
@@ -304,7 +307,7 @@ Checking Rule SGDC_fifo01 (Rule 42 of total 164) .... done (Time = 0.00s, Memory
 Checking Rule SGDC_libgroup01 (Rule 43 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_libgroup02 (Rule 44 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_libgroup04 (Rule 45 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
-Checking Rule SGDC_power_data01 (Rule 46 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
+Checking Rule SGDC_power_data01 (Rule 46 of total 164) .... done (Time = 0.00s, Memory = 128.0K)
 Checking Rule SGDC_ungroup01 (Rule 47 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_abstract_port06 (Rule 48 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_abstract_port14 (Rule 49 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
@@ -315,8 +318,8 @@ Checking Rule CMD_ignorelibs01 (Rule 53 of total 164) .... done (Time = 0.00s, M
 Checking Rule ReportRuleNotRun (Rule 54 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule ReportStopSummary (Rule 55 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule ReportIgnoreSummary (Rule 56 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Analysis started: 3 sec, 2.72 sec, 2699796 KB, 5144872 KB
-##SGDEBUG [BENCHMARK_INCR]: Analysis started: 3 sec, 2.72 sec, 2699796 KB, 5144872 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Analysis started: 3 sec, 2.69 sec, 848660 KB, 3279048 KB
+##SGDEBUG [BENCHMARK_INCR]: Analysis started: 3 sec, 2.69 sec, 848660 KB, 3279048 KB
  Analyzing source file "../source/main/riscv_cpu.v" ....
  Analyzing source file "../source/main/soc/multiplier_ahb.v" ....
  Analyzing source file "../source/main/soc/riscv_soc_ahb.v" ....
@@ -365,22 +368,21 @@ Checking Rule ReportIgnoreSummary (Rule 56 of total 164) .... done (Time = 0.00s
  Analyzing source file "../source/uncore/uartPC16550D.sv" ....
  Analyzing source file "../source/uncore/uncore.sv" ....
  Analyzing source file "../source/uncore/sysctrl_apb.sv" ....
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Analysis finished: 3 sec, 2.74 sec, 2765596 KB, 5144872 KB
-##SGDEBUG [BENCHMARK_INCR]: Analysis finished: 0 sec, 0.02 sec, 65800 KB, 0 KB
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Elaboration started: 3 sec, 2.74 sec, 2765596 KB, 5144872 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Analysis finished: 3 sec, 2.71 sec, 914332 KB, 3279048 KB
+##SGDEBUG [BENCHMARK_INCR]: Analysis finished: 0 sec, 0.02 sec, 65672 KB, 0 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Elaboration started: 3 sec, 2.71 sec, 914332 KB, 3279048 KB
 ##SGDEBUG [BENCHMARK_INCR]: Elaboration started: 0 sec, 0.00 sec, 0 KB, 0 KB
  Elaborating Top Verilog Design Unit 'riscv_soc_ahb' ..... done
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Elaboration finished: 3 sec, 2.75 sec, 2831548 KB, 5144872 KB
-##SGDEBUG [BENCHMARK_INCR]: Elaboration finished: 0 sec, 0.00 sec, 65952 KB, 0 KB
-##SGDEBUG [BENCHMARK_ABSOLUTE]: RTL Semantic Checker started: 3 sec, 2.75 sec, 2831548 KB, 5144872 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Elaboration finished: 3 sec, 2.71 sec, 980252 KB, 3279048 KB
+##SGDEBUG [BENCHMARK_INCR]: Elaboration finished: 0 sec, 0.00 sec, 65920 KB, 0 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: RTL Semantic Checker started: 3 sec, 2.71 sec, 980252 KB, 3279048 KB
 ##SGDEBUG [BENCHMARK_INCR]: RTL Semantic Checker started: 0 sec, 0.00 sec, 0 KB, 0 KB
-##SGDEBUG [BENCHMARK_ABSOLUTE]: RTL Semantic Checker finished: 3 sec, 2.75 sec, 2831548 KB, 5144872 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: RTL Semantic Checker finished: 3 sec, 2.71 sec, 980252 KB, 3279048 KB
 ##SGDEBUG [BENCHMARK_INCR]: RTL Semantic Checker finished: 0 sec, 0.00 sec, 0 KB, 0 KB
-Checking Rule ElabSummary (Rule 57 of total 164) .... done (Time = 0.01s, Memory = 0.0K)
+Checking Rule ElabSummary (Rule 57 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule ViolationLimitReached (Rule 58 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule ReportCheckDataSummary (Rule 59 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
  Reading waiver file "./spyglass-1/riscv_soc_ahb/lint/lint_abstract/spyglass_spysch/constraint/spg_autogenerated_waivers.sgdc" ...
- Generating SGDC file "./spyglass-1/riscv_soc_ahb/lint/lint_abstract/spyglass_spysch/constraint/pragma2Constraint.sgdc" from pragmas in HDL source files ....
  Generating WAIVER file "./spyglass-1/riscv_soc_ahb/lint/lint_abstract/spyglass_spysch/waiver/pragma2Waiver.swl" from pragmas in HDL source files ....
  Reading waiver file "./spyglass-1/riscv_soc_ahb/lint/lint_abstract/spyglass_spysch/waiver/pragma2Waiver.swl" ...
  Reading included SGDC file "./spyglass-1/riscv_soc_ahb/lint/lint_abstract/spyglass_spysch/waiver/pragma2Waiver_varfile.swl" ....
@@ -399,16 +401,16 @@ Checking Rule HdlLibDuCheck (Rule 67 of total 164) .... done (Time = 0.00s, Memo
 Checking Rule RtlDesignInfo (Rule 68 of total 164)
 ##SGDEBUG [BENCHMARK_DATA]: Number of RTL Design Units = 47
 ##SGDEBUG: RTL statistics for Verilog design units:
-##SGDEBUG[BENCHMARK_DATA]: RTL Ports = 960 10147 455
-##SGDEBUG[BENCHMARK_DATA]: RTL Insts = 287
-##SGDEBUG[BENCHMARK_DATA]: RTL Nets = 693 7015 342
-##SGDEBUG[BENCHMARK_DATA]: RTL Terms = 1380 9993 461
+##SGDEBUG[BENCHMARK_DATA]: RTL Ports = 965 10183 456
+##SGDEBUG[BENCHMARK_DATA]: RTL Insts = 293
+##SGDEBUG[BENCHMARK_DATA]: RTL Nets = 721 7205 356
+##SGDEBUG[BENCHMARK_DATA]: RTL Terms = 1397 10029 462
 
 ##SGDEBUG: NOTE: Following estimated data is applicable for structural designs only.
 ##SGDEBUG:     In case of RTL designs, this data may differ significantly from the actual figure.
 ##SGDEBUG[BENCHMARK_DATA]: Estimated Flat Insts = 38
-##SGDEBUG[BENCHMARK_DATA]: Estimated Flat Nets = 3831
-##SGDEBUG[BENCHMARK_DATA]: Estimated Flat Terms = 6997
+##SGDEBUG[BENCHMARK_DATA]: Estimated Flat Nets = 3969
+##SGDEBUG[BENCHMARK_DATA]: Estimated Flat Terms = 6999
 ##SGDEBUG[BENCHMARK_DATA]: Estimated Flat Paths = 7
  .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule Pragma_setupa (Rule 69 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
@@ -578,7 +580,7 @@ Checking ELABDU Rules for designUnit imm_extend
     Checking Rule AcOvlRtl (Rule 80 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule AcOvlRtl (Rule 81 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule GenTopLevelBlocksForAutoSoc (Rule 82 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule Prereqs_Usage (Rule 83 of total 164) .... done (Time = 0.00s, Memory = -1832.0K)
+    Checking Rule Prereqs_Usage (Rule 83 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
 Checking ELABDU Rules for designUnit pl_reg_de
     Checking Rule Prereqs_ConstantInput-ML (Rule 77 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule Prereqs_ConstantInput-ML (Rule 78 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
@@ -817,125 +819,125 @@ Checking Rule SGDC_waive24 (Rule 86 of total 164) .... done (Time = 0.00s, Memor
 Checking Rule SGDC_waive25 (Rule 87 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_waive31 (Rule 88 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_waive35 (Rule 89 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Synthesis started: 3 sec, 3.08 sec, 2834492 KB, 5144872 KB
-##SGDEBUG [BENCHMARK_INCR]: Synthesis started: 0 sec, 0.33 sec, 2944 KB, 0 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Synthesis started: 3 sec, 3.05 sec, 983484 KB, 3279048 KB
+##SGDEBUG [BENCHMARK_INCR]: Synthesis started: 0 sec, 0.34 sec, 3232 KB, 0 KB
  Synthesizing module: multiplier_ahb (elaborated name: multiplier_ahb) ... (Module 1 of total 49)  done 
-     (Memory Used = -134480.0K(incr), 2769932.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = -134680.0K(incr), 918724.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: core_debug_ahb (elaborated name: core_debug_ahb) ... (Module 2 of total 49)  done 
-     (Memory Used = 272.0K(incr), 2770204.0K(tot), Cpu Time = 0.05s(incr))
+     (Memory Used = 416.0K(incr), 919140.0K(tot), Cpu Time = 0.05s(incr))
  Synthesizing module: sysctrl_apb (elaborated name: sysctrl_apb) ... (Module 3 of total 49)  done 
-     (Memory Used = 152.0K(incr), 2770356.0K(tot), Cpu Time = 0.02s(incr))
+     (Memory Used = -24.0K(incr), 919116.0K(tot), Cpu Time = 0.02s(incr))
  Synthesizing module: gpio_apb (elaborated name: gpio_apb) ... (Module 4 of total 49)  done 
-     (Memory Used = -120.0K(incr), 2770236.0K(tot), Cpu Time = 0.04s(incr))
+     (Memory Used = 24.0K(incr), 919140.0K(tot), Cpu Time = 0.04s(incr))
  Synthesizing module: spi_fifo (elaborated name: spi_fifo) ... (Module 5 of total 49)  done 
-     (Memory Used = -104.0K(incr), 2770132.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = 56.0K(incr), 919196.0K(tot), Cpu Time = 0.00s(incr))
  Synthesizing module: spi_controller (elaborated name: spi_controller) ... (Module 6 of total 49)  done 
-     (Memory Used = 24.0K(incr), 2770156.0K(tot), Cpu Time = 0.02s(incr))
+     (Memory Used = -32.0K(incr), 919164.0K(tot), Cpu Time = 0.02s(incr))
  Synthesizing module: spi_apb (elaborated name: spi_apb) ... (Module 7 of total 49)  done 
-     (Memory Used = 96.0K(incr), 2770252.0K(tot), Cpu Time = 0.02s(incr))
+     (Memory Used = -56.0K(incr), 919108.0K(tot), Cpu Time = 0.03s(incr))
  Synthesizing module: uart_apb (elaborated name: uart_apb) ... (Module 8 of total 49)  done 
-     (Memory Used = -56.0K(incr), 2770196.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = 216.0K(incr), 919324.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: plic_apb (elaborated name: plic_apb) ... (Module 9 of total 49)  done 
-     (Memory Used = 24.0K(incr), 2770220.0K(tot), Cpu Time = 0.02s(incr))
+     (Memory Used = -72.0K(incr), 919252.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: clint_apb (elaborated name: clint_apb) ... (Module 10 of total 49)  done 
-     (Memory Used = 56.0K(incr), 2770276.0K(tot), Cpu Time = 0.02s(incr))
+     (Memory Used = -104.0K(incr), 919148.0K(tot), Cpu Time = 0.02s(incr))
  Synthesizing module: rom_ahb (elaborated name: rom_ahb) ... (Module 11 of total 49)  done 
-     (Memory Used = -168.0K(incr), 2770108.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = 176.0K(incr), 919324.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: ahbapbbridge (elaborated name: ahbapbbridge) ... (Module 12 of total 49)  done 
-     (Memory Used = 192.0K(incr), 2770428.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = -56.0K(incr), 919396.0K(tot), Cpu Time = 0.00s(incr))
  Synthesizing module: ram_ahb (elaborated name: WORK_ram_ahb_32_32_32767_10000000000000010000000000000000_0_Xtest_dataXmemX_0_sm_7) ... (Module 13 of total 49)  done 
-     (Memory Used = 144.0K(incr), 2770572.0K(tot), Cpu Time = 0.07s(incr))
+     (Memory Used = 144.0K(incr), 919540.0K(tot), Cpu Time = 0.06s(incr))
  Synthesizing module: ram_ahb (elaborated name: WORK_ram_ahb_32_32_32767_10000000000000000000000000000000_0_Xtest_instrXmemX_0_sm_6) ... (Module 14 of total 49)  done 
-     (Memory Used = 24.0K(incr), 2770596.0K(tot), Cpu Time = 0.07s(incr))
+     (Memory Used = 176.0K(incr), 919716.0K(tot), Cpu Time = 0.07s(incr))
  Synthesizing module: uncore (elaborated name: uncore) ... (Module 15 of total 49)  done 
-     (Memory Used = -40.0K(incr), 2770556.0K(tot), Cpu Time = 0.02s(incr))
+     (Memory Used = -40.0K(incr), 919676.0K(tot), Cpu Time = 0.02s(incr))
  Synthesizing module: hazard (elaborated name: hazard) ... (Module 16 of total 49)  done 
-     (Memory Used = -56.0K(incr), 2770500.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = -56.0K(incr), 919620.0K(tot), Cpu Time = 0.00s(incr))
  Synthesizing module: mux5 (elaborated name: mux5) ... (Module 17 of total 49)  done 
-     (Memory Used = -24.0K(incr), 2770476.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = 96.0K(incr), 919716.0K(tot), Cpu Time = 0.00s(incr))
  Synthesizing module: pl_reg_mw (elaborated name: pl_reg_mw) ... (Module 18 of total 49)  done 
-     (Memory Used = 96.0K(incr), 2770572.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = -24.0K(incr), 919692.0K(tot), Cpu Time = 0.02s(incr))
  Synthesizing module: trap_unit (elaborated name: trap_unit) ... (Module 19 of total 49)  done 
-     (Memory Used = -56.0K(incr), 2770516.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = -56.0K(incr), 919636.0K(tot), Cpu Time = 0.00s(incr))
  Synthesizing module: csr_file (elaborated name: csr_file) ... (Module 20 of total 49)  done 
-     (Memory Used = 200.0K(incr), 2770716.0K(tot), Cpu Time = 0.05s(incr))
+     (Memory Used = 72.0K(incr), 919708.0K(tot), Cpu Time = 0.05s(incr))
  Synthesizing module: ebu (elaborated name: ebu) ... (Module 21 of total 49)  done 
-     (Memory Used = -40.0K(incr), 2770676.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = -40.0K(incr), 919668.0K(tot), Cpu Time = 0.00s(incr))
  Synthesizing module: ahbinterface (elaborated name: WORK_ahbinterface_1) ... (Module 22 of total 49)  done 
-     (Memory Used = -40.0K(incr), 2770636.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = 80.0K(incr), 919748.0K(tot), Cpu Time = 0.02s(incr))
  Synthesizing module: subword_unit (elaborated name: subword_unit) ... (Module 23 of total 49)  done 
-     (Memory Used = 80.0K(incr), 2770716.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = -40.0K(incr), 919708.0K(tot), Cpu Time = 0.00s(incr))
  Synthesizing module: pl_reg_em (elaborated name: pl_reg_em) ... (Module 24 of total 49)  done 
-     (Memory Used = -40.0K(incr), 2770676.0K(tot), Cpu Time = 0.03s(incr))
+     (Memory Used = 216.0K(incr), 919924.0K(tot), Cpu Time = 0.02s(incr))
  Synthesizing module: branching_unit (elaborated name: branching_unit) ... (Module 25 of total 49)  done 
-     (Memory Used = -40.0K(incr), 2770636.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = -40.0K(incr), 919884.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: mux2 (elaborated name: mux2) ... (Module 26 of total 49)  done 
-     (Memory Used = 128.0K(incr), 2770764.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = 104.0K(incr), 919988.0K(tot), Cpu Time = 0.00s(incr))
  Synthesizing module: adder (elaborated name: adder) ... (Module 27 of total 49)  done 
-     (Memory Used = -16.0K(incr), 2770748.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = -40.0K(incr), 919948.0K(tot), Cpu Time = 0.00s(incr))
  Synthesizing module: alu (elaborated name: alu) ... (Module 28 of total 49)  done 
-     (Memory Used = -120.0K(incr), 2770628.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = 32.0K(incr), 919980.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: mux3 (elaborated name: mux3) ... (Module 29 of total 49)  done 
-     (Memory Used = -24.0K(incr), 2770604.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = 0.0K(incr), 919980.0K(tot), Cpu Time = 0.00s(incr))
  Synthesizing module: pl_reg_de (elaborated name: pl_reg_de) ... (Module 30 of total 49)  done 
-     (Memory Used = 96.0K(incr), 2770700.0K(tot), Cpu Time = 0.02s(incr))
+     (Memory Used = 104.0K(incr), 920084.0K(tot), Cpu Time = 0.02s(incr))
  Synthesizing module: imm_extend (elaborated name: imm_extend) ... (Module 31 of total 49)  done 
-     (Memory Used = -24.0K(incr), 2770676.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = -24.0K(incr), 920060.0K(tot), Cpu Time = 0.00s(incr))
  Synthesizing module: reg_file (elaborated name: reg_file) ... (Module 32 of total 49)  done 
-     (Memory Used = 72.0K(incr), 2770748.0K(tot), Cpu Time = 0.04s(incr))
+     (Memory Used = 72.0K(incr), 920132.0K(tot), Cpu Time = 0.04s(incr))
  Synthesizing module: pl_reg_fd (elaborated name: pl_reg_fd) ... (Module 33 of total 49)  done 
-     (Memory Used = 232.0K(incr), 2770980.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = 96.0K(incr), 920228.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: ahbinterface (elaborated name: WORK_ahbinterface_0) ... (Module 34 of total 49)  done 
-     (Memory Used = 104.0K(incr), 2771084.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = -56.0K(incr), 920172.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: reset_ff (elaborated name: reset_ff) ... (Module 35 of total 49)  done 
-     (Memory Used = 96.0K(incr), 2771180.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = -24.0K(incr), 920148.0K(tot), Cpu Time = 0.00s(incr))
  Synthesizing module: datapath (elaborated name: datapath) ... (Module 36 of total 49)  done 
-     (Memory Used = -56.0K(incr), 2771124.0K(tot), Cpu Time = 0.02s(incr))
+     (Memory Used = 72.0K(incr), 920220.0K(tot), Cpu Time = 0.03s(incr))
  Synthesizing module: priv_decoder (elaborated name: priv_decoder) ... (Module 37 of total 49)  done 
-     (Memory Used = 0.0K(incr), 2771124.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = -24.0K(incr), 920196.0K(tot), Cpu Time = 0.00s(incr))
  Synthesizing module: alu_decoder (elaborated name: alu_decoder) ... (Module 38 of total 49)  done 
-     (Memory Used = -24.0K(incr), 2771100.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = 96.0K(incr), 920292.0K(tot), Cpu Time = 0.00s(incr))
  Synthesizing module: main_decoder (elaborated name: main_decoder) ... (Module 39 of total 49)  done 
-     (Memory Used = -56.0K(incr), 2771044.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = -56.0K(incr), 920236.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: controller (elaborated name: controller) ... (Module 40 of total 49)  done 
-     (Memory Used = -24.0K(incr), 2771020.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = 0.0K(incr), 920236.0K(tot), Cpu Time = 0.00s(incr))
  Synthesizing module: riscv_cpu (elaborated name: riscv_cpu) ... (Module 41 of total 49)  done 
-     (Memory Used = -24.0K(incr), 2770996.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = 0.0K(incr), 920236.0K(tot), Cpu Time = 0.00s(incr))
  Synthesizing module: ahb_mux (elaborated name: ahb_mux) ... (Module 42 of total 49)  done 
-     (Memory Used = 208.0K(incr), 2771204.0K(tot), Cpu Time = 0.02s(incr))
+     (Memory Used = -40.0K(incr), 920196.0K(tot), Cpu Time = 0.02s(incr))
  Synthesizing module: core_step_controller (elaborated name: core_step_controller) ... (Module 43 of total 49)  done 
-     (Memory Used = -104.0K(incr), 2771100.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = -104.0K(incr), 920092.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: socdebug_adp_control (elaborated name: socdebug_adp_control) ... (Module 44 of total 49)  done 
-     (Memory Used = 400.0K(incr), 2771500.0K(tot), Cpu Time = 0.16s(incr))
+     (Memory Used = 400.0K(incr), 920492.0K(tot), Cpu Time = 0.15s(incr))
  Synthesizing module: socdebug_ahb (elaborated name: socdebug_ahb) ... (Module 45 of total 49)  done 
-     (Memory Used = -40.0K(incr), 2771460.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = -40.0K(incr), 920452.0K(tot), Cpu Time = 0.00s(incr))
  Synthesizing module: socdebug_ft1248_control (elaborated name: socdebug_ft1248_control) ... (Module 46 of total 49)  done 
-     (Memory Used = 48.0K(incr), 2771508.0K(tot), Cpu Time = 0.02s(incr))
+     (Memory Used = 48.0K(incr), 920500.0K(tot), Cpu Time = 0.02s(incr))
  Synthesizing module: socdebug_uart (elaborated name: socdebug_uart) ... (Module 47 of total 49)  done 
-     (Memory Used = 200.0K(incr), 2771708.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = 200.0K(incr), 920700.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: riscv_debugger_top (elaborated name: riscv_debugger_top) ... (Module 48 of total 49)  done 
-     (Memory Used = -16.0K(incr), 2771692.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = -88.0K(incr), 920612.0K(tot), Cpu Time = 0.02s(incr))
  Synthesizing module: riscv_soc_ahb (elaborated name: riscv_soc_ahb) ... (Module 49 of total 49)  done 
-     (Memory Used = -72.0K(incr), 2771620.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = -72.0K(incr), 920540.0K(tot), Cpu Time = 0.01s(incr))
  Synthesis completed.
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Synthesis completed: 4 sec, 3.71 sec, 2772260 KB, 5144872 KB
-##SGDEBUG [BENCHMARK_INCR]: Synthesis completed: 1 sec, 0.63 sec, -62232 KB, 0 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Synthesis completed: 4 sec, 3.68 sec, 921180 KB, 3279048 KB
+##SGDEBUG [BENCHMARK_INCR]: Synthesis completed: 1 sec, 0.63 sec, -62304 KB, 0 KB
 Checking Rule InferBlackBox (Rule 90 of total 164) .... done (Time = 0.01s, Memory = 0.0K)
 ##SGDEBUG [BENCHMARK_DATA]: Number of NOM Modules = 49
-##SGDEBUG [BENCHMARK_DATA]: Number of NOM Instances = 21429
-##SGDEBUG [BENCHMARK_DATA]: Number of NOM Nets = 34199
-##SGDEBUG [BENCHMARK_DATA]: Number of NOM Terminals = 116293
-##SGDEBUG [BENCHMARK_DATA]: Number of NOM Instances per Module (max and avg) = 2794, 437
+##SGDEBUG [BENCHMARK_DATA]: Number of NOM Instances = 21843
+##SGDEBUG [BENCHMARK_DATA]: Number of NOM Nets = 34730
+##SGDEBUG [BENCHMARK_DATA]: Number of NOM Terminals = 118698
+##SGDEBUG [BENCHMARK_DATA]: Number of NOM Instances per Module (max and avg) = 2794, 445
 Checking Rule checkCMD_mthresh (Rule 91 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Saving NOM started: 4 sec, 3.72 sec, 2772260 KB, 5144872 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Saving NOM started: 4 sec, 3.69 sec, 921180 KB, 3279048 KB
 ##SGDEBUG [BENCHMARK_INCR]: Saving NOM started: 0 sec, 0.01 sec, 0 KB, 0 KB
 
 INFO [234]    Saving design database in directory './spyglass-1/riscv_soc_ahb/.SG_SaveRestoreDB/autogenerated__default_snapshot' ...
               done
 
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Saving NOM completed: 4 sec, 3.75 sec, 2833972 KB, 5144872 KB
-##SGDEBUG [BENCHMARK_INCR]: Saving NOM completed: 0 sec, 0.03 sec, 61712 KB, 0 KB
-     (Memory Used = 61712.0K(incr), 2833972.0K(tot), Cpu Time = 0.05s(incr))
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Saving NOM completed: 4 sec, 3.72 sec, 983028 KB, 3279048 KB
+##SGDEBUG [BENCHMARK_INCR]: Saving NOM completed: 0 sec, 0.03 sec, 61848 KB, 0 KB
+     (Memory Used = 61848.0K(incr), 983028.0K(tot), Cpu Time = 0.06s(incr))
 Checking Rule SGDC_waive37 (Rule 92 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule CondOpInReset-ML for module multiplier_ahb (Rule 93 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule PESVASETUP01 for module multiplier_ahb (Rule 94 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
@@ -1253,32 +1255,32 @@ Checking Rule SGDC_abstract_port11 (Rule 114 of total 164) .... done (Time = 0.0
 Checking Rule SGDC_abstract_port12 (Rule 115 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_abstract_port13 (Rule 116 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule ReportUngroup (Rule 117 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
-Checking Rule ResetFlop-ML (Rule 118 of total 164) .... done (Time = 0.06s, Memory = 65544.0K)
+Checking Rule ResetFlop-ML (Rule 118 of total 164) .... done (Time = 0.08s, Memory = 65544.0K)
 Checking Rule SGDC_abstract_port21 (Rule 119 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
-##SGDEBUG [BENCHMARK_ABSOLUTE]: VS rule checking finished...: 5 sec, 3.86 sec, 2845004 KB, 5144872 KB
-##SGDEBUG [BENCHMARK_INCR]: VS rule checking finished...: 1 sec, 0.11 sec, 11032 KB, 0 KB
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Elab View Deletion Finished: 5 sec, 3.87 sec, 2779460 KB, 5144872 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: VS rule checking finished...: 4 sec, 3.81 sec, 992228 KB, 3279048 KB
+##SGDEBUG [BENCHMARK_INCR]: VS rule checking finished...: 0 sec, 0.09 sec, 9200 KB, 0 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Elab View Deletion Finished: 4 sec, 3.82 sec, 926684 KB, 3279048 KB
 ##SGDEBUG [BENCHMARK_INCR]: Elab View Deletion Finished: 0 sec, 0.01 sec, -65544 KB, 0 KB
-##SGDEBUG [BENCHMARK_ABSOLUTE]: After deleting RTL view: 5 sec, 3.87 sec, 2711340 KB, 5144872 KB
-##SGDEBUG [BENCHMARK_INCR]: After deleting RTL view: 0 sec, 0.00 sec, -68120 KB, 0 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: After deleting RTL view: 4 sec, 3.82 sec, 858508 KB, 3279048 KB
+##SGDEBUG [BENCHMARK_INCR]: After deleting RTL view: 0 sec, 0.00 sec, -68176 KB, 0 KB
 Checking Rule SGDC_assume_path05 (Rule 120 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Flattening started: 5 sec, 3.88 sec, 2713388 KB, 5144872 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Flattening started: 4 sec, 3.82 sec, 860556 KB, 3279048 KB
 ##SGDEBUG [BENCHMARK_INCR]: Flattening started: 0 sec, 0.00 sec, 2048 KB, 0 KB
  Flattening riscv_soc_ahb (.lib instances separately flattened) ....
-     (Memory Used = 9440.0K(incr), 2722828.0K(tot), Cpu Time = 0.11s(incr))
+     (Memory Used = 9432.0K(incr), 869988.0K(tot), Cpu Time = 0.10s(incr))
  Flattening completed
-##SGDEBUG [BENCHMARK_DATA]: Number of Flat Instances = 21726
-##SGDEBUG [BENCHMARK_DATA]: Number of Flat Nets = 23184
-##SGDEBUG [BENCHMARK_DATA]: Number of Flat Terms = 103723
+##SGDEBUG [BENCHMARK_DATA]: Number of Flat Instances = 22140
+##SGDEBUG [BENCHMARK_DATA]: Number of Flat Nets = 23654
+##SGDEBUG [BENCHMARK_DATA]: Number of Flat Terms = 106018
 ##SGDEBUG [BENCHMARK_DATA]: Number of Flat Paths = 55
 ##SGDEBUG [BENCHMARK_DATA]: Number of Flat Ports = 190
 ##SGDEBUG [BENCHMARK_DATA]: Number of Black-Box Instances = 0
 ##SGDEBUG [BENCHMARK_DATA]: Number of Lib Instances = 0
 ##SGDEBUG [BENCHMARK_DATA]: Number of ILM Instances = 0
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Flattening finished: 5 sec, 3.97 sec, 2722828 KB, 5144872 KB
-##SGDEBUG [BENCHMARK_INCR]: Flattening finished: 0 sec, 0.10 sec, 9440 KB, 0 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Flattening finished: 4 sec, 3.92 sec, 869988 KB, 3279048 KB
+##SGDEBUG [BENCHMARK_INCR]: Flattening finished: 0 sec, 0.10 sec, 9432 KB, 0 KB
 Checking Rule SGDC_set_case_analysis_LC (Rule 121 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
-Checking Rule LINT_abstract01 (Rule 122 of total 164) .... done (Time = 0.07s, Memory = 4992.0K)
+Checking Rule LINT_abstract01 (Rule 122 of total 164) .... done (Time = 0.08s, Memory = 4752.0K)
 Checking Rule AnalyzeBBox (Rule 123 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule ViolationLimitReached (Rule 58 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule ReportCheckDataSummary (Rule 59 of total 164) .... done (Time = 0.00s, Memory = 0.0K)
@@ -1286,12 +1288,12 @@ Checking Rule ReportCheckDataSummary (Rule 59 of total 164) .... done (Time = 0.
 Applying user specified and internally generated waivers on violation database .... done (Time = 0.00s)
 
 Generating data for Console...
-##SGDEBUG [PEAK_VMSIZE_END_RULE]: 5144872 KB for entire run at 'ResetFlop-ML.Init' stage
+##SGDEBUG [PEAK_VMSIZE_END_RULE]: 3279048 KB for entire run at 'ResetFlop-ML.Init' stage
 ##SGDEBUG [PEAK_SWAP_MEMORY_END_RULE]: 0 KB for entire run
-##SGDEBUG [VMPEAK_MEMORY]: 5144908 KB for entire run
-##SGDEBUG [PEAK_RSS_MEMORY]: 2820124 KB for entire run
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Rule checking finished: 5 sec, 4.09 sec, 2720412 KB, 5144872 KB
-##SGDEBUG [BENCHMARK_INCR]: Rule checking finished: 0 sec, 0.12 sec, -2416 KB, 0 KB
+##SGDEBUG [VMPEAK_MEMORY]: 3279084 KB for entire run
+##SGDEBUG [PEAK_RSS_MEMORY]: 1212540 KB for entire run
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Rule checking finished: 4 sec, 4.05 sec, 867060 KB, 3279048 KB
+##SGDEBUG [BENCHMARK_INCR]: Rule checking finished: 0 sec, 0.13 sec, -2928 KB, 0 KB
 
 
 =====================================================================================
@@ -4861,7 +4863,7 @@ Results Summary:
 ---------------------------------------------------------------------------------------------------
  
 SpyGlass Exit Code 0 (Rule-checking completed without errors or warnings)
-SpyGlass total run-time is 06:27:42 (23262 secs)
-SpyGlass total goal run-time is 00:00:05 (5 secs)
+SpyGlass total run-time is 00:00:51 (51 secs)
+SpyGlass total goal run-time is 00:00:04 (4 secs)
 SpyGlass total cpu-time is 5 secs
-SpyGlass run completed at 06:48:08 PM on Nov 08 2026
+SpyGlass run completed at 04:18:14 AM on Dec 09 2026

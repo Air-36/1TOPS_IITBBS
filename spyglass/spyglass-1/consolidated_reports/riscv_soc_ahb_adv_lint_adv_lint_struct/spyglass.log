@@ -1,4 +1,4 @@
-SpyGlass run started at 12:20:26 PM on Nov 08 2026 
+SpyGlass run started at 04:17:23 AM on Dec 09 2026 
 
 SpyGlass Predictive Analyzer(R) - Version SpyGlass_vW-2024.09-SP2-8
 Synopsys TestMAX(TM)
@@ -47,12 +47,14 @@ Total Rules Enabled Only For Save : 2
              -nl \
              -top 'riscv_soc_ahb' \
              -sgdc '/cad/synopsys/spyglass/W-2024.09-SP2-8/SPYGLASS_HOME/auxi/policy_data/auto-verify/verif.sgdc' \
+             -sgdc 'soc_constraints.sgdc' \
              -sgdc '/cad/synopsys/spyglass/W-2024.09-SP2-8/SPYGLASS_HOME/auxi/policy_data/auto-verify/verif.sgdc' \
              -wdir './spyglass-1/riscv_soc_ahb/adv_lint/adv_lint_struct' \
              -dbdir './spyglass-1/riscv_soc_ahb/.SG_SaveRestoreDB' \
              -mixed \
              -rules='Av_Info_Case_Analysis,Av_fsminf01,Av_fsminf02,Av_fsm_analysis,Av_divide_by_zero,Av_case01,Av_case02,Av_deadcode01,Av_bus01,Av_bus02,Av_dontcare01,Av_range01,Av_complexity01' \
              -policy='auto-verify' \
+             +define+SOC_LINT_SMALL_RAM \
              -enableSV \
              +syntharg '-ignoreHangingFF' \
              --goal_info 'adv_lint/adv_lint_struct@' \
@@ -189,7 +191,7 @@ Checking Rule SGDC_require_path03 (Rule 11 of total 208) .... done (Time = 0.00s
 Checking Rule SGDC_require_value03 (Rule 12 of total 208) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_voltagedomain05 (Rule 13 of total 208) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_voltagedomain06 (Rule 14 of total 208) .... done (Time = 0.00s, Memory = 0.0K)
-Checking Rule SGDC_voltagedomain07 (Rule 15 of total 208) .... done (Time = 0.00s, Memory = 128.0K)
+Checking Rule SGDC_voltagedomain07 (Rule 15 of total 208) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_powerdomainoutputs02 (Rule 16 of total 208) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_supply01 (Rule 17 of total 208) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_waive01 (Rule 18 of total 208) .... done (Time = 0.00s, Memory = 0.0K)
@@ -248,12 +250,12 @@ Policy specific data (reports) are present in the directory './spyglass-1/riscv_
 
 SpyGlass critical reports for the current run are present in directory './spyglass-1/consolidated_reports/riscv_soc_ahb_adv_lint_adv_lint_struct/'.
 Checking Rule ViolationLimitReached (Rule 55 of total 208) .... done (Time = 0.00s, Memory = 0.0K)
-##SGDEBUG [PEAK_VMSIZE_END_RULE]: 5023728 KB for entire run at 'SDC2SGDCPARSEW_1.Init' stage
+##SGDEBUG [PEAK_VMSIZE_END_RULE]: 3159952 KB for entire run at 'sdc_init_rule.Init' stage
 ##SGDEBUG [PEAK_SWAP_MEMORY_END_RULE]: 0 KB for entire run
-##SGDEBUG [VMPEAK_MEMORY]: 5144940 KB for entire run
-##SGDEBUG [PEAK_RSS_MEMORY]: 2821020 KB for entire run
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Rule checking aborted: 1 sec, 0.99 sec, 2461028 KB, 5023728 KB
-##SGDEBUG [BENCHMARK_INCR]: Rule checking aborted: 1 sec, 0.99 sec, 2461028 KB, 5023728 KB
+##SGDEBUG [VMPEAK_MEMORY]: 3279132 KB for entire run
+##SGDEBUG [PEAK_RSS_MEMORY]: 1213436 KB for entire run
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Rule checking aborted: 1 sec, 0.90 sec, 763556 KB, 3159952 KB
+##SGDEBUG [BENCHMARK_INCR]: Rule checking aborted: 1 sec, 0.90 sec, 763556 KB, 3159952 KB
 
 
 =====================================================================================
@@ -491,7 +493,7 @@ Results Summary:
 ---------------------------------------------------------------------------------------------------
  
 SpyGlass Exit Code 7 (Rule-checking terminated due to FATAL errors - usage or run error)
-SpyGlass total run-time is 06:29:39 (23379 secs)
+SpyGlass total run-time is 00:01:25 (85 secs)
 SpyGlass total goal run-time is 00:00:01 (1 secs)
 SpyGlass total cpu-time is 1 secs
-SpyGlass run completed at 06:50:05 PM on Nov 08 2026
+SpyGlass run completed at 04:18:48 AM on Dec 09 2026

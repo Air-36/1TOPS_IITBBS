@@ -78,10 +78,13 @@ module riscv_debugger_top #(
     // FIX B9: saturate instead of silently truncating to 16 bits
     localparam integer UART_DIV_FULL = CLK_FREQ / BAUD_RATE;
     localparam [15:0] DEFAULT_UART_DIV = (UART_DIV_FULL > 65535) ? 16'hFFFF : UART_DIV_FULL[15:0];
+
+    `ifndef SYNTHESIS
     // synthesis translate_off
     initial if (UART_DIV_FULL > 65535 || UART_DIV_FULL < 4)
-        $display("ERROR riscv_debugger_top: CLK_FREQ/BAUD_RATE = %0d is outside 4..65535", UART_DIV_FULL);
+            $display("ERROR riscv_debugger_top: CLK_FREQ/BAUD_RATE = %0d is outside 4..65535", UART_DIV_FULL);
     // synthesis translate_on
+    `endif
 
     wire [15:0] dbg_uart_clkdiv;
     wire [ 7:0] dbg_ft_clkdiv;
@@ -205,17 +208,25 @@ module riscv_debugger_top #(
     wire      rxf_full = rxf_cnt[4];
     wire      rxf_push = uart_rx_raw_valid && uart_rx_raw_ready && !sel_q;
     wire      rxf_pop  = uart_adp_rx_valid && uart_adp_rx_ready;
+    wire [5:0] rxf_cnt_next = rxf_cnt + {4'd0, rxf_push} - {4'd0, rxf_pop};
     // FIX C6: the unselected link is drained, so nothing typed on it runs later
     assign uart_rx_raw_ready = sel_q ? 1'b1 : !rxf_full;
     assign uart_adp_rx_valid = (rxf_cnt != 5'd0);
     assign uart_adp_rx_data  = rxf_mem[rxf_rp];
+    // spyglass disable_block STARC-2.3.4.3 STARC05-2.3.4.3 AsyncResetOrSet Ar_resetcross01
+    // SMD: Flip-flop has neither asynchronous set nor asynchronous reset / Unsynchronized reset crossing to unreset memory
+    // SJ: Receive FIFO storage memory is unreset; write enable and pointers are cleanly reset
+    always @(posedge clk) begin
+        if (rxf_push) rxf_mem[rxf_wp] <= uart_rx_raw_data;
+    end
+    // spyglass enable_block STARC-2.3.4.3 STARC05-2.3.4.3 AsyncResetOrSet Ar_resetcross01
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin rxf_wp <= 4'd0; rxf_rp <= 4'd0; rxf_cnt <= 5'd0; end
         else if (sel_q) begin rxf_rp <= rxf_wp; rxf_cnt <= 5'd0; end      // flush while FT1248 is selected
         else begin
-            if (rxf_push) begin rxf_mem[rxf_wp] <= uart_rx_raw_data; rxf_wp <= rxf_wp + 4'd1; end
+            if (rxf_push) rxf_wp <= rxf_wp + 4'd1;
             if (rxf_pop)  rxf_rp <= rxf_rp + 4'd1;
-            rxf_cnt <= rxf_cnt + {4'd0, rxf_push} - {4'd0, rxf_pop};
+            rxf_cnt <= rxf_cnt_next[4:0];
         end
     end
 
