@@ -1,6 +1,6 @@
 // =============================================================================
 // Class: soc_full_bringup_test
-// Purpose: Verifies bare-metal boot, memory march, multiplier & SysCtrl registers
+// Purpose: Verifies bare-metal boot, memory march, accelerator socket & SysCtrl registers
 // =============================================================================
 
 `ifndef SOC_FULL_BRINGUP_TEST_SV

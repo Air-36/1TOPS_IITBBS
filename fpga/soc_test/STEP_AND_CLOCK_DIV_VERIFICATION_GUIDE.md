@@ -97,10 +97,10 @@ All commands are terminated with `<ENTER>` (`\r` or `\n`).
   - `Bit 1` (`0x02`): **Step Busy** (1 = Step in flight).
   - `Bit 2` (`0x04`): **Step Done** (1-cycle pulse upon completion).
   - `Bit 3` (`0x08`): **`dbg_trap_latched`** (1 = Unhandled exception / crash latched by hardware).
-  - `Bit 4` (`0x10`): **`IllegalInstrD`** (Illegal opcode fault flag).
-  - `Bit 5` (`0x20`): **`MisalignD`** (Misaligned branch/jump fault flag).
-  - `Bit 6` (`0x40`): **`MemFaultM`** (Memory/bus fault flag).
-  - `Bit 7` (`0x80`): **`TrapM`** (Dynamic active trap pulse).
+  - `Bit 4` (`0x10`): **Illegal instruction** (latched trap cause 2).
+  - `Bit 5` (`0x20`): **Load/store fault** (latched trap cause 5 or 7).
+  - `Bit 6` (`0x40`): **Breakpoint** (`ebreak`, latched trap cause 3).
+  - `Bit 7` (`0x80`): **Misaligned branch/jump** (latched trap cause 0).
 - **`GPO8` Control Register (Read/Write)**:
   - `Bit 0` (`0x01`): Core Reset Request.
   - `Bit 1` (`0x02`): Core Halt Request (`ExternalStall`).

@@ -7,6 +7,9 @@ VLIB ?= vlib
 VLOG ?= vlog
 VSIM ?= vsim
 
+# Pass/fail is judged from the simulation log (no false PASS from grep's exit code)
+CHECK := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../../../scripts/check_sim_log.sh)
+
 .PHONY: all help test_all test_block test_soc test_icarus clean
 
 all: test_all
@@ -44,7 +47,7 @@ test_block:
 		$(ROOT_DIR)/debugger/tb/f232h_ft1248_stream.v \
 		block/tb_models.sv \
 		block/tb_dbg_block.sv >/dev/null
-	$(VSIM) -c -voptargs="+acc" -do "run -all; quit -f" work.tb_dbg_block | grep -E "PASS|FAIL|BLOCK LEVEL"
+	$(VSIM) -c -voptargs="+acc" -do "run -all; quit -f" work.tb_dbg_block > test_block.log 2>&1; $(CHECK) test_block.log "BLOCK LEVEL: [0-9]+ PASS, 0 FAIL"
 
 # 2. Full-SoC Debugger Verification on QuestaSim
 test_soc:
@@ -62,14 +65,13 @@ test_soc:
 		+incdir+$(ROOT_DIR)/debugger \
 		$(ROOT_DIR)/components/*.v \
 		$(ROOT_DIR)/main/riscv_cpu.v \
-		$(ROOT_DIR)/main/soc/multiplier_ahb.v \
 		$(ROOT_DIR)/main/soc/riscv_soc_ahb.v \
 		$(ROOT_DIR)/uncore/*.sv \
 		$(ROOT_DIR)/debugger/*.v \
 		$(ROOT_DIR)/debugger/*.sv \
 		$(ROOT_DIR)/debugger/tb/f232h_ft1248_stream.v \
 		tb_soc_dbg_full.sv >/dev/null && \
-	$(VSIM) -c -voptargs="+acc" -do "run -all; quit -f" work.tb_soc_dbg_full | grep -E "PASS|FAIL|SOC LEVEL"
+	$(VSIM) -c -voptargs="+acc" -do "run -all; quit -f" work.tb_soc_dbg_full > test_soc.log 2>&1; $(CHECK) test_soc.log "SOC LEVEL: [0-9]+ PASS, 0 FAIL"
 
 test_all: test_block test_soc
 	@echo ""
@@ -84,6 +86,6 @@ test_icarus:
 	@cd soc && ./run_icarus.sh
 
 clean:
-	rm -rf work transcript vsim.wlf block/results_block.txt block/sim_block
-	rm -rf soc/work soc/transcript soc/vsim.wlf soc/results_soc.txt soc/sim_soc
+	rm -rf work transcript vsim.wlf block/results_block.txt block/sim_block test_block.log
+	rm -rf soc/work soc/transcript soc/vsim.wlf soc/results_soc.txt soc/sim_soc soc/test_soc.log
 

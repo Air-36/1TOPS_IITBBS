@@ -52,12 +52,16 @@ module ahb_ram #(
     // Wait-State Configuration (Runtime Plusarg Support for Simulation)
     reg [31:0] cfg_wait_states = DEFAULT_WAIT_STATES;
     reg        cfg_random_wait = 1'b0;
+    reg [15:0] cfg_wait_seed   = 16'hACE1;   // LFSR start value (+AHB_WAIT_SEED=<n>, n != 0)
+    reg [31:0] seed_arg;
 
     // synthesis translate_off
     initial begin
+        if ($value$plusargs("AHB_WAIT_SEED=%d", seed_arg) && seed_arg[15:0] != 16'h0)
+            cfg_wait_seed = seed_arg[15:0];
         if ($test$plusargs("AHB_WAIT_RANDOM")) begin
             cfg_random_wait = 1'b1;
-            $display("[AHB_RAM] Wait-state testing: PSEUDO-RANDOM (0 to 4 wait cycles per access)");
+            $display("[AHB_RAM] Wait-state testing: PSEUDO-RANDOM (0 to 4 wait cycles per access), seed 0x%04h", cfg_wait_seed);
         end else if ($value$plusargs("AHB_WAIT_STATES=%d", cfg_wait_states)) begin
             $display("[AHB_RAM] Wait-state testing: FIXED %0d wait cycle(s) per access", cfg_wait_states);
         end
@@ -68,7 +72,7 @@ module ahb_ram #(
     reg [15:0] lfsr;
     always @(posedge HCLK or negedge HRESETn) begin
         if (!HRESETn)
-            lfsr <= 16'hACE1;
+            lfsr <= cfg_wait_seed;
         else
             lfsr <= {lfsr[14:0], lfsr[15] ^ lfsr[13] ^ lfsr[12] ^ lfsr[10]};
     end

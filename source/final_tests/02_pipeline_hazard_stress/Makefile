@@ -11,44 +11,93 @@ OBJCOPY    := riscv64-unknown-elf-objcopy
 PYTHON     := python3
 
 ROOT_DIR   := $(abspath ../..)
+REPO_DIR   := $(abspath ../../..)
 SRC_DIR    := $(CURDIR)/src
 TB_DIR     := $(CURDIR)/testbench
 ASSERT_DIR := $(CURDIR)/assertions
 DBG_DIR    := $(ROOT_DIR)/debugger
+# Pass/fail is judged from the simulation log (no false PASS from grep's exit code)
+CHECK      := $(REPO_DIR)/scripts/check_sim_log.sh
 
 CFLAGS     := -march=rv32i_zicsr -mabi=ilp32 -static -mcmodel=medany -nostdlib -nostartfiles -g -T $(SRC_DIR)/link.ld
 
-.PHONY: all help clean \
-        test_hazards test_branch_collision test_interrupts \
+# ------------------------------------------------------------------------------
+# Memory latency / back-pressure knobs (checklist 5.6)
+#   RAM_LATENCY    wait states on every RAM access (fetch and load/store), compile time
+#   EXT_STALL_PCT  % of cycles the whole pipeline is frozen through ExternalStall (random)
+#   SEED           seed of that random sequence
+#   XFAIL_N3       1: an AHB request changed during a wait state (open core bug N3) is
+#                  reported as "[XFAIL N3]" instead of an error. Set 0 once N3 is fixed.
+# ------------------------------------------------------------------------------
+RAM_LATENCY    ?= 0
+EXT_STALL_PCT  ?= 0
+SEED           ?= 1
+XFAIL_N3       ?= 0
+# interrupt_bubble_stress needs ~530k cycles at RAM_LATENCY=2-3 or 25% stall
+TIMEOUT_CYCLES ?= 2000000
+
+VLOG_DEFS = $(if $(filter-out 0,$(RAM_LATENCY)),+define+SOC_RAM_LATENCY=$(RAM_LATENCY))
+SIM_ARGS  = +SEED=$(SEED) +EXT_STALL_PCT=$(EXT_STALL_PCT) +TIMEOUT_CYCLES=$(TIMEOUT_CYCLES) $(if $(filter 1,$(XFAIL_N3)),+XFAIL_N3)
+RUN_TAG   = $(if $(filter-out 0,$(RAM_LATENCY) $(EXT_STALL_PCT)),_lat$(RAM_LATENCY)_stall$(EXT_STALL_PCT)_s$(SEED))
+
+TESTS := hazard_forwarding_stress branch_collision_stress interrupt_trap_stress \
+         interrupt_bubble_stress exception_trap_stress subword_access_stress apb_bus_stress \
+         illegal_instr_stress misaligned_jump_stress
+
+.PHONY: all help clean compile_tb sim_one run_one test_random \
+        test_hazards test_branch_collision test_interrupts test_irq_bubble test_illegal test_misaligned \
         test_exceptions test_subwords test_apb_stress test_all
 
 all: test_all
 
 help:
 	@echo "Subsystem 02: Pipeline Hazard & Microarchitectural Stress Suite"
-	@echo "  make test_hazards          - RAW hazard forwarding & load-use stall tests"
-	@echo "  make test_branch_collision  - Branch misprediction & pipeline shadow flush tests"
+	@echo "  make test_hazards          - RAW/WAR/WAW forwarding, load-use and CSR-use stalls (4.13)"
+	@echo "  make test_branch_collision - Branch misprediction & pipeline shadow flush tests"
 	@echo "  make test_interrupts       - CLINT timer interrupts, CSRs & mret return tests"
+	@echo "  make test_irq_bubble       - Interrupts landing on bubbles/stalls, mepc/resume (4.12, N8)"
+	@echo "  make test_illegal          - 44 illegal encodings trap with no side effect; wrong-path ones do not (N2)"
+	@echo "  make test_misaligned       - Misaligned branch/jump targets trap (cause 0, mtval = target); JALR clears bit 0 (N9)"
 	@echo "  make test_exceptions       - ecall, ebreak, and illegal instruction trap tests"
 	@echo "  make test_subwords         - Byte strobes (HWSTRB) & memory alignment tests"
 	@echo "  make test_apb_stress       - Rapid back-to-back APB bus transfers"
-	@echo "  make test_all              - Run all 6 pipeline stress tests"
+	@echo "  make test_all              - Run all 9 pipeline stress tests"
+	@echo "  make test_random           - 5.6 sweep: every test x RAM latency x ExternalStall x seeds"
+	@echo "                               (CONFIGS='lat:stall ...' SEEDS='1 2 3')"
+	@echo "  Knobs: RAM_LATENCY=n EXT_STALL_PCT=n SEED=n XFAIL_N3=0|1"
 	@echo "  make clean                 - Remove all build and simulation artifacts"
 
-# Target to compile an assembly test and run in QuestaSim
-define run_stress_test
-	@echo "\n=== [02_PIPELINE_STRESS] Running $(1) ==="
-	@mkdir -p $(SRC_DIR)/build $(TB_DIR)/work
+# Assemble one program into testbench/test_instr.mem / test_data.mem
+define build_prog
+	@mkdir -p $(SRC_DIR)/build
 	@$(CC) $(CFLAGS) $(SRC_DIR)/$(1).S -o $(SRC_DIR)/build/$(1).elf
 	@$(OBJCOPY) -O binary $(SRC_DIR)/build/$(1).elf $(SRC_DIR)/build/$(1).bin
 	@$(PYTHON) $(SRC_DIR)/elf2mem.py $(SRC_DIR)/build/$(1).bin $(TB_DIR)/test_instr.mem $(TB_DIR)/test_data.mem 0x8000
+endef
+
+# Compile RTL + checkers + testbench (depends only on RAM_LATENCY)
+define compile_tb
 	@cd $(TB_DIR) && rm -rf work && $(VLIB) work >/dev/null && \
-	 $(VLOG) -sv -timescale 1ns/1ps -work work \
+	 $(VLOG) -sv -timescale 1ns/1ps -work work $(VLOG_DEFS) \
 		+incdir+$(ROOT_DIR)/main +incdir+$(ROOT_DIR)/main/soc +incdir+$(ROOT_DIR)/components +incdir+$(ROOT_DIR)/uncore +incdir+$(DBG_DIR) \
 		$(ROOT_DIR)/components/*.v $(ROOT_DIR)/main/*.v $(ROOT_DIR)/main/soc/*.v $(ROOT_DIR)/uncore/*.sv \
 		$(DBG_DIR)/*.v $(DBG_DIR)/*.sv \
-		$(ASSERT_DIR)/*.sv $(TB_DIR)/tb_pipeline_stress.sv >/dev/null && \
-	 $(VSIM) -c -voptargs="+acc" -assertdebug -do "run -all; quit" work.tb_signal_level | grep -E "Result:|PASSED|FAILED"
+		$(ASSERT_DIR)/*.sv $(TB_DIR)/tb_pipeline_stress.sv > compile.log 2>&1 || { cat compile.log; exit 1; }
+endef
+
+# Simulate the program currently in testbench/*.mem; the log decides pass/fail
+define sim_prog
+	@mkdir -p $(TB_DIR)/logs
+	@cd $(TB_DIR) && $(VSIM) -c -voptargs="+acc" -assertdebug $(SIM_ARGS) -do "run -all; quit" work.tb_signal_level \
+		> logs/$(1)$(RUN_TAG).log 2>&1; \
+	 $(CHECK) logs/$(1)$(RUN_TAG).log "Result: PASSED"
+endef
+
+define run_stress_test
+	@echo "\n=== [02_PIPELINE_STRESS] Running $(1) (RAM_LATENCY=$(RAM_LATENCY) EXT_STALL_PCT=$(EXT_STALL_PCT) SEED=$(SEED)) ==="
+	$(call build_prog,$(1))
+	$(call compile_tb)
+	$(call sim_prog,$(1))
 endef
 
 test_hazards:
@@ -60,6 +109,9 @@ test_branch_collision:
 test_interrupts:
 	$(call run_stress_test,interrupt_trap_stress)
 
+test_irq_bubble:
+	$(call run_stress_test,interrupt_bubble_stress)
+
 test_exceptions:
 	$(call run_stress_test,exception_trap_stress)
 
@@ -69,11 +121,43 @@ test_subwords:
 test_apb_stress:
 	$(call run_stress_test,apb_bus_stress)
 
-test_all: test_hazards test_branch_collision test_interrupts test_exceptions test_subwords test_apb_stress
+test_illegal:
+	$(call run_stress_test,illegal_instr_stress)
+
+test_misaligned:
+	$(call run_stress_test,misaligned_jump_stress)
+
+test_all: test_hazards test_branch_collision test_interrupts test_irq_bubble test_exceptions test_subwords test_apb_stress test_illegal test_misaligned
 	@echo "\n======================================================="
-	@echo " ALL 6 PIPELINE HAZARD STRESS TESTS PASSED!"
+	@echo " ALL 9 PIPELINE HAZARD STRESS TESTS PASSED!"
 	@echo "======================================================="
 
+# ------------------------------------------------------------------------------
+# 5.6: memory latency randomisation sweep. Each CONFIG is RAM_LATENCY:EXT_STALL_PCT.
+# The testbench is compiled once per latency; every test runs with every seed.
+# ------------------------------------------------------------------------------
+CONFIGS ?= 0:0 1:0 3:0 0:25 2:25
+SEEDS   ?= 1 2 3
+
+compile_tb:
+	$(call compile_tb)
+
+sim_one:
+	$(call build_prog,$(T))
+	$(call sim_prog,$(T))
+
+test_random:
+	@fail=0; runs=0; \
+	for cfg in $(CONFIGS); do lat=$${cfg%%:*}; st=$${cfg##*:}; \
+	  echo "\n=== 5.6 sweep: RAM_LATENCY=$$lat EXT_STALL_PCT=$$st ==="; \
+	  $(MAKE) --no-print-directory compile_tb RAM_LATENCY=$$lat || exit 1; \
+	  for sd in $(SEEDS); do for t in $(TESTS); do runs=$$((runs+1)); \
+	    echo "--- $$t  latency $$lat  stall $$st%  seed $$sd"; \
+	    $(MAKE) --no-print-directory sim_one T=$$t RAM_LATENCY=$$lat EXT_STALL_PCT=$$st SEED=$$sd || fail=$$((fail+1)); \
+	  done; done; \
+	done; \
+	echo "\n5.6 sweep: $$runs runs, $$fail failing (logs: testbench/logs/)"; test $$fail -eq 0
+
 clean:
-	@rm -rf $(SRC_DIR)/build $(TB_DIR)/work $(TB_DIR)/transcript $(TB_DIR)/vsim.wlf $(TB_DIR)/*.mem
+	@rm -rf $(SRC_DIR)/build $(TB_DIR)/work $(TB_DIR)/transcript $(TB_DIR)/vsim.wlf $(TB_DIR)/*.mem $(TB_DIR)/logs $(TB_DIR)/compile.log
 	@echo "Cleaned all pipeline stress test artifacts."

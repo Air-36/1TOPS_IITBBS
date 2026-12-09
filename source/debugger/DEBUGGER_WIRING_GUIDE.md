@@ -255,7 +255,7 @@ The post-mortem crash analysis unit (`core_debug_ahb.v`) is designed specificall
 
 5. **Enhanced Status Visibility (`GPI8`)**:
    - `GPI8[3]` flags `dbg_trap_latched`, allowing immediate status queries via `C` over UART or FT1248 to detect core crashes.
-   - `GPI8[7:4]` reflect live hardware fault flags (`IllegalInstrD`, `MisalignD`, `MemFaultM`, `TrapM`).
+   - `GPI8[7:4]` show the cause latched with `GPI8[3]`: `[4]` illegal instruction, `[5]` load/store fault, `[6]` breakpoint, `[7]` misaligned jump (see COMMANDS.md 8.2).
 
 ---
 
@@ -293,30 +293,27 @@ To monitor incoming serial traffic on PMOD JA without creating combinational loo
 
 ---
 
-## 6. Complete Verification Test Matrix (`tb/tb_debugger.sv`)
+## 6. Complete Verification Test Matrix (`source/final_tests/06_debugger_subsystem/tb/tb_debugger.sv`)
 
 The testbench compiles and executes cleanly under **QuestaSim-64 2023.4_5**:
 
 ```bash
-cd /home/23EC01043/Desktop/cores/Ganesh_CVW/1tops_soc/1tops_soc/source/debugger
-vlog -sv socdebug_adp_control.v socdebug_ahb.v socdebug_uart.v socdebug_ft1248_control.v core_step_controller.sv riscv_debugger_top.sv ahb_mux.sv ../main/soc/multiplier_ahb.v tb/f232h_ft1248_stream.v tb/tb_debugger.sv
-vsim -c -do "run -all; quit" tb_debugger
+# from the repository root
+make -C source/final_tests/06_debugger_subsystem test_adp_protocol
 ```
 
-### Verification Results Summary (20 / 20 Passed, 0 Errors):
+### Verification Results Summary (24 assertions passed, 0 errors; the multiplier steps 1.4 and 2.3 were removed 2026-12-06):
 
 | Test # | Protocol / Mode | Description | Verification Method | Status |
 | :---: | :---: | :--- | :--- | :---: |
 | **1.1** | UART (`dbg_sel = 0`) | Core Halt & Status Verification | `C 0202` halt asserted, verified via `core_halted_i` and `C` query | **PASS** |
 | **1.2** | UART (`dbg_sel = 0`) | IRAM Program Code Loading | Loaded 32-bit instructions at `0x8000_0000`, verified with `R after A` | **PASS** |
 | **1.3** | UART (`dbg_sel = 0`) | DRAM Sub-word & Word Access | Written `0xdeadbeef` to DRAM `0x8001_0000`, verified readback | **PASS** |
-| **1.4** | UART (`dbg_sel = 0`) | Accelerator IP Socket | Loaded OpA=8, OpB=9 at `0x3000_0000`, readback product `72` (`0x48`) | **PASS** |
 | **1.5** | UART (`dbg_sel = 0`) | Illegal Bus Address Error | Accessed `0x5000_0000`, verified `R!0x00000000` exclamation indicator | **PASS** |
 | **1.6** | UART (`dbg_sel = 0`) | Core Resume | `C 0102` resume asserted, verified via `core_halt_o = 0` and `C` query | **PASS** |
 | **2.1** | FT1248 (`dbg_sel = 1`)| Dynamic Hardware Pad Switch | Switched pad to `1`, halted core via FT1248 `C 0202`, verified status | **PASS** |
 | **2.2** | FT1248 (`dbg_sel = 1`)| DRAM Write & Readback | Written `0x55aa55aa` to `0x8001_0000` via FT1248, verified readback | **PASS** |
-| **2.3** | FT1248 (`dbg_sel = 1`)| Accelerator IP Socket over FT1248 | OpA=15, OpB=3, readback product `45` (`0x2D`) via FT1248 | **PASS** |
-| **2.4** | FT1248 (`dbg_sel = 1`)| Hardware Register Polling | Configured `M 000000ff`, `V 0000002d`, polled `P`, verified match | **PASS** |
+| **2.4** | FT1248 (`dbg_sel = 1`)| Hardware Register Polling | Polled DRAM `0x8001_0000` with `M 000000ff`, `V 000000aa`, `P`, verified match | **PASS** |
 | **2.5** | FT1248 (`dbg_sel = 1`)| Core Resume over FT1248 | Resumed core via FT1248 `C 0102`, verified running status | **PASS** |
 | **3.1** | Isolation Test | UART Traffic Blocking | Sent UART commands while `dbg_sel = 1`; verified UART ignored | **PASS** |
 | **3.2** | Isolation Test | Switch back to UART | Switched pad back to `0`, verified UART immediately regains control | **PASS** |

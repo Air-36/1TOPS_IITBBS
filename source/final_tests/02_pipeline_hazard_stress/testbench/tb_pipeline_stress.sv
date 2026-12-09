@@ -22,13 +22,17 @@ module tb_signal_level;
         if (!reset) cycle_count <= cycle_count + 1;
     end
 
+    // Timeout (+TIMEOUT_CYCLES=<n>, default 200000 cycles; the wait-state / stall runs are slower)
+    integer timeout_cycles;
     initial begin
+        if (!$value$plusargs("TIMEOUT_CYCLES=%d", timeout_cycles)) timeout_cycles = 200000;
         clk = 0;
         reset = 1;
         #50;
         reset = 0;
-        #300000; // Simulation timeout limit
+        #(timeout_cycles * 10);
         $display("\n[TB ERROR] Simulation reached timeout limit at cycle %0d!", cycle_count);
+        $display("[SIGNAL-LEVEL TEST] Result: FAILED (timeout)");
         $finish;
     end
 
@@ -68,6 +72,40 @@ module tb_signal_level;
         .SPICS(),
         .SPICLK()
     );
+
+`ifdef SOC_RAM_LATENCY
+    // Memory latency (checklist 5.6): both on-chip RAMs insert SOC_RAM_LATENCY wait states on
+    // every fetch and load/store. defparam overrides the instance value; no RTL change.
+    defparam soc.uncore.ram_i.RAM_LATENCY = `SOC_RAM_LATENCY;
+    defparam soc.uncore.ram_d.RAM_LATENCY = `SOC_RAM_LATENCY;
+    initial $display("[TB] RAM wait states: RAM_LATENCY = %0d", `SOC_RAM_LATENCY);
+`endif
+
+    // -------------------------------------------------------------------------
+    // Random pipeline back-pressure (checklist 5.6): +EXT_STALL_PCT=<0..90> freezes the whole
+    // pipeline through ExternalStall (the debugger's halt input) in that percentage of cycles,
+    // chosen with a seeded random sequence (+SEED=<n>). The debugger itself stays idle.
+    // -------------------------------------------------------------------------
+    integer seed, ext_stall_pct, n_inj = 0;
+    reg     inj_stall = 1'b0;
+    initial begin
+        if (!$value$plusargs("SEED=%d", seed)) seed = 1;
+        if (!$value$plusargs("EXT_STALL_PCT=%d", ext_stall_pct)) ext_stall_pct = 0;
+        if (ext_stall_pct > 0) begin
+            $display("[TB] random ExternalStall injection: %0d%% of cycles, seed %0d", ext_stall_pct, seed);
+            // The CPU's ExternalStall port and the SoC net core_stall_effective are the same
+            // (collapsed) net, so it is forced to the injected value alone (forcing it to
+            // "core_stall_effective | inj_stall" would latch itself at 1). The debugger is idle
+            // in this testbench, so nothing else drives a stall.
+            force soc.cpu.ExternalStall = inj_stall;
+        end
+    end
+    always @(negedge clk) begin
+        if (ext_stall_pct > 0) begin
+            inj_stall <= !reset && (($unsigned($random(seed)) % 100) < ext_stall_pct);
+            if (inj_stall) n_inj = n_inj + 1;
+        end
+    end
 
     // Preload RAM
     initial begin
@@ -124,7 +162,7 @@ module tb_signal_level;
         .FlushE(soc.cpu.dp.FlushE),
         .TrapM(soc.cpu.TrapM),
         .mtvec(soc.cpu.dp.csr_inst.mtvec),
-        .ExternalStall(soc.core_stall_effective),
+        .ExternalStall(soc.cpu.ExternalStall),
         .StallF(soc.cpu.dp.StallF),
         .StallD(soc.cpu.dp.StallD),
         .StallE(soc.cpu.dp.StallE),
@@ -134,6 +172,57 @@ module tb_signal_level;
         .dbg_core_reset(soc.dbg_core_reset),
         .core_HRESETn(soc.core_HRESETn)
     );
+
+    // Reset and trap-entry checker (checklist 4.12)
+    trap_entry_checker #(
+        .RESET_PC       (32'h8000_0000),   // this testbench's RESET_PC
+        .DBG_RESET_PC   (32'h8000_0000),   // riscv_soc_ahb default (IRAM_BASE)
+        .MAX_IRQ_LATENCY(2000)
+    ) trap_chk (
+        .clk         (soc.clk),
+        .core_reset  (~soc.core_HRESETn),
+        .DbgBoot     (soc.cpu.DbgBoot),
+        .PC          (soc.cpu.PC),
+        .TrapM       (soc.cpu.TrapM),
+        .InterruptM  (soc.cpu.dp.tu.InterruptM),
+        .ValidM      (soc.cpu.dp.ValidM),
+        .StallM      (soc.cpu.dp.StallM),
+        .PCM         (soc.cpu.dp.PCM),
+        .mepc        (soc.cpu.dp.csr_inst.mepc),
+        .mtvec       (soc.cpu.dp.csr_inst.mtvec),
+        .TrapVectorM (soc.cpu.dp.TrapVectorM),
+        .mretM       (soc.cpu.dp.mretM),
+        .InstrRetired(soc.core_instr_retired),
+        .irq_ready   (soc.cpu.dp.csr_inst.mstatus[3] &
+                      (|(soc.cpu.dp.csr_inst.mip[11:0] & soc.cpu.dp.csr_inst.mie[11:0])))
+    );
+
+    final if (ext_stall_pct > 0) $display("[TB] ExternalStall injected in %0d cycles", n_inj);
+
+    // -------------------------------------------------------------------------
+    // N10 check: a load/store completes on the bus exactly once while its instruction is in M.
+    // Before the N10 fix, ExternalStall at the completion re-issued the same transfer
+    // (double UART/SPI writes, double FIFO pops).
+    // -------------------------------------------------------------------------
+    integer lsu_done_in_m = 0, n_lsu_xfers = 0, n_lsu_reissue = 0;
+    always @(posedge clk) begin
+        if (reset) lsu_done_in_m <= 0;
+        else begin
+            if (soc.cpu.dp.LSUBusyM && soc.cpu.dp.LSUHREADY) begin
+                n_lsu_xfers = n_lsu_xfers + 1;
+                if (lsu_done_in_m != 0) begin   // its instruction already completed once and is still in M
+                    n_lsu_reissue = n_lsu_reissue + 1;
+                    $error("[LSU CHECK] load/store at PC 0x%08x completed again while still in M (N10) at %0t",
+                           soc.cpu.dp.PCM, $time);
+                end
+            end
+            if (!soc.cpu.dp.StallM || soc.cpu.dp.FlushM)
+                lsu_done_in_m <= 0;
+            else if (soc.cpu.dp.LSUBusyM && soc.cpu.dp.LSUHREADY)
+                lsu_done_in_m <= 1;
+        end
+    end
+    final $display("[LSU CHECK] %0d load/store transfers, %0d re-issued (N10)", n_lsu_xfers, n_lsu_reissue);
 
     // RAM X-Propagation Detector (from OpenHW 1TOPS SoC)
     ramxdetector #(32, 32) x_detector (
@@ -193,8 +282,9 @@ module tb_signal_level;
                 end
             end
 
-            // Spin-loop fallback check
-            if (stuck_count > 30) begin
+            // Spin-loop fallback check. With injected ExternalStall (+EXT_STALL_PCT) the PC can
+            // legitimately stand still much longer, so the threshold grows with the stall rate.
+            if (stuck_count > ((ext_stall_pct > 0) ? 2000 : 30)) begin
                 if (soc.cpu.dp.rf.reg_file_arr[1] == 32'd1 || soc.cpu.dp.rf.reg_file_arr[10] == 32'd1) begin
                     $display("\n=======================================================");
                     $display("[SIGNAL-LEVEL TEST] Result: PASSED (Spin-loop termination)! (Cycles: %0d)", cycle_count);

@@ -26,6 +26,10 @@ package soc_test_pkg;
     `include "soc_sysctrl_remap_test.sv"
     `include "soc_concurrency_stress_test.sv"
     `include "soc_all_suite_test.sv"
+    // G6 sign-off tests (6.3, 6.7, 6.14, 6.18)
+    `include "soc_test_helpers.sv"
+    `include "soc_reg_all_test.sv"
+    `include "soc_traffic_tests.sv"
 
 endpackage : soc_test_pkg
 

@@ -91,8 +91,10 @@ G5 control/status|G5.8|clear all  [C 000001ff\n]|PASS||
 G5 control/status|G5.9|unknown sub-command changes nothing  [C 00000402\n]|PASS||
 G5 control/status|G5.10|GPO8 unchanged by unknown sub-command|PASS||
 G5 control/status|G5.11|GPI8 inputs reported (fault flags, trap latched)  [C\n]|PASS||
-G5 control/status|G5.12|4-digit form (doc example) still reports GPI/GPO  [C 0202\n]|XFAIL|C11|reply got 'C 0x0202\n\r]' expected 'C 0x??020202\n\r]'  
-G5 control/status|G5.13|4-digit resume (doc example)  [C 0102\n]|XFAIL|C11|reply got 'C 0x0102\n\r]' expected 'C 0x??000102\n\r]'  
+G5 control/status|G5.12|4-digit halt (doc example): echoes the parameter  [C 0202\n]|PASS||
+G5 control/status|G5.12a|4-digit C 0202 sets GPO8[1] (halt)|PASS||02
+G5 control/status|G5.13|4-digit resume (doc example): echoes the parameter  [C 0102\n]|PASS||
+G5 control/status|G5.13a|4-digit C 0102 clears GPO8[1] (resume)|PASS||00
 G5 control/status|G5.14|lowercase status query  [c\n]|PASS||
 G6 dividers|G6.1|FT divider query  [D\n]|PASS||
 G6 dividers|G6.2|set FT divider  [D 05\n]|PASS||
@@ -132,7 +134,7 @@ G7 value/mask/fill|G7.12|fill 1 word  [F 1\n]|PASS||
 G7 value/mask/fill|G7.13|fill 0 = no writes  [F 0\n]|PASS||
 G7 value/mask/fill|G7.14|2-digit value  [V ab\n]|PASS||
 G7 value/mask/fill|G7.15|  [A 80000540\n]|PASS||
-G7 value/mask/fill|G7.16|fill after a byte-sized V (doc says words)  [F 4\n]|XFAIL|C11|reply got 'F 0x04\n\r]' expected 'F 0x00000004\n\r]'  bus #0: got W@80000540 sz0 abababab, expected W@80000540 sz2 000000ab
+G7 value/mask/fill|G7.16|fill after a byte-sized V writes 4 bytes  [F 4\n]|PASS||
 G7 value/mask/fill|G7.17|  [V cafef00d\n]|PASS||
 G7 value/mask/fill|G7.18|  [A 80000580\n]|PASS||
 G7 value/mask/fill|G7.19|fill 64 words with core traffic  [F 00000040\n]|PASS||
@@ -518,11 +520,11 @@ G17 random fuzz|G17.196|random command  [m 47\r]|PASS||
 G17 random fuzz|G17.197|random command  [D a6\r]|PASS||
 G17 random fuzz|G17.198|random command  [w d152\r]|PASS||
 G17 random fuzz|G17.199|random command  [r 0003\r]|PASS||
-G18 global checks|G18.1|core master: 724201 reads checked, 723312 writes, 29355 expected ERRORs - no data or response errors|PASS||0 bad reads, 0 bad responses
+G18 global checks|G18.1|core master: 684820 reads checked, 684060 writes, 27823 expected ERRORs - no data or response errors|PASS||0 bad reads, 0 bad responses
 G18 global checks|G18.2|mux: every core and debugger transfer reached the slave exactly once, unchanged (823 debugger xfers)|PASS||0 mismatches, leftovers 0 0 0 0
 G18 global checks|G18.3|debugger master obeys AHB-Lite rules (stable waited request, stable HWDATA, aligned, no BUSY/SEQ)|PASS||0 violations
 G18 global checks|G18.4|mux keeps the core's waited request stable (no core-side rule violations)|PASS||0
 G18 global checks|G18.5|slave bus obeys AHB-Lite rules (stable in wait states, SINGLE, aligned, no X)|PASS||0 violations
 G18 global checks|G18.7|debugger drives HBURST = SINGLE on every transfer|PASS||0 cycles with another HBURST
 G18 global checks|G18.6|every byte from the debugger UART had a valid stop bit|PASS||0
-SUMMARY|524|0|3|0
+SUMMARY|529|0|0|0

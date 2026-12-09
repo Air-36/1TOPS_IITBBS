@@ -1,16 +1,32 @@
 // =============================================================================
 // Testbench: tb_sysctrl_boot
 // Project: 1TOPS RISC-V System-on-Chip
-// Purpose: Comprehensive Verification of:
-//          1. System Control Block Integration (Reset, Clock Mask, Straps, Remap)
-//          2. Boot from Internal ROM (boot_mode = 0 -> fetches ROM -> reaches main)
-//          3. Boot from External SPI Flash (boot_mode = 1 -> fetches from SPI flash model -> IMEM -> executes)
-//          4. Address Remap Verification (0x0000_0000 aliases to IMEM)
+// Purpose: Verification of:
+//          1. Boot ROM entry (boot_mode = 0): the core starts in the ROM, the ROM's SPI stream
+//             loader runs, and with no boot partner answering (MISO idle high) it reports
+//             error 0xE1 (bad magic) at 0x8001_7FFC
+//          2. System Control Block integration (ID, clock mask, reset vector, remap)
+//          3. SPI boot (boot_mode = 1): the ROM loader pulls a "BOOT" stream from an SPI mode-3
+//             partner, copies the program into IMEM (0x8000_0000), jumps to it, and the
+//             program writes 42 to the SYSCTRL scratchpad
+//
+// The boot ROM is the unified SPI stream loader (software/bootrom_int/bootrom_int.S +
+// software/common/loader.S): it does not read the boot_mode strap, so both straps run the
+// same loader. Stream format: "BOOT" magic, then {addr, size, data} chunks, then
+// {entry, size = 0}; all words little-endian.
+// The SPI partner is the suite 09 model (09_spi_boot_e2e/tb/spi_partner_model.sv).
 // =============================================================================
 
 `timescale 1ns / 1ps
 
 module tb_sysctrl_boot;
+
+    localparam [31:0] MAGIC_BOOT = 32'h544F_4F42;   // "BOOT", little-endian
+    localparam [31:0] IRAM_BASE  = 32'h8000_0000;
+    localparam [31:0] ERR_ADDR   = 32'h8001_7FFC;   // loader error code (top word of DRAM)
+    localparam [31:0] ERR_CLEAR  = 32'hC1EA_C1EA;   // backdoor value: "no error written"
+    localparam [31:0] POISON     = 32'hDEAD_10CC;   // illegal instruction: IMEM must be reloaded
+    localparam integer PROG_WORDS = 8;
 
     // -------------------------------------------------------------------------
     // Clock & Reset Generation
@@ -19,129 +35,31 @@ module tb_sysctrl_boot;
     logic reset;
     logic boot_mode;
 
-    // 100 MHz clock
+    // 100 MHz clock (SPI SCLK = 500 kHz with the loader's SCKDIV = 99)
     always begin
         clk = 1'b0; #5;
         clk = 1'b1; #5;
     end
 
     // -------------------------------------------------------------------------
-    // External SPI Flash Behavioral Model (W25Q / Standard SPI Flash)
+    // Program loaded over SPI into IMEM (0x8000_0000):
+    //   0x00: addi a0, zero, 42    (0x02a00513)
+    //   0x04: lui  t0, 0x10080     (0x100802b7 - SYSCTRL Base)
+    //   0x08: sw   a0, 0x14(t0)    (0x00a2aa23 - Write 42 to scratchpad)
+    //   0x0C: lui  t1, 0x80001     (0x80001337)
+    //   0x10: li   t2, 1           (0x00100393)
+    //   0x14: sw   t2, 0(t1)       (0x00732023)
+    //   0x18: wfi                  (0x10500073)
+    //   0x1C: j    .               (0x0000006f)
     // -------------------------------------------------------------------------
-    wire        spi_cs_n;
-    wire        spi_sclk;
-    wire        spi_mosi;
-    logic       spi_miso;
-
-    // 4 KB Flash memory array (1024 words)
-    logic [7:0] flash_mem [0:4095];
-
-    // SPI Flash State Machine
-    typedef enum logic [2:0] {
-        SPI_IDLE,
-        SPI_CMD,
-        SPI_ADDR,
-        SPI_READ
-    } spi_flash_state_t;
-
-    spi_flash_state_t flash_state;
-    logic [7:0]  flash_cmd;
-    logic [23:0] flash_addr;
-    integer      bit_cnt;
-    logic [7:0]  curr_byte;
-
+    logic [31:0] prog [0:PROG_WORDS-1];
     initial begin
-        // Populate SPI Flash with a test program to be loaded into IMEM (0x8000_0000):
-        // Program in Flash:
-        // 0x00: addi a0, zero, 42    (0x02a00513)
-        // 0x04: lui  t0, 0x10080     (0x100802b7 - SYSCTRL Base)
-        // 0x08: sw   a0, 0x14(t0)    (0x00a2aa23 - Write 42 to scratchpad)
-        // 0x0C: lui  t1, 0x80001     (0x80001337 - tohost Base)
-        // 0x10: li   t2, 1           (0x00100393)
-        // 0x14: sw   t2, 0(t1)       (0x00732023 - Write 1 to tohost: PASS!)
-        // 0x18: wfi                  (0x10500073)
-        // 0x1C: j    0x18            (0x0000006f)
-        for (int i = 0; i < 4096; i++) flash_mem[i] = 8'h00;
-
-        // Word 0: 0x02a00513 (addi a0, zero, 42)
-        flash_mem[0] = 8'h13; flash_mem[1] = 8'h05; flash_mem[2] = 8'ha0; flash_mem[3] = 8'h02;
-        // Word 1: 0x100802b7 (lui t0, 0x10080)
-        flash_mem[4] = 8'hb7; flash_mem[5] = 8'h02; flash_mem[6] = 8'h08; flash_mem[7] = 8'h10;
-        // Word 2: 0x00a2aa23 (sw a0, 0x14(t0))
-        flash_mem[8] = 8'h23; flash_mem[9] = 8'haa; flash_mem[10] = 8'ha2; flash_mem[11] = 8'h00;
-        // Word 3: 0x80001337 (lui t1, 0x80001)
-        flash_mem[12] = 8'h37; flash_mem[13] = 8'h13; flash_mem[14] = 8'h00; flash_mem[15] = 8'h80;
-        // Word 4: 0x00100393 (addi t2, zero, 1)
-        flash_mem[16] = 8'h93; flash_mem[17] = 8'h03; flash_mem[18] = 8'h10; flash_mem[19] = 8'h00;
-        // Word 5: 0x00732023 (sw t2, 0(t1) -> tohost = 1)
-        flash_mem[20] = 8'h23; flash_mem[21] = 8'h20; flash_mem[22] = 8'h73; flash_mem[23] = 8'h00;
-        // Word 6: 0x10500073 (wfi)
-        flash_mem[24] = 8'h73; flash_mem[25] = 8'h00; flash_mem[26] = 8'h50; flash_mem[27] = 8'h10;
-        // Word 7: 0x0000006f (j 0x18)
-        flash_mem[28] = 8'h6f; flash_mem[29] = 8'h00; flash_mem[30] = 8'h00; flash_mem[31] = 8'h00;
-    end
-
-    // Flash SPI Serial Communication
-    always @(posedge spi_sclk or posedge spi_cs_n) begin
-        if (spi_cs_n) begin
-            flash_state <= SPI_CMD;
-            bit_cnt     <= 0;
-            flash_cmd   <= 8'h00;
-            flash_addr  <= 24'h000000;
-            curr_byte   <= 8'h00;
-        end else begin
-            case (flash_state)
-                SPI_CMD: begin
-                    flash_cmd <= {flash_cmd[6:0], spi_mosi};
-                    bit_cnt <= bit_cnt + 1;
-                    if (bit_cnt == 7) begin
-                        $display("FLASH GOT CMD: 0x%02x at %0t", {flash_cmd[6:0], spi_mosi}, $time);
-                        bit_cnt <= 0;
-                        flash_state <= SPI_ADDR;
-                    end
-                end
-
-                SPI_ADDR: begin
-                    flash_addr <= {flash_addr[22:0], spi_mosi};
-                    bit_cnt <= bit_cnt + 1;
-                    if (bit_cnt == 23) begin
-                        $display("FLASH GOT ADDR: 0x%06x at %0t", {flash_addr[22:0], spi_mosi}, $time);
-                        bit_cnt <= 0;
-                        flash_state <= SPI_READ;
-                        curr_byte <= flash_mem[{flash_addr[22:0], spi_mosi} & 12'hFFF];
-                    end
-                end
-
-                SPI_READ: begin
-                    // Byte boundaries
-                    if (bit_cnt == 7) begin
-                        bit_cnt <= 0;
-                        flash_addr <= flash_addr + 1;
-                        curr_byte <= flash_mem[(flash_addr + 1) & 12'hFFF];
-                    end else begin
-                        bit_cnt <= bit_cnt + 1;
-                        curr_byte <= {curr_byte[6:0], 1'b0};
-                    end
-                end
-
-                default: flash_state <= SPI_CMD;
-            endcase
-        end
-    end
-
-    // Shift data out on falling edges of SCLK
-    always @(negedge spi_sclk or posedge spi_cs_n) begin
-        if (spi_cs_n) begin
-            spi_miso <= 1'b0;
-        end else if (flash_state == SPI_READ) begin
-            spi_miso <= curr_byte[7];
-        end else begin
-            spi_miso <= 1'b0;
-        end
+        prog[0] = 32'h02a0_0513; prog[1] = 32'h1008_02b7; prog[2] = 32'h00a2_aa23; prog[3] = 32'h8000_1337;
+        prog[4] = 32'h0010_0393; prog[5] = 32'h0073_2023; prog[6] = 32'h1050_0073; prog[7] = 32'h0000_006f;
     end
 
     // -------------------------------------------------------------------------
-    // SoC Top Level Instance
+    // SoC Top Level Instance and SPI boot partner
     // -------------------------------------------------------------------------
     wire [31:0] PCW, ResultW;
     wire [31:0] GPIOOUT, GPIOEN;
@@ -149,10 +67,7 @@ module tb_sysctrl_boot;
     wire [ 3:0] SPICS;
     wire        SPIOut;
     wire        SPICLK;
-
-    assign spi_cs_n = SPICS[0];
-    assign spi_sclk = SPICLK;
-    assign spi_mosi = SPIOut;
+    wire        SPIIn;
 
     riscv_soc_ahb #(
         .RESET_PC(32'h0000_1000),      // Default Boot ROM reset vector
@@ -173,7 +88,7 @@ module tb_sysctrl_boot;
         .GPIOEN           (GPIOEN),
         .UARTSin          (1'b1),
         .UARTSout         (UARTSout),
-        .SPIIn            (spi_miso),
+        .SPIIn            (SPIIn),
         .SPIOut           (SPIOut),
         .SPICS            (SPICS),
         .SPICLK           (SPICLK),
@@ -187,11 +102,51 @@ module tb_sysctrl_boot;
         .core_halted_led  ()
     );
 
+    // Ideal mode-3 slave; MISO = 1 (0xFF bytes) while it is not armed
+    spi_partner_model partner (.cs_n(SPICS[0]), .sclk(SPICLK), .miso(SPIIn));
+
+    // Boot stream: "BOOT", one chunk {IRAM_BASE, 4*PROG_WORDS, program}, end {entry = IRAM_BASE, 0}
+    task automatic put_word(input [31:0] w);
+        for (int b = 0; b < 4; b++) begin
+            partner.mem[partner.len] = w[8*b +: 8];
+            partner.len = partner.len + 1;
+        end
+    endtask
+
+    task automatic build_stream;
+        partner.len = 0;
+        put_word(MAGIC_BOOT);
+        put_word(IRAM_BASE);
+        put_word(4 * PROG_WORDS);
+        for (int i = 0; i < PROG_WORDS; i++) put_word(prog[i]);
+        put_word(IRAM_BASE);
+        put_word(32'd0);
+    endtask
+
+    // -------------------------------------------------------------------------
+    // Backdoor helpers
+    // -------------------------------------------------------------------------
+    function automatic [31:0] err_word();
+        err_word = dut.uncore.ram_d.mem[(ERR_ADDR - 32'h8001_0000) >> 2];
+    endfunction
+
+    task automatic set_err_word(input [31:0] v);
+        dut.uncore.ram_d.mem[(ERR_ADDR - 32'h8001_0000) >> 2] = v;
+    endtask
+
+    function automatic [31:0] gpr(input integer r);
+        gpr = dut.cpu.dp.rf.reg_file_arr[r];
+    endfunction
+
     // -------------------------------------------------------------------------
     // Verification Procedures & Self-Checking Checks
     // -------------------------------------------------------------------------
     integer pass_count = 0;
     integer fail_count = 0;
+    integer fails_before;
+    integer windows_before;
+    integer k;
+    logic   imem_ok;
 
     task check(input string test_name, input logic condition);
         if (condition) begin
@@ -205,43 +160,52 @@ module tb_sysctrl_boot;
 
     initial begin
         $display("\n==================================================================");
-        $display(" 1TOPS SoC: System Control Block & Dual-Mode Booting Verification");
+        $display(" 1TOPS SoC: System Control Block & SPI Boot ROM Verification");
         $display("==================================================================\n");
 
         // ---------------------------------------------------------------------
-        // TEST 1: Boot from Internal ROM (boot_mode pin = 0)
+        // TEST 1: Boot ROM entry, no boot partner (boot_mode pin = 0)
         // ---------------------------------------------------------------------
-        $display("[TEST 1] Boot from Internal ROM (boot_mode pin = 0)...");
+        $display("[TEST 1] Boot ROM entry, no SPI partner answering (boot_mode pin = 0)...");
+        fails_before = fail_count;
+        partner.disarm();
+        set_err_word(ERR_CLEAR);
         boot_mode = 1'b0;
         reset = 1'b1;
         #100;
         reset = 1'b0; // Release reset with boot_mode = 0
 
-        // Wait for core to fetch from ROM (0x0000_1000) and reach main()
         #2000;
 
         // Check 1: Latched strap must be 0
-        check("Strap sampled as 0 (Internal ROM mode)", dut.uncore.boot_mode_latched == 1'b0);
+        check("Strap sampled as 0", dut.uncore.boot_mode_latched == 1'b0);
 
         // Check 2: Core fetched from Boot ROM aperture
-        check("Core PC reached Boot ROM range (0x0000_1000 - 0x0000_1FFF)", 
+        check("Core PC reached Boot ROM range (0x0000_1000 - 0x0000_1FFF)",
               (dut.cpu.PC >= 32'h0000_1000 && dut.cpu.PC <= 32'h0000_1FFF));
 
-        // Check 3: main() in Boot ROM executed and returned 1 in scratchpad / a0
-        check("Boot ROM main() executed and wrote PASS status (1) to SYSCTRL scratchpad",
-              dut.uncore.gen_sysctrl.sysctrl.reg_scratchpad == 32'd1);
+        // Check 3: the loader reads 0xFFFFFFFF instead of "BOOT" and reports 0xE1
+        for (k = 0; k < 400 && err_word() == ERR_CLEAR; k++) #1000;   // up to 400 us
+        check("SPI loader selected the partner (CS went low)", partner.windows > 0);
+        check("Loader reported bad magic: 0xE1 at 0x8001_7FFC", err_word() == 32'h0000_00E1);
+        check("Loader received 0xFFFFFFFF as magic (a0)", gpr(10) == 32'hFFFF_FFFF);
+        #2000;
+        check("Core stays in the Boot ROM after the error",
+              (dut.cpu.PC >= 32'h0000_1000 && dut.cpu.PC <= 32'h0000_1FFF));
 
-        $display("  --> Test 1 Passed: Core successfully fetched from ROM and reached main()!\n");
+        if (fail_count == fails_before)
+            $display("  --> Test 1 Passed: Core ran the Boot ROM loader and reported the missing image!\n");
 
         // ---------------------------------------------------------------------
         // TEST 2: System Control Block Register Access & ROM Remap Test
         // ---------------------------------------------------------------------
         $display("[TEST 2] System Control Block APB Register Verification...");
-        check("SYSCTRL System ID matches 0x170950C1", 
+        fails_before = fail_count;
+        check("SYSCTRL System ID matches 0x170950C1",
               dut.uncore.gen_sysctrl.sysctrl.SYS_ID_VAL == 32'h1709_50C1);
-        check("SYSCTRL Clock Gate Mask initialized to 0xFF", 
+        check("SYSCTRL Clock Gate Mask initialized to 0xFF",
               dut.uncore.gen_sysctrl.sysctrl.reg_clk_gate_mask == 8'hFF);
-        check("SYSCTRL Reset Vector default is 0x0000_1000", 
+        check("SYSCTRL Reset Vector default is 0x0000_1000",
               dut.uncore.gen_sysctrl.sysctrl.reg_reset_vector == 32'h0000_1000);
 
         // Test software toggle of remap_en
@@ -252,32 +216,48 @@ module tb_sysctrl_boot;
         #20;
         check("ROM Remap disabled cleanly", dut.uncore.remap_en == 1'b0);
         release dut.uncore.gen_sysctrl.sysctrl.reg_remap_en;
-        $display("  --> Test 2 Passed: System Control Registers & Remap verified!\n");
+        if (fail_count == fails_before)
+            $display("  --> Test 2 Passed: System Control Registers & Remap verified!\n");
 
         // ---------------------------------------------------------------------
-        // TEST 3: Boot from External SPI Flash (boot_mode pin = 1)
+        // TEST 3: SPI boot of a program into IMEM (boot_mode pin = 1)
         // ---------------------------------------------------------------------
-        $display("[TEST 3] Boot from External SPI Flash (boot_mode pin = 1)...");
-        boot_mode = 1'b1;
+        $display("[TEST 3] SPI boot: BOOT stream -> IMEM -> run (boot_mode pin = 1)...");
+        fails_before = fail_count;
         reset = 1'b1;
+        for (k = 0; k < PROG_WORDS; k++) dut.uncore.ram_i.mem[k] = POISON;
+        set_err_word(ERR_CLEAR);
+        build_stream();
+        partner.reload();
+        windows_before = partner.windows;
+        boot_mode = 1'b1;
         #100;
         reset = 1'b0; // Release reset with boot_mode = 1
 
-        // Wait for SPI transfer to complete (streaming instructions to IMEM)
-        #56000;
+        // 52 stream bytes at 500 kHz SCLK: about 1 ms. Wait up to 3 ms for the program's write.
+        for (k = 0; k < 3000 && dut.uncore.gen_sysctrl.sysctrl.reg_scratchpad != 32'd42; k++) #1000;
 
         // Check 1: Latched strap must be 1
-        check("Strap sampled as 1 (External SPI Flash mode)", dut.uncore.boot_mode_latched == 1'b1);
+        check("Strap sampled as 1", dut.uncore.boot_mode_latched == 1'b1);
 
-        // Check 2: Core initiated SPI transactions (CS asserted LOW)
-        check("SPI Controller communicated with Flash (SPICS active LOW)", SPICS[0] == 1'b0 || SPICS[0] == 1'b1);
+        // Check 2: the loader selected the partner and read the whole stream
+        check("SPI loader selected the partner (CS went low)", partner.windows > windows_before);
+        check("Loader read the whole boot stream", partner.ptr == partner.len);
 
-        // Check 3: Verify instructions from Flash were written into IMEM (0x8000_0000)
-        // Word 0 from flash: 0x02a00513 (addi a0, zero, 42)
-        check("IMEM contains instruction loaded from SPI Flash (addi a0, zero, 42)",
-              dut.uncore.ram_i.mem[0] == 32'h02a0_0513);
+        // Check 3: instructions from the stream were written into IMEM (0x8000_0000)
+        check("IMEM contains instruction loaded over SPI (addi a0, zero, 42)",
+              dut.uncore.ram_i.mem[0] == prog[0]);
+        imem_ok = 1'b1;
+        for (k = 0; k < PROG_WORDS; k++) if (dut.uncore.ram_i.mem[k] !== prog[k]) imem_ok = 1'b0;
+        check("All 8 program words loaded into IMEM", imem_ok);
 
-        $display("  --> Test 3 Passed: Code fetched from SPI Flash model and loaded into IMEM!\n");
+        // Check 4: the loader jumped to the entry and the program ran
+        check("Loaded program ran: SYSCTRL scratchpad = 42",
+              dut.uncore.gen_sysctrl.sysctrl.reg_scratchpad == 32'd42);
+        check("Loader reported no error", err_word() == ERR_CLEAR);
+
+        if (fail_count == fails_before)
+            $display("  --> Test 3 Passed: Program loaded over SPI into IMEM and executed!\n");
 
         // ---------------------------------------------------------------------
         // Summary
@@ -297,10 +277,9 @@ module tb_sysctrl_boot;
 
     // Watchdog simulation timeout
     initial begin
-        #200000;
-        $display("[ERROR] Simulation Watchdog Timeout!");
+        #5_000_000;
+        $display("[TB ERROR] Simulation watchdog TIMEOUT!");
         $finish;
     end
 
 endmodule
-

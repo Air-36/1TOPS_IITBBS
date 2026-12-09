@@ -2,13 +2,29 @@
 # Makefile: Firmware compilation for 1TOPS RISC-V SoC Verification
 # ==============================================================================
 
-# Override on the command line, e.g. make TOOLCHAIN_BIN=$HOME/riscv_toolchain/bin
-# or with a different tool prefix: make RV_PREFIX=riscv64-unknown-elf- TOOLCHAIN_BIN=<dir>
-TOOLCHAIN_BIN ?= /home/23EC01043/tools/xpack-riscv-none-elf-gcc-15.2.0-1/bin
-RV_PREFIX     ?= riscv-none-elf-
-CC            := $(TOOLCHAIN_BIN)/$(RV_PREFIX)gcc
-OBJCOPY       := $(TOOLCHAIN_BIN)/$(RV_PREFIX)objcopy
-OBJDUMP       := $(TOOLCHAIN_BIN)/$(RV_PREFIX)objdump
+# Toolchain: the first RISC-V gcc this user can execute ($RISCV_BIN, the team install
+# paths, then PATH). Override with make TOOLCHAIN_BIN=<dir> RV_PREFIX=riscv64-unknown-elf-
+ifneq ($(strip $(TOOLCHAIN_BIN)),)
+  RV_PREFIX ?= riscv-none-elf-
+  RV_GCC    := $(TOOLCHAIN_BIN)/$(RV_PREFIX)gcc
+else
+  RV_GCC_CANDIDATES := \
+    $(foreach p,riscv64-unknown-elf- riscv32-unknown-elf- riscv-none-elf-,$(if $(RISCV_BIN),$(RISCV_BIN)/$(p)gcc)) \
+    /home/23EC01043/tools/xpack-riscv-none-elf-gcc-15.2.0-1/bin/riscv-none-elf-gcc \
+    /home/23EC01009/cvw/1tops_soc/1tops_iitbbs/riscv_gcc/bin/riscv64-unknown-elf-gcc \
+    /cad/mentor/xpack-riscv-none-elf-gcc/bin/riscv-none-elf-gcc \
+    /opt/riscv/bin/riscv64-unknown-elf-gcc \
+    $(shell command -v riscv64-unknown-elf-gcc riscv32-unknown-elf-gcc riscv-none-elf-gcc 2>/dev/null)
+  RV_GCC := $(firstword $(foreach c,$(RV_GCC_CANDIDATES),$(shell test -x $(c) && echo $(c))))
+  ifeq ($(RV_GCC),)
+    ifneq ($(MAKECMDGOALS),clean)
+      $(error no executable RISC-V gcc found; set TOOLCHAIN_BIN=<dir> (and RV_PREFIX) or RISCV_BIN=<dir>)
+    endif
+  endif
+endif
+CC            := $(RV_GCC)
+OBJCOPY       := $(patsubst %gcc,%objcopy,$(RV_GCC))
+OBJDUMP       := $(patsubst %gcc,%objdump,$(RV_GCC))
 PYTHON        := python3
 
 BSP_DIR       := ../bsp

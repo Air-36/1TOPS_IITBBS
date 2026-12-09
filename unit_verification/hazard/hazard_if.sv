@@ -20,6 +20,7 @@ interface hazard_if;
     logic [1:0] ForwardBE;
     logic StallF;
     logic StallD;
+    logic StallIFU;     // IFU bus-request hold (main Nov 28 change)
     logic StallE;
     logic StallM;
     logic StallW;

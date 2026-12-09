@@ -179,7 +179,7 @@ python3 ../source/debugger/sw/dbg_cli.py --protocol uart --device /dev/ttyUSB0 r
 python3 ../source/debugger/sw/dbg_cli.py --protocol uart --device /dev/ttyUSB0 read 0x80000000
 python3 ../source/debugger/sw/dbg_cli.py --protocol uart --device /dev/ttyUSB0 write 0x80010000 0xdeadbeef
 
-# Compute with Accelerator Multiplier
+# Read the accelerator socket (empty today: reads 0)
 python3 ../source/debugger/sw/dbg_cli.py --protocol uart --device /dev/ttyUSB0 read_accel
 ```
 

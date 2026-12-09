@@ -43,11 +43,10 @@ class soc_ahb_single_rw_test extends soc_base_test;
         ahb_seq.write_word(32'h1008_0014, 32'hFEED_F00D);
         ahb_seq.read_check(32'h1008_0014, 32'hFEED_F00D, 32'hFFFF_FFFF, "SysCtrl Scratchpad");
 
-        // 4. Hardware Multiplier (0x3000_0000)
-        `uvm_info("TEST", "--- Testing Hardware Multiplier Accelerator at 0x3000_0000 ---", UVM_LOW)
+        // 4. Empty accelerator socket (0x3000_0000): write ignored, reads 0
+        `uvm_info("TEST", "--- Testing the empty accelerator socket at 0x3000_0000 ---", UVM_LOW)
         ahb_seq.write_word(32'h3000_0000, 32'd12);
-        ahb_seq.write_word(32'h3000_0004, 32'd8);
-        ahb_seq.read_check(32'h3000_0008, 32'd96, 32'hFFFF_FFFF, "Multiplier Product (12 * 8 = 96)");
+        ahb_seq.read_check(32'h3000_0000, 32'd0, 32'hFFFF_FFFF, "Accelerator socket: write ignored, reads 0");
 
         `uvm_info("TEST", "==================================================", UVM_NONE)
         `uvm_info("TEST", " AHB SINGLE READ/WRITE TEST PASSED SUCCESSFULLY!   ", UVM_NONE)

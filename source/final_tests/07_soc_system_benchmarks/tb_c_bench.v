@@ -64,7 +64,7 @@ module tb_c_bench;
         clk = 1'b1; #5;
     end
 
-    reg [1023:0] hex_file;
+    reg [8*512-1:0] hex_file;  // 512 characters: server paths are ~125 and grow with the test name
     reg [31:0]   tohost_addr;
     integer      max_cycles;
     integer      cycles;

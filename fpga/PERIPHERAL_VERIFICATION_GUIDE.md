@@ -16,7 +16,6 @@ Because the on-chip debugger is an independent **AHB-Lite Bus Master**, you have
 5. [Method 3: Live Software Interrupt Injection & Trap Handling (`MSIP`)](#method-3-live-software-interrupt-injection--trap-handling-msip)
 6. [Method 4: GPIO Output Polarity Inversion & Edge Flag Verification](#method-4-gpio-output-polarity-inversion--edge-flag-verification)
 7. [Method 5: SPI FIFO Backpressure & Watermark Threshold Verification](#method-5-spi-fifo-backpressure--watermark-threshold-verification)
-8. [Method 6: Non-Intrusive Hardware Execution Latency Profiling](#method-6-non-intrusive-hardware-execution-latency-profiling)
 9. [Quick-Reference Summary Table](#9-quick-reference-summary-table)
 
 ---
@@ -32,7 +31,7 @@ Because the on-chip debugger is an independent **AHB-Lite Bus Master**, you have
 | **16550 UART** | `0x1000_0000` | 8 Bytes | TI PC16550D UART with FIFOs & Loopback | [`../source/uncore/uart_apb.sv`](file:///home/23EC01043/Desktop/cores/Ganesh_CVW/1tops_soc/1tops_soc/source/uncore/uart_apb.sv) |
 | **SPI Controller** | `0x1004_0000` | 4 KB | SiFive FU540-compatible SPI master | [`../source/uncore/spi_apb.sv`](file:///home/23EC01043/Desktop/cores/Ganesh_CVW/1tops_soc/1tops_soc/source/uncore/spi_apb.sv) |
 | **GPIO** | `0x1006_0000` | 4 KB window | 32-bit GPIO with edge and level interrupts (no XOR register) | [`../source/uncore/gpio_apb.sv`](file:///home/23EC01043/Desktop/cores/Ganesh_CVW/1tops_soc/1tops_soc/source/uncore/gpio_apb.sv) |
-| **1TOPS Accelerator** | `0x3000_0000` | 16 MB | Neural Network Multiplier / Matrix Engine | [`../source/main/soc/multiplier_ahb.v`](file:///home/23EC01043/Desktop/cores/Ganesh_CVW/1tops_soc/1tops_soc/source/main/soc/multiplier_ahb.v) |
+| **Accelerator socket** | `0x3000_0000` | 16 MB | Reserved for a future accelerator; empty today (OKAY, reads 0) | `source/main/soc/riscv_soc_ahb.v` |
 | **Instruction RAM (IRAM)** | `0x8000_0000` | 32 KB | CPU code execution space (Reset Vector) | [`../source/uncore/ram_ahb.sv`](file:///home/23EC01043/Desktop/cores/Ganesh_CVW/1tops_soc/1tops_soc/source/uncore/ram_ahb.sv) |
 | **Data RAM (DRAM)** | `0x8001_0000` | 32 KB | Scratchpad variables, stack, I/O mailboxes | [`../source/uncore/ram_ahb.sv`](file:///home/23EC01043/Desktop/cores/Ganesh_CVW/1tops_soc/1tops_soc/source/uncore/ram_ahb.sv) |
 
@@ -533,93 +532,6 @@ To catch Bit 31 of `SPI_TXDATA` (`TransmitFIFOFull = 1`), writes must occur fast
    R
    ```
    *Expected Response*: `R 0x00000011` (proves data serialized and looped back successfully).
-
----
-
-## Method 6: Non-Intrusive Hardware Execution Latency Profiling
-
-### Principle
-Rather than verifying merely *functional correctness*, use the real-time `mtime` counter as a hardware stopwatch to measure the exact cycle latency and bus-stall duration of:
-- The 1TOPS neural net / multiplier accelerator at `0x3000_0000`.
-- Bus bridge traversals (AHB $\rightarrow$ APB roundtrip latency).
-- Memory wait states under instruction execution.
-
----
-
-### Assembly Benchmark Program: `profile_accel.S`
-
-Save as `../software/profile_accel.S`:
-
-```assembly
-# profile_accel.S - Measures exact hardware latency of Accelerator
-.section .text
-.globl _start
-
-_start:
-    # Base pointer to CLINT mtime (0x0200_BFF8)
-    lui   s0, 0x0200c
-    # Base pointer to Accelerator (0x3000_0000)
-    lui   s1, 0x30000
-    # Base pointer to DMem Results (0x8001_0000)
-    lui   s2, 0x80010
-
-    # Inputs for accelerator: 12 * 10
-    li    a0, 12
-    li    a1, 10
-
-    # 1. Sample START mtime (0x0200C000 - 8 = 0x0200BFF8)
-    lw    t0, -8(s0)
-
-    # 2. Trigger Accelerator Transaction
-    sw    a0, 0x0(s1)         # Write Operand A
-    sw    a1, 0x4(s1)         # Write Operand B
-    lw    a2, 0x8(s1)         # Read Product
-
-    # 3. Sample END mtime
-    lw    t1, -8(s0)
-
-    # 4. Compute Duration: elapsed = t1 - t0
-    sub   t2, t1, t0
-
-    # 5. Store Results to Data RAM
-    sw    a2, 0x000(s2)       # 0x80010000 = Product (120 = 0x78)
-    sw    t2, 0x004(s2)       # 0x80010004 = Elapsed Clock Cycles
-
-done:
-    wfi
-    j     done
-```
-
-### Execution & Inspection
-
-1. **Compile & Upload**:
-   ```bash
-   cd ../software
-   riscv-none-elf-gcc -march=rv32i -mabi=ilp32 -nostartfiles -nostdlib -T link.ld profile_accel.S -o profile_accel.elf
-   riscv-none-elf-objcopy -O binary --only-section=.text profile_accel.elf profile_accel.bin
-   cp profile_accel.bin ../fpga/
-   ```
-2. **In HTerm**:
-   ```text
-   C 0202
-   A 80000000
-   U 3c                # Send File -> profile_accel.bin (0x3c = 60 bytes)
-   C 0201
-   C 0101
-   C 0102
-   ```
-3. **Read Results**:
-   ```text
-   C 0202              # Halt CPU
-   A 80010000          # Check Accelerator Product
-   R
-   ```
-   *Expected Product*: `R 0x00000078` ($120_{10}$).
-   ```text
-   A 80010004          # Check Latency (Cycles)
-   R
-   ```
-   *Expected Latency*: Exact elapsed cycle count (typically 6–10 clock cycles including bus handshakes).
 
 ---
 

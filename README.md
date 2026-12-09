@@ -43,7 +43,7 @@ Inside the SoC:
 | Bus | AHB-Lite with 2 masters (CPU, debugger) + APB for peripherals |
 | Memories | 32 KB IRAM · 32 KB DRAM · 4 KB boot ROM (synthesises to logic) |
 | Peripherals | CLINT, PLIC, UART (16550-style), SPI master (SiFive FU540-compatible), 32-bit GPIO, System Control |
-| Accelerator | 16 MB AHB window at `0x3000_0000` (demo multiplier fitted) |
+| Accelerator | 16 MB AHB window at `0x3000_0000` (empty today: OKAY, reads 0) |
 | Debug | ASCII Debug Protocol over UART (115200 8N1) or FT1248: halt, step, memory R/W/upload, post-mortem crash inspection |
 | Boot | Boot ROM pulls programs over SPI from a Raspberry Pi Pico / Pi 4 (one or two stages) |
 | FPGA | Digilent Basys 3 (proven), AMD ZCU102 (to be tested) |
@@ -103,7 +103,7 @@ Inside the SoC:
 
 Notes:
 
-- Unmapped addresses read 0 with an OKAY response; there is no error-responding default slave.
+- Unmapped addresses read 0xDEADC0DE with an OKAY response (writes are dropped); there is no error-responding default slave.
 - Peripherals decode a 4 KB window but use only a few registers at its start, so the registers repeat inside the window.
 
 ---
@@ -341,10 +341,10 @@ Further guides:
 | UART | The SoC builds a register-only model (`USE_REAL_UART = 0`): no real TX/RX on hardware |
 | SYSCTRL | Reset-vector, clock-gating and peripheral-reset outputs are not connected |
 | PLIC | No gateway; claim/complete writes have no effect |
-| Bus | No default slave: unmapped accesses return OKAY + 0 (**A3**) |
-| Core | **N2** unknown opcodes not trapped as illegal · **N3** AHB request changes during a wait state · **N8** interrupt return resume point · **N9** misaligned jump not trapped |
-| Debugger docs | **C11** small differences between `COMMANDS.md` and the RTL |
-| Verification | UVM environment uses a drifted RTL snapshot; re-sync and re-run |
+| Bus | No default slave: unmapped accesses return OKAY + 0xDEADC0DE (**A3**, by design) |
+| Core | **N2, N3, N8, N9, N10, N11 fixed 2026-12-06** (changes_s3.md). Unimplemented CSR addresses read 0 instead of trapping (see changes_s3.md) |
+| Debugger docs | **C11** fixed 2026-12-06 (`COMMANDS.md` corrected to the RTL) |
+| Verification | UVM compiles `source/` in place (the old `SoC_verification/rtl` copy is to be deleted) |
 | Hardware | ZCU102 and Raspberry Pi 4 boot partner not yet brought up |
 
 ---

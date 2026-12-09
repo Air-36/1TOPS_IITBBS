@@ -49,10 +49,10 @@ class controller_coverage extends uvm_subscriber #(controller_transaction);
         sample_count = 0;
     endfunction
 
-    function void write(controller_transaction trans);
-        opcode   = trans.InstrD[6:0];
-        funct3   = trans.InstrD[14:12];
-        funct7b5 = trans.InstrD[30];
+    function void write(controller_transaction t);   // argument must be named t, as in uvm_subscriber
+        opcode   = t.InstrD[6:0];
+        funct3   = t.InstrD[14:12];
+        funct7b5 = t.InstrD[30];
         controller_cg.sample();
         sample_count++;
     endfunction

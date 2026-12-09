@@ -112,7 +112,14 @@ wire [31:0] TrapCauseM, TrapValM, TrapVectorM;
 
 assign mretM_out = mretM;
 
-wire PCSrcE = ((BranchE & TakeBranch) || JumpE || JalrE || FenceIE) ? 1'b1 : 1'b0;
+// FIX N9: a taken branch or a jump whose target is not 4-byte aligned (no C extension) raises
+// "instruction address misaligned" (mcause 0, mtval = target) on the branch/jump itself; the
+// redirect to the bad target is suppressed. JALR clears bit 0 of its target (RISC-V spec).
+wire [31:0] JalrTargetE      = {ALUResultE[31:1], 1'b0};
+wire        InstrMisalignedE = (((BranchE & TakeBranch) | JumpE) & PCTargetE[1]) |
+                               (JalrE & JalrTargetE[1]);
+wire [31:0] MisalignTargetE  = JalrE ? JalrTargetE : PCTargetE;
+wire PCSrcE = ((((BranchE & TakeBranch) || JumpE || JalrE) && !InstrMisalignedE) || FenceIE) ? 1'b1 : 1'b0;
 
 // =========================================================================
 // FETCH STAGE (F)
@@ -125,8 +132,8 @@ always @(*) begin
         PCNextF = mepc;
     else if (FenceIE)
         PCNextF = PCPlus4E;
-    else if (JalrE)
-        PCNextF = ALUResultE;
+    else if (JalrE && !InstrMisalignedE)
+        PCNextF = JalrTargetE;
     else if (PCSrcE)
         PCNextF = PCTargetE;
     else
@@ -182,6 +189,7 @@ ahbinterface #(1'b0) ifu_bus (
     .BusStall(IFUStallF),
     .Addr_DataPhase(PC_IFU),
     .DataPhase(IFU_DataPhase),
+    .Busy(),
     .HTRANS(IFUHTRANS),
     // spyglass disable_block W287b
     // SMD: Instance output port is not connected
@@ -290,11 +298,49 @@ pl_reg_em plem(
     .InstrM(InstrM)
 );
 
+// FIX N9: misaligned-target flag and target, carried to M next to pl_reg_em (same reset,
+// flush and stall behaviour as pl_reg_em)
+reg        InstrMisalignedM;
+reg [31:0] MisalignTargetM;
+always @(posedge clk or posedge reset) begin
+    if (reset) begin
+        InstrMisalignedM <= 1'b0;
+        MisalignTargetM  <= 32'd0;
+    end else if (FlushM) begin
+        InstrMisalignedM <= 1'b0;
+        MisalignTargetM  <= 32'd0;
+    end else if (!StallM) begin
+        InstrMisalignedM <= InstrMisalignedE;
+        MisalignTargetM  <= MisalignTargetE;
+    end
+end
+
 // =========================================================================
 // MEMORY STAGE (M) — AHB Load/Store Unit & CSR / Trap
 // =========================================================================
 wire MemWriteM_gated = MemWriteM_raw & ~TrapM;
 wire MemReadM = (ResultSrcM == 3'b001); // ResultSrc = Load
+// FIX N8: a trapped load is not issued either, so the LSU does not stall the trap cycle
+// (an LSU stall blocks FlushM and the trap redirect, and the interrupt was lost)
+// FIX N10: once the load/store of the instruction in M has completed on the bus, it must not
+// be requested again while M is held (debugger halt / step: ExternalStall). LSUDoneM is set
+// when the transfer completes in a cycle where M does not advance, and cleared when the
+// instruction leaves M (or is flushed). Before this fix the LSU re-issued the same transfer
+// after a completed one: a store to UART THR / SPI TXDATA was sent twice, a load from SPI
+// RXDATA popped two bytes.
+wire LSUBusyM;              // LSU transfer in its data phase (registered)
+wire LSUCommitM;            // FIX N3: LSU address phase held on the bus during a wait (registered)
+wire LSUHREADY;
+reg  LSUDoneM;
+wire LSUReqM  = (MemWriteM_raw | MemReadM) & ~TrapM & ~LSUDoneM;
+always @(posedge clk or posedge reset) begin
+    if (reset)
+        LSUDoneM <= 1'b0;
+    else if (!StallM || FlushM)
+        LSUDoneM <= 1'b0;                       // the instruction leaves M (or is squashed)
+    else if (LSUBusyM && LSUHREADY)
+        LSUDoneM <= 1'b1;                       // its transfer completed, M is held
+end
 
 // AHB Load/Store Interface (LSU)
 wire [31:0] LSU_RawReadData;
@@ -304,7 +350,6 @@ wire        LSUHWRITE;
 wire [ 2:0] LSUHSIZE;
 wire [31:0] LSUHWDATA;
 wire [ 3:0] LSUHWSTRB;
-wire        LSUHREADY;
 wire        LSUStallM;
 
 // Subword Processing Unit: Handles Byte Mask Generation, Store Data Replication,
@@ -330,7 +375,7 @@ ahbinterface #(1'b1) lsu_bus (
     .HRESETn(~reset),
     .Flush(TrapM),
     .Stall(1'b0),
-    .Req(MemWriteM_gated | MemReadM),
+    .Req(LSUReqM),
     .Write(MemWriteM_gated),
     .Addr(ALUResultM),
     .Size(LSU_Size),
@@ -344,6 +389,7 @@ ahbinterface #(1'b1) lsu_bus (
     .Addr_DataPhase(),
     .DataPhase(),
     // spyglass enable_block W287b
+    .Busy(LSUBusyM),
     .HTRANS(LSUHTRANS),
     .HWRITE(LSUHWRITE),
     .HADDR(LSUHADDR),
@@ -369,6 +415,7 @@ ebu ebu_inst (
     .LSUHWDATA(LSUHWDATA),
     .LSUHWSTRB(LSUHWSTRB),
     .LSUHREADY(LSUHREADY),
+    .LSUCommit(LSUCommitM),         // FIX N3: LSU address phase held on the bus
     .HADDR(HADDR),
     .HWDATA(HWDATA),
     .HWSTRB(HWSTRB),
@@ -386,13 +433,13 @@ csr_file csr_inst (
     .clk(clk),
     .reset(reset),
     .CSRAdrM(CSRAdrM),
-    .CSRWriteM(CSRWriteM & ~TrapM),
+    .CSRWriteM(CSRWriteM & ~TrapM & ~StallM),   // FIX N11: commit once, in the cycle the instruction leaves M
     .CSRReadM(CSRReadM),
     .Funct3M(funct3M),
     .uimmM(uimmM),
     .SrcAM(SrcAM),
     .TrapM(TrapM),
-    .mretM(mretM),
+    .mretM(mretM & ~StallM),              // FIX N11: mret updates mstatus once, not while M is held
     .TrapCauseM(TrapCauseM),
     .TrapValM(TrapValM),
     .PCM(PCM),
@@ -419,9 +466,16 @@ trap_unit tu (
     .IllegalInstrM(IllegalInstrM),
     .BreakpointFaultM(ebreakM),
     .EcallFaultM(ecallM),
-    .InstrMisalignedM(1'b0),
+    .InstrMisalignedM(InstrMisalignedM),        // FIX N9 (was tied to 0)
+    .MisalignTargetM(MisalignTargetM),
     .PCM(PCM),
     .InstrM(InstrM),
+    // FIX N8: trap only on a valid M-stage instruction that is not frozen by the debugger and
+    // has no bus transfer in flight or already done (N10: it would run twice after mret).
+    // Registered terms only: using StallM here made a combinational loop
+    // (TrapM -> LSUReqM -> LSUStallM -> StallM -> TrapM).
+    // N3: nor while its address phase is held on the bus (withdrawing it would break AHB).
+    .TrapAllowedM(ValidM & ~ExternalStall & ~LSUBusyM & ~LSUDoneM & ~LSUCommitM),
     .mstatus(mstatus),
     .mie(mie),
     .mip(mip),

@@ -1,11 +1,8 @@
 +incdir+.
-+incdir+$UVM_HOME/src
-
-alu_decoder.v
-main_decoder.v
-priv_decoder.v
-controller.v
-
+../../source/components/alu_decoder.v
+../../source/components/main_decoder.v
+../../source/components/priv_decoder.v
+../../source/components/controller.v
 controller_if.sv
 controller_pkg.sv
 controller_top.sv

@@ -33,18 +33,34 @@ module tb_soc_coreless_top;
 
     logic clk;
     logic rst_n;
-    wire  reset = ~rst_n;
 
     // 50 MHz Master Clock
     initial clk = 0;
     always #10 clk = ~clk;
 
-    // System Reset Sequence
+    // System Reset Sequence (power-on). The VIPs see only this reset (they synchronise to it once).
     initial begin
         rst_n = 0;
         #60;
         rst_n = 1;
     end
+
+    // Test-controlled system reset (6.14 reset-during-traffic tests): tests drive
+    // rst_ctl_vif.test_reset; the DUT reset is power-on OR test reset. The AHB master VIP keeps
+    // issuing transfers while the SoC is in reset, which is exactly "reset while traffic is there".
+    soc_rst_if rst_ctl_vif (.clk(clk));
+    wire  dut_reset = ~rst_n | rst_ctl_vif.test_reset;
+    wire  reset     = dut_reset;
+    assign rst_ctl_vif.dut_reset = dut_reset;
+
+`ifdef SOC_RAM_LATENCY
+    // Wait-state build variant (6.14): both on-chip RAMs insert SOC_RAM_LATENCY wait cycles per
+    // access. defparam overrides the instance value; no RTL change. (APB slaves are always
+    // zero-wait: PREADY is tied to 1 in every peripheral.)
+    defparam dut.u_uncore.ram_i.RAM_LATENCY = `SOC_RAM_LATENCY;
+    defparam dut.u_uncore.ram_d.RAM_LATENCY = `SOC_RAM_LATENCY;
+    initial $display("[TB] RAM wait-state build: RAM_LATENCY = %0d", `SOC_RAM_LATENCY);
+`endif
 
     // -------------------------------------------------------------------------
     // VIP Interfaces Instantiation
@@ -141,7 +157,7 @@ module tb_soc_coreless_top;
     // -------------------------------------------------------------------------
     ahb_protocol_checker u_ahb_checker (
         .HCLK(clk),
-        .HRESETn(rst_n),
+        .HRESETn(~dut_reset),
         .HADDR(ahb_vif.HADDR),
         .HWDATA(ahb_vif.HWDATA),
         .HWSTRB(ahb_vif.HWSTRB),
@@ -155,9 +171,27 @@ module tb_soc_coreless_top;
     );
 
     // -------------------------------------------------------------------------
+    // SVA: Liveness / no-deadlock checker (6.18)
+    // -------------------------------------------------------------------------
+    soc_liveness_checker #(
+        .MAX_HREADY_LOW (64),      // longest legal wait: RAM_LATENCY <= 8 here
+        .MAX_APB_ACCESS (16)       // APB access phase (PENABLE) must finish (PREADY is 1)
+    ) u_liveness (
+        .clk     (clk),
+        .rst_n   (~dut_reset),
+        .HTRANS  (ahb_vif.HTRANS),
+        .HREADY  (ahb_vif.HREADY),
+        .PENABLE (dut.u_uncore.PENABLE),
+        .PSEL_ANY(|dut.u_uncore.PSEL),
+        .retired (1'b0),           // no core in this testbench
+        .core_run(1'b0)
+    );
+
+    // -------------------------------------------------------------------------
     // Testbench Registration and Start
     // -------------------------------------------------------------------------
     initial begin
+        uvm_config_db#(virtual soc_rst_if)::set(null, "*", "rst_ctl_vif", rst_ctl_vif);
         uvm_config_db#(virtual ahb_lite_if#(32, 32))::set(null, "uvm_test_top.env.ahb_ag*",  "vif", ahb_vif);
         uvm_config_db#(virtual gpio_if)::set(null,          "uvm_test_top.env.gpio_ag*", "vif", gpio_vif);
         uvm_config_db#(virtual irq_if)::set(null,          "uvm_test_top.env.irq_ag*",  "vif", irq_vif);

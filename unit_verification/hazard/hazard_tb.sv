@@ -27,6 +27,7 @@ module hazard_tb;
         .ForwardBE     (vif.ForwardBE),
         .StallF        (vif.StallF),
         .StallD        (vif.StallD),
+        .StallIFU      (vif.StallIFU),
         .StallE        (vif.StallE),
         .StallM        (vif.StallM),
         .StallW        (vif.StallW),

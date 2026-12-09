@@ -30,11 +30,7 @@ module tb_dbg_block;
   reg        uart_rx = 1'b1;
   wire       uart_tx;
   wire       ft_clk, ft_ssn, ft_miso; wire [0:0] ft_miosio;
-<<<<<<< HEAD:debugger_verification_tb/source/final_tests/08_debugger_verification/block/tb_dbg_block.sv
   wire [0:0] ft_mo, ft_moe;                           // declared before use (Icarus 13+ requires it)
-=======
-  wire [0:0] ft_mo, ft_moe;
->>>>>>> origin/main:source/final_tests/08_debugger_verification/block/tb_dbg_block.sv
   wire       core_halt, core_reset, core_step, core_step_mode;
   wire [7:0] gpo8;
   wire       stall, step_busy, step_done, step_done_flag; wire [31:0] step_count;
@@ -330,7 +326,10 @@ module tb_dbg_block;
         "C": begin
                if (nd) begin
                  if (v[31:8] == 1) m_gpo = m_gpo & ~v[7:0]; else if (v[31:8] == 2) m_gpo = m_gpo | v[7:0]; else if (v[31:8] == 3) m_gpo = v[7:0];
-                 exp_out = {"C 0x??", hx(m_gpo, 0), hx(v, 1), "\n\015]"};                      // spec: always {GPI,GPO,param16}
+                 // COMMANDS.md (C11 fixed): an 8-digit parameter replies {GPI8, GPO8, param16};
+                 // a 2- or 4-digit parameter acts the same but echoes the parameter at that width
+                 if (sz == 2) exp_out = {"C 0x??", hx(m_gpo, 0), hx(v, 1), "\n\015]"};
+                 else         exp_out = {"C 0x", hx(v, sz), "\n\015]"};
                end else exp_out = {"C 0x", hx({tb_fault, tb_trap, exp_done, 1'b0, exp_halted}, 0), hx(m_gpo, 0), "0000\n\015]"};
              end
         "B": begin
@@ -350,10 +349,12 @@ module tb_dbg_block;
         "V": begin if (nd) begin m_val = v; m_vsize = sz; exp_out = {"V 0x", hx(v, sz)}; end else exp_out = {"V 0x", hx(m_val, 2)}; exp_out = {exp_out, "\n\015]"}; end
         "M": begin if (nd) begin m_mask = v; exp_out = {"M 0x", hx(v, sz)}; end else exp_out = {"M 0x", hx(m_mask, 2)}; exp_out = {exp_out, "\n\015]"}; end
         "F": begin
-               // spec: "fills <count> words with the pattern set by V"
+               // COMMANDS.md (C11 fixed): F writes <count> transfers of the V pattern with the
+               // transfer size of the last V (2 hex digits = byte, 4 = halfword, 8 = word) and
+               // echoes the count at that size
                n = nd ? v : 0; err = 0;
-               for (k = 0; k < n; k++) begin m_wr(m_val, 2'd2, e); err = err | e; end
-               exp_out = {"F", err ? "!" : " ", "0x", hx(n, (n >= 1) ? 2'd2 : sz), "\n\015]"};
+               for (k = 0; k < n; k++) begin m_wr(m_val, m_vsize, e); err = err | e; end
+               exp_out = {"F", err ? "!" : " ", "0x", hx(n, (n >= 1) ? m_vsize : sz), "\n\015]"};
              end
         "U": begin
                n = nd ? v : 0; err = 0;
@@ -583,8 +584,10 @@ module tb_dbg_block;
     tb_fault = 4'b1010; tb_trap = 1; #200;
     docmd("G5.11", "C", "\n", "GPI8 inputs reported (fault flags, trap latched)", "");
     tb_fault = 0; tb_trap = 0; #200;
-    docmd("G5.12", "C 0202", "\n", "4-digit form (doc example) still reports GPI/GPO", "C11");
-    docmd("G5.13", "C 0102", "\n", "4-digit resume (doc example)", "C11");
+    docmd("G5.12", "C 0202", "\n", "4-digit halt (doc example): echoes the parameter", "");
+    chk(gpo8[1] === 1'b1, "G5.12a", "4-digit C 0202 sets GPO8[1] (halt)", "", $sformatf("%02h", gpo8));
+    docmd("G5.13", "C 0102", "\n", "4-digit resume (doc example): echoes the parameter", "");
+    chk(gpo8[1] === 1'b0, "G5.13a", "4-digit C 0102 clears GPO8[1] (resume)", "", $sformatf("%02h", gpo8));
     docmd("G5.14", "c", "\n", "lowercase status query", "");
 
     // =====================================================================
@@ -657,7 +660,7 @@ module tb_dbg_block;
     docmd("G7.13", "F 0", "\n", "fill 0 = no writes", "");
     docmd("G7.14", "V ab", "\n", "2-digit value", "");
     docmd("G7.15", "A 80000540", "\n", "", "");
-    docmd("G7.16", "F 4", "\n", "fill after a byte-sized V (doc says words)", "C11");
+    docmd("G7.16", "F 4", "\n", "fill after a byte-sized V writes 4 bytes", "");
     docmd("G7.17", "V cafef00d", "\n", "", "");
     docmd("G7.18", "A 80000580", "\n", "", "");
     docmd("G7.19", "F 00000040", "\n", "fill 64 words with core traffic", "");

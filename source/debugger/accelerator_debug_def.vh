@@ -12,12 +12,9 @@
 `define ACC_RANGE_MASK             32'h00FF_FFFF
 
 //-----------------------------------------------------------------------------
-// 1. Current Dummy Multiplier Accelerator (multiplier_ahb.sv)
+// 1. Today: no accelerator fitted. The socket (riscv_soc_ahb.v) answers OKAY,
+//    reads 0 and ignores writes. (The old dummy multiplier was removed 2026-12-06.)
 //-----------------------------------------------------------------------------
-`define ACC_DUMMY_REG_OP_A         32'h3000_0000  // [31:0] Operand A (R/W)
-`define ACC_DUMMY_REG_OP_B         32'h3000_0004  // [31:0] Operand B (R/W)
-`define ACC_DUMMY_REG_PRODUCT      32'h3000_0008  // [31:0] Product Result (RO)
-`define ACC_DUMMY_REG_CONSOLE      32'h3000_000C  // [7:0]  Console Print Char (WO)
 
 //-----------------------------------------------------------------------------
 // 2. Memory Map Allocation for Upcoming Larger Accelerator (e.g. 1TOPS / CTM)

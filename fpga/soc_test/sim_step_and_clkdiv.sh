@@ -62,7 +62,6 @@ xvlog -sv \
   "${SOURCE_DIR}/debugger/core_debug_ahb.v" \
   "${SOURCE_DIR}/debugger/riscv_debugger_top.sv" \
   "${SOURCE_DIR}/debugger/ahb_mux.sv" \
-  "${SOURCE_DIR}/main/soc/multiplier_ahb.v" \
   "${SOURCE_DIR}/debugger/tb/f232h_ft1248_stream.v" \
   "${SOURCE_DIR}/debugger/tb/tb_debugger.sv"
 

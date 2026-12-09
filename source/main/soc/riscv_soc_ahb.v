@@ -3,7 +3,7 @@
 // Purpose: Pipelined RV32I System-on-Chip integrating:
 //            1. Pipelined Processor Core (riscv_cpu)
 //            2. Uncore Subsystem (Instruction RAM, Data RAM, APB Peripherals)
-//            3. Dedicated External AHB Slave Socket (multiplier_ahb Accelerator)
+//            3. External AHB Slave Socket at 0x3000_0000 (empty, reserved for an accelerator)
 // 1TOPS SoC Subsystem Architecture
 // =============================================================================
 
@@ -592,25 +592,14 @@ module riscv_soc_ahb #(
     );
 
     // =========================================================================
-    // 4. External AHB Slave / Accelerator Interface (1TOPS SoC Multiplier)
+    // 4. External AHB Slave / Accelerator Socket (0x3000_0000 - 0x30FF_FFFF)
     // =========================================================================
-    // Space: 0x3000_0000 - 0x30FF_FFFF (1TOPS SoC EXT_MEM space).
-    // Provides a dedicated hardware socket to connect custom AHB accelerator slaves
-    // (e.g. Multiplier Accelerator or Convolutional Tsetlin Machine).
-    multiplier_ahb #(
-        .XLEN(32)
-    ) accel (
-        .clk(clk),
-        .reset(reset),
-        .HSEL(HSELEXT),
-        .HADDR(HADDR),
-        .HWDATA(HWDATA),
-        .HWRITE(HWRITE),
-        .HTRANS(HTRANS),
-        .HREADY(HREADY),
-        .HREADYOUT(HREADYEXT),
-        .HRESP(HRESPEXT),
-        .HRDATA(HRDATAEXT)
-    );
+    // The address window stays decoded (uncore HSELEXT) for a future accelerator.
+    // No accelerator is fitted today: the socket answers every transfer at once with
+    // OKAY and reads 0; writes are ignored. To fit an accelerator, instantiate it here on
+    // HSELEXT/HADDR/HWDATA/HWRITE/HTRANS/HSIZE/HREADY and drive HREADYEXT/HRESPEXT/HRDATAEXT.
+    assign HREADYEXT = 1'b1;
+    assign HRESPEXT  = 1'b0;
+    assign HRDATAEXT = 32'h0000_0000;
 
 endmodule

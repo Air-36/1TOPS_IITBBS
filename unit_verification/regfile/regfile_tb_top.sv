@@ -1,6 +1,7 @@
 module regfile_tb_top;
 
     import uvm_pkg::*;
+    import regfile_pkg::*;   // without this vopt drops the package and run_test cannot find the test
     `include "uvm_macros.svh"
 
     // Clock

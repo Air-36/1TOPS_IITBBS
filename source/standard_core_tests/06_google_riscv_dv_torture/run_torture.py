@@ -36,7 +36,9 @@ RISCV_SEARCH_DIRS = [
     "/home/23EC01009/cvw/1tops_soc/1tops_iitbbs/riscv_gcc/bin",
 ]
 SPIKE_SEARCH_DIRS = [
+    os.environ.get("SPIKE_BIN", ""),     # folder containing the spike binary
     os.environ.get("RISCV_BIN", ""),
+    "/tools/spike/bin",                  # shared install on the lab server (readable by everyone)
     "/home/23EC01009/cvw/1tops_soc/1tops_iitbbs/spike_iss/install/bin",
     "/home/23EC01043/tools/xpack-riscv-none-elf-gcc-15.2.0-1/bin"
 ]
@@ -50,6 +52,21 @@ GCC = find_tool(["riscv-none-elf-gcc", "riscv32-unknown-elf-gcc", "riscv64-unkno
 OBJCOPY = find_tool(["riscv-none-elf-objcopy", "riscv32-unknown-elf-objcopy", "riscv64-unknown-elf-objcopy"], RISCV_SEARCH_DIRS)
 SPIKE = find_tool(["spike"], SPIKE_SEARCH_DIRS)
 VSIM = find_tool(["vsim"], QUESTA_SEARCH_DIRS)
+
+# Memory latency randomisation (checklist 5.6): random 0-4 wait states per access in the
+# testbench RAM (source/main/ahb_ram.v) with a seed. Set by --wait-random/--seed or by the
+# SIM_PLUSARGS environment variable (e.g. SIM_PLUSARGS="+AHB_WAIT_RANDOM +AHB_WAIT_SEED=7").
+EXTRA_PLUSARGS = os.environ.get("SIM_PLUSARGS", "")
+
+def add_wait_args(parser):
+    parser.add_argument("--wait-random", action="store_true", help="random 0-4 AHB wait states per RAM access")
+    parser.add_argument("--seed", type=int, default=1, help="seed of the wait-state sequence (with --wait-random)")
+
+def apply_wait_args(args):
+    global EXTRA_PLUSARGS
+    if args.wait_random:
+        EXTRA_PLUSARGS += f" +AHB_WAIT_RANDOM +AHB_WAIT_SEED={args.seed}"
+        print(f"[*] Random wait states, seed {args.seed}")
 VLOG = find_tool(["vlog"], QUESTA_SEARCH_DIRS)
 VLIB = find_tool(["vlib"], QUESTA_SEARCH_DIRS)
 
@@ -130,7 +147,7 @@ def run_test(test_name, build_dir, run_spike=True):
     bin_to_hex(bin_file, hex_file)
 
     # 4. Run on riscv_cpu in QuestaSim
-    vsim_cmd = f"{VSIM} -c -voptargs=\"+acc\" -do \"run -all; quit -f\" work.tb_core_torture \"+HEX={hex_file}\""
+    vsim_cmd = f"{VSIM} -c -voptargs=\"+acc\" -do \"run -all; quit -f\" work.tb_core_torture \"+HEX={hex_file}\" {EXTRA_PLUSARGS}"
     ok, out = run_cmd(vsim_cmd, cwd=SCRIPT_DIR)
     
     passed = "[PASS] Torture Test PASSED!" in out
@@ -154,7 +171,9 @@ def main():
     parser = argparse.ArgumentParser(description="Google RISCV-DV / Torture Test Runner")
     parser.add_argument("--test", choices=TEST_NAMES + ["all"], default="all", help="Test to run")
     parser.add_argument("--regenerate", action="store_true", help="Regenerate assembly tests")
+    add_wait_args(parser)
     args = parser.parse_args()
+    apply_wait_args(args)
 
     print("==================================================================")
     print(" Google RISCV-DV / Constrained Random Torture Suite (CPU Core)    ")

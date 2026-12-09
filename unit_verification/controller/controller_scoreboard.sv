@@ -152,6 +152,34 @@ class controller_scoreboard extends uvm_scoreboard;
             // FENCE.I detection
             FenceID = (op == 7'b0001111 && funct3 == 3'b001);
 
+            // N2 (2026-12-06): every encoding that is not RV32I / Zicsr / Zifencei is illegal,
+            // and so is a write to a read-only CSR (csr[11:10] = 11). An illegal instruction
+            // decodes with no side effect (control outputs gated; ALUSrc/ImmSrc/ALUControl are
+            // don't-care and left ungated).
+            begin : n2_legality
+                logic [6:0] f7; logic legal_op, ro_csr_write;
+                f7 = instr[31:25];
+                case (op)
+                    7'h37, 7'h17, 7'h6F: legal_op = 1;
+                    7'h67: legal_op = (funct3 == 0);
+                    7'h63: legal_op = (funct3 != 2 && funct3 != 3);
+                    7'h03: legal_op = (funct3 != 3 && funct3 != 6 && funct3 != 7);
+                    7'h23: legal_op = (funct3 <= 2);
+                    7'h13: legal_op = (funct3 == 1) ? (f7 == 0) : (funct3 == 5) ? (f7 == 0 || f7 == 7'h20) : 1;
+                    7'h33: legal_op = (f7 == 0) || (f7 == 7'h20 && (funct3 == 0 || funct3 == 5));
+                    7'h0F: legal_op = (funct3 == 0 || funct3 == 1);
+                    7'h73: legal_op = 1;
+                    default: legal_op = 0;
+                endcase
+                ro_csr_write = CSRWrite && (instr[31:30] == 2'b11);
+                IllegalInstrD = IllegalInstrD || !legal_op || ro_csr_write;
+                FenceID = FenceID && legal_op;
+                if (IllegalInstrD) begin
+                    ResultSrc = 0; MemWrite = 0; RegWrite = 0; Branch = 0; Jump = 0; Jalr = 0;
+                    CSRRead = 0; CSRWrite = 0;
+                end
+            end
+
             reference_model = {
                 ResultSrc, MemWrite, ALUSrc,
                 RegWrite, Branch, Jump, Jalr,

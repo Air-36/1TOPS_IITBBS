@@ -53,6 +53,16 @@ class controller_sequence extends uvm_sequence #(controller_transaction);
             send_instr(32'h00000073); // ECALL
             send_instr(32'h00100073); // EBREAK
             send_instr(32'h00200073); // Illegal privileged instruction 
+            // N2: illegal encodings outside SYSTEM (must trap, no side effect)
+            send_instr(32'h00000000); // all zeros
+            send_instr(32'hFFFFFFFF); // all ones
+            send_instr(32'h00004501); // 16-bit (compressed) encoding
+            send_instr(32'h02B50533); // mul (M extension)
+            send_instr(32'h00003003); // ld (RV64)
+            send_instr(32'h0000200F); // MISC-MEM funct3 = 2
+            send_instr(32'hC0009073); // csrw cycle, x1 (read-only CSR)
+            send_instr(32'hC0002073); // csrr x0, cycle (legal: no write)
+            send_instr(32'h8330000F); // fence.tso (legal)
             send_instr(32'h300090F3); // CSRRW
             send_instr(32'h3000A0F3); // CSRRS
             send_instr(32'h3000B0F3); // CSRRC

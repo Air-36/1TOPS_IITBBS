@@ -22,7 +22,7 @@
 #define SPI_BASE            0x10040000
 #define GPIO_BASE           0x10060000
 #define SYSCTRL_BASE        0x10080000
-#define MULTIPLIER_BASE     0x30000000
+#define ACCEL_SOCKET_BASE   0x30000000   // 16 MB accelerator socket (empty today: reads 0)
 
 // Verification Mailbox / Status Signatures
 #define MAILBOX_STATUS_ADDR (DRAM_BASE + 0x7FFC)
@@ -104,18 +104,20 @@
 // -----------------------------------------------------------------------------
 // System Controller Registers
 // -----------------------------------------------------------------------------
-#define SYSCTRL_REMAP       REG32(SYSCTRL_BASE + 0x0000)
-#define SYSCTRL_BOOT_STATUS REG32(SYSCTRL_BASE + 0x0008)
-#define SYSCTRL_SOFT_RESET  REG32(SYSCTRL_BASE + 0x000C)
-#define SYSCTRL_RESET_VEC   REG32(SYSCTRL_BASE + 0x0010)
+// Offsets as in source/uncore/sysctrl_apb.sv (REG_*)
+#define SYSCTRL_RESET_CTRL  REG32(SYSCTRL_BASE + 0x0000) // [0] soft core reset, [1] soft periph reset, [4] POR, [5] DBG
+#define SYSCTRL_SOFT_RESET  SYSCTRL_RESET_CTRL           // old name
+#define SYSCTRL_RESET_VEC   REG32(SYSCTRL_BASE + 0x0004) // programmable reset vector (default 0x0000_1000)
+#define SYSCTRL_BOOT_STATUS REG32(SYSCTRL_BASE + 0x0008) // [0] latched boot strap, [1] live pin
+#define SYSCTRL_REMAP       REG32(SYSCTRL_BASE + 0x000C) // [0] ROM/RAM remap enable
+#define SYSCTRL_CLK_CTRL    REG32(SYSCTRL_BASE + 0x0010) // [7:0] clock gate enables (default 0xFF)
 #define SYSCTRL_SCRATCHPAD  REG32(SYSCTRL_BASE + 0x0014)
+#define SYSCTRL_SYS_ID      REG32(SYSCTRL_BASE + 0x0018) // read-only 0x170950C1
 
 // -----------------------------------------------------------------------------
-// Multiplier Hardware Accelerator
+// Accelerator socket (0x3000_0000 - 0x30FF_FFFF): decoded, no accelerator fitted yet
 // -----------------------------------------------------------------------------
-#define MULT_OPA            REG32(MULTIPLIER_BASE + 0x0000)
-#define MULT_OPB            REG32(MULTIPLIER_BASE + 0x0004)
-#define MULT_RESULT         REG32(MULTIPLIER_BASE + 0x0008)
+#define ACCEL_REG(off)      REG32(ACCEL_SOCKET_BASE + (off))
 
 // -----------------------------------------------------------------------------
 // RISC-V CSR Helper Functions

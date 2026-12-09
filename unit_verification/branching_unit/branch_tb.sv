@@ -1,6 +1,7 @@
 module branch_tb;
 
     import uvm_pkg::*;
+    import branch_pkg::*;   // without this vopt drops the package and run_test cannot find branch_test
     `include "uvm_macros.svh"
     
     // Interface instance

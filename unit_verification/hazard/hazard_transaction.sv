@@ -20,6 +20,7 @@ class hazard_transaction extends uvm_sequence_item;
     bit [1:0] ForwardBE;
     bit StallF;
     bit StallD;
+    bit StallIFU;
     bit StallE;
     bit StallM;
     bit StallW;
@@ -48,6 +49,7 @@ class hazard_transaction extends uvm_sequence_item;
         `uvm_field_int(ForwardBE, UVM_ALL_ON)
         `uvm_field_int(StallF, UVM_ALL_ON)
         `uvm_field_int(StallD, UVM_ALL_ON)
+        `uvm_field_int(StallIFU, UVM_ALL_ON)
         `uvm_field_int(StallE, UVM_ALL_ON)
         `uvm_field_int(StallM, UVM_ALL_ON)
         `uvm_field_int(StallW, UVM_ALL_ON)

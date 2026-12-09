@@ -47,6 +47,21 @@ GCC = find_tool(["riscv32-unknown-elf-gcc", "riscv64-unknown-elf-gcc", "riscv-no
 OBJCOPY = find_tool(["riscv32-unknown-elf-objcopy", "riscv64-unknown-elf-objcopy", "riscv-none-elf-objcopy"], RISCV_SEARCH_DIRS)
 NM = find_tool(["riscv32-unknown-elf-nm", "riscv64-unknown-elf-nm", "riscv-none-elf-nm"], RISCV_SEARCH_DIRS)
 VSIM = find_tool(["vsim"], QUESTA_SEARCH_DIRS)
+
+# Memory latency randomisation (checklist 5.6): random 0-4 wait states per access in the
+# testbench RAM (source/main/ahb_ram.v) with a seed. Set by --wait-random/--seed or by the
+# SIM_PLUSARGS environment variable (e.g. SIM_PLUSARGS="+AHB_WAIT_RANDOM +AHB_WAIT_SEED=7").
+EXTRA_PLUSARGS = os.environ.get("SIM_PLUSARGS", "")
+
+def add_wait_args(parser):
+    parser.add_argument("--wait-random", action="store_true", help="random 0-4 AHB wait states per RAM access")
+    parser.add_argument("--seed", type=int, default=1, help="seed of the wait-state sequence (with --wait-random)")
+
+def apply_wait_args(args):
+    global EXTRA_PLUSARGS
+    if args.wait_random:
+        EXTRA_PLUSARGS += f" +AHB_WAIT_RANDOM +AHB_WAIT_SEED={args.seed}"
+        print(f"[*] Random wait states, seed {args.seed}")
 VLOG = find_tool(["vlog"], QUESTA_SEARCH_DIRS)
 VLIB = find_tool(["vlib"], QUESTA_SEARCH_DIRS)
 
@@ -154,7 +169,7 @@ def run_test(test_name, build_dir):
     # Run QuestaSim on CPU Core Only
     vsim_cmd = (
         f"{VSIM} -c -voptargs=\"+acc\" -do \"run -all; quit -f\" work.tb_core_berkeley "
-        f"\"+HEX={hex_file}\" \"+NAME={test_name}\" \"+TOHOST={tohost:x}\" \"+MAX_CYCLES=50000\""
+        f"\"+HEX={hex_file}\" \"+NAME={test_name}\" \"+TOHOST={tohost:x}\" \"+MAX_CYCLES=50000\" {EXTRA_PLUSARGS}"
     )
     ok, out = run_cmd(vsim_cmd, cwd=SCRIPT_DIR)
     
@@ -178,7 +193,9 @@ def main():
     parser.add_argument("--group", choices=["alu", "branch", "memory", "hazard", "all"], default="all")
     parser.add_argument("--test", type=str, help="Specific test to execute")
     parser.add_argument("--recompile-rtl", action="store_true", default=True, help="Recompile core RTL fresh")
+    add_wait_args(parser)
     args = parser.parse_args()
+    apply_wait_args(args)
 
     print("==================================================================")
     print(" UC Berkeley Self-Checking ISA Tests (riscv-tests / Core Only)    ")

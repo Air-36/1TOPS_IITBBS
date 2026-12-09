@@ -46,6 +46,29 @@ class hazard_coverage extends uvm_subscriber #(hazard_transaction);
             bins load     = {1};
         }
 
+        // CSR-use condition (1-cycle CSR-use stall, main Nov 28 change)
+        cp_csr_use: coverpoint
+            (item.ResultSrcE == 3'b100) {
+            bins non_csr = {0};
+            bins csr     = {1};
+        }
+
+        // Use stall with and without a simultaneous flush cause (StallF released, StallIFU held)
+        cp_use_stall_flush: coverpoint
+            {(((item.ResultSrcE == 3'b001) || (item.ResultSrcE == 3'b100)) &&
+              ((item.Rs1D == item.RdE) || (item.Rs2D == item.RdE)) && (item.RdE != 0)),
+             (item.PCSrcE || item.TrapM || item.mretM)} {
+            bins no_stall           = {2'b00};
+            bins flush_only         = {2'b01};
+            bins use_stall          = {2'b10};
+            bins use_stall_and_flush = {2'b11};
+        }
+
+        cp_stall_ifu: coverpoint item.StallIFU {
+            bins no_stall = {0};
+            bins stall    = {1};
+        }
+
         // Stall and flush behavior
         cp_stall_f: coverpoint item.StallF {
             bins no_stall = {0};

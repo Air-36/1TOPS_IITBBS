@@ -4,7 +4,8 @@
 # =============================================================================
 
 TOP_DIR := ..
-RTL_DIR := $(TOP_DIR)/rtl
+# RTL is compiled in place from source/ (no copies of the RTL are kept in SoC_verification).
+RTL_DIR ?= $(TOP_DIR)/../source
 VIP_DIR := $(TOP_DIR)/vip
 
 VLIB ?= vlib
@@ -26,9 +27,19 @@ VLOG_ARGS = -sv -timescale 1ns/1ps \
 	+incdir+dut \
 	+incdir+env \
 	+incdir+tests \
-	+incdir+tb
+	+incdir+tb \
+	+incdir+$(TOP_DIR)/common
 
-VSIM_ARGS = -c -voptargs="+acc" +UVM_TESTNAME=$(TEST) +UVM_VERBOSITY=UVM_LOW
+# RAM wait states for the 6.14 wait-state variants: make test_xxx RAM_LATENCY=2
+RAM_LATENCY ?= 0
+ifneq ($(RAM_LATENCY),0)
+VLOG_ARGS += +define+SOC_RAM_LATENCY=$(RAM_LATENCY)
+endif
+
+# Seed for $urandom / randomize (regression sweeps: make test_xxx SEED=7)
+SEED ?= 1
+VSIM_ARGS = -c -voptargs="+acc" -sv_seed $(SEED) +UVM_TESTNAME=$(TEST) +UVM_VERBOSITY=UVM_LOW
+SIM_RUN   = $(VSIM) -c -voptargs="+acc" -sv_seed $(SEED) +UVM_VERBOSITY=UVM_LOW -do "run -all; quit -f" work.tb_soc_coreless_top
 
 all: run
 
@@ -44,6 +55,8 @@ compile:
 		$(VIP_DIR)/gpio_vip/gpio_pkg.sv \
 		$(VIP_DIR)/irq_vip/irq_if.sv \
 		$(VIP_DIR)/irq_vip/irq_pkg.sv \
+		$(TOP_DIR)/common/soc_rst_if.sv \
+		$(TOP_DIR)/common/soc_liveness_checker.sv \
 		$(RTL_DIR)/components/*.v \
 		$(RTL_DIR)/main/*.v \
 		$(RTL_DIR)/main/soc/*.v \
@@ -89,6 +102,32 @@ test_stress: compile
 
 test_all_suite: compile
 	$(VSIM) -c -voptargs="+acc" +UVM_TESTNAME=soc_all_suite_test +UVM_VERBOSITY=UVM_LOW -do "run -all; quit -f" work.tb_soc_coreless_top
+
+# --- G6 sign-off tests ---------------------------------------------------------
+# 6.2 / 6.3: every register of every peripheral, field coverage
+test_reg_all: compile
+	$(SIM_RUN) +UVM_TESTNAME=soc_reg_all_test
+
+# 6.14: system resets at random points during traffic (+RESETS=n)
+RESETS ?= 20
+test_reset_traffic: compile
+	$(SIM_RUN) +UVM_TESTNAME=soc_reset_traffic_test +RESETS=$(RESETS)
+
+# 6.14: the same with RAM wait states (resets land inside wait states), and the
+#       concurrency stress test with wait states
+test_reset_traffic_ws:
+	$(MAKE) test_reset_traffic RAM_LATENCY=3
+
+test_stress_ws:
+	$(MAKE) test_stress RAM_LATENCY=2
+
+# 6.18: long random run under the liveness checker (+TRANSFERS=n; 2.5 M is about 10 M cycles)
+TRANSFERS ?= 300000
+test_longrun: compile
+	$(SIM_RUN) +UVM_TESTNAME=soc_longrun_traffic_test +TRANSFERS=$(TRANSFERS)
+
+test_longrun_10M:
+	$(MAKE) test_longrun TRANSFERS=2500000 RAM_LATENCY=1
 
 clean:
 	rm -rf work transcript vsim.wlf *.log

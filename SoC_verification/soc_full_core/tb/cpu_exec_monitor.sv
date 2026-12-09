@@ -94,6 +94,24 @@ module cpu_exec_monitor (
                     end
                 end
 
+                // SPI boot tests: boot_e2e.S result word (0x8001_4000) and the boot loader's
+                // error word (0x8001_7FFC: 0xE1 bad magic, 0xE2 chunk outside RAM)
+                if (prev_haddr == 32'h8001_4000) begin
+                    if (HWDATA == 32'h600D_B007) begin
+                        test_passed <= 1'b1;
+                        $display("[CPU_MONITOR @ %0t] >>> PASS DETECTED! boot_e2e result = 0x%08x <<<", $time, HWDATA);
+                    end else if (HWDATA[31:8] == 24'hBAD000) begin
+                        test_failed <= 1'b1;
+                        error_code  <= HWDATA;
+                        $display("[CPU_MONITOR @ %0t] >>> FAIL DETECTED! boot_e2e result = 0x%08x <<<", $time, HWDATA);
+                    end
+                end
+                if (prev_haddr == 32'h8001_7FFC && (HWDATA == 32'hE1 || HWDATA == 32'hE2)) begin
+                    test_failed <= 1'b1;
+                    error_code  <= HWDATA;
+                    $display("[CPU_MONITOR @ %0t] >>> FAIL DETECTED! boot loader error 0x%02x <<<", $time, HWDATA);
+                end
+
                 // Check TOHOST write (0x8000_1000)
                 if (prev_haddr == 32'h8000_1000) begin
                     if (HWDATA == 32'd1) begin

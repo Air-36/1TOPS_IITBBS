@@ -24,16 +24,12 @@ int main(void) {
         fail_test(3);
     }
 
-    // 3. Multiplier Hardware Accelerator Test (0x3000_0000)
-    MULT_OPA = 123;
-    MULT_OPB = 456;
-    if (MULT_RESULT != (123 * 456)) {
+    // 3. Empty accelerator socket (0x3000_0000): decoded, writes ignored, reads 0
+    ACCEL_REG(0x0) = 123;
+    if (ACCEL_REG(0x0) != 0) {
         fail_test(4);
     }
-
-    MULT_OPA = 10000;
-    MULT_OPB = 2500;
-    if (MULT_RESULT != 25000000) {
+    if (ACCEL_REG(0x00FFFFFC) != 0) {
         fail_test(5);
     }
 

@@ -27,6 +27,9 @@ class soc_full_base_test extends uvm_test;
     // Helper task to wait for CPU PASS / FAIL or timeout
     virtual task wait_for_completion(int max_cycles = 150000);
         int cycle_count = 0;
+        int unsigned scale;
+        // +CYCLE_SCALE=<n>: wait-state runs (RAM_LATENCY > 0) are slower; the Makefile scales the limit
+        if ($value$plusargs("CYCLE_SCALE=%d", scale) && scale > 1) max_cycles = max_cycles * scale;
         forever begin
             @(posedge ctrl_vif.clk);
             cycle_count++;

@@ -23,14 +23,7 @@ ROM_MEM = ../source/uncore/bootrom.mem
 
 CFLAGS = -march=rv32i -mabi=ilp32 -mcmodel=medany -nostartfiles -nostdlib -T link.ld -O2
 
-all: test_instr.mem test_data.mem factorial.bin trap_test.bin profile_accel.bin spi_test.bin step_test.bin build/bootrom_int.elf build/bootrom_ext.elf
-
-test.elf: crt0.S main.c
-	$(CC) $(CFLAGS) $^ -o $@
-
-test_instr.mem test_data.mem: test.elf
-	$(OBJCOPY) -O binary $< test.bin
-	python3 elf2mem.py test.bin test_instr.mem test_data.mem
+all: factorial.bin trap_test.bin spi_test.bin step_test.bin build/bootrom_int.elf build/bootrom_ext.elf
 
 factorial.elf: factorial.S
 	$(CC) -march=rv32i -mabi=ilp32 -nostartfiles -nostdlib -T link.ld $< -o $@
@@ -55,14 +48,6 @@ trap_test.bin: trap_test.elf
 	$(OBJCOPY) -O binary --only-section=.text $< $@
 	mkdir -p ../fpga
 	cp -f $@ ../fpga/trap_test.bin
-
-profile_accel.elf: profile_accel.S
-	$(CC) -march=rv32i -mabi=ilp32 -nostartfiles -nostdlib -T link.ld $< -o $@
-
-profile_accel.bin: profile_accel.elf
-	$(OBJCOPY) -O binary --only-section=.text $< $@
-	mkdir -p ../fpga
-	cp -f $@ ../fpga/profile_accel.bin
 
 spi_test.elf: spi_test.S
 	$(CC) -march=rv32i -mabi=ilp32 -nostartfiles -nostdlib -T link.ld $< -o $@

@@ -88,8 +88,8 @@ module tb_core_arch;
     end
 
     // Test parameters passed from runner script via plusargs
-    reg [1023:0] hex_file;
-    reg [1023:0] sig_file;
+    string       hex_file;       // string, not a fixed vector: paths can exceed 128 characters
+    string       sig_file;
     reg [31:0]   tohost_addr;
     reg [31:0]   begin_sig_addr;
     reg [31:0]   end_sig_addr;

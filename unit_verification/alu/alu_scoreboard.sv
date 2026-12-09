@@ -38,7 +38,7 @@ class alu_scoreboard extends uvm_scoreboard;
                          $signed(tr.a) >>> tr.b[4:0];
             4'b1001: expected_out = tr.a >> tr.b[4:0];
 
-            default: expected_out = 'x;
+            default: expected_out = '0;      // source/components/alu.v: unused codes give 0
 
         endcase
 
