@@ -72,7 +72,8 @@ No G4–G6 checklist item names the debugger. Its tests support 4.12 (reset PC),
 | D-ADP-2 | part 2 | FT1248 mode (`dbg_sel = 1`): halt, write/readback, `P` polling, resume |
 | D-ADP-3 | part 3 | protocol isolation: the inactive interface is ignored |
 | D-ADP-4 | part 4 | step FSM: `C 0202` halt, `C 0204` instruction step, `C 020c` cycle step, `C 0102` resume |
-| D-ADP-5 | part 5 | dividers: `B`/`D` query, reconfigure, live UART at 40 cycles/bit, restore, reconfigure over FT1248 |
+| D-ADP-5 | part 5 (5.1–5.7) | dividers: `B`/`D` query, reconfigure, live UART at 40 cycles/bit, restore, reconfigure over FT1248 |
+| D-ADP-6 | part 5 (5.8–5.10) | dividers written by the core through the AHB slave (`0x0B00_00E0` UART, `0x0B00_00E4` FT1248): output ports and `B`/`D` queries follow; `B 03001402` restores both (restored 2026-12-09, `changes_s3.md` §9.7) |
 
 ## 3. How to run
 
@@ -87,7 +88,7 @@ make -C source/final_tests/06_debugger_subsystem test_all
 ## 4. Status (2026-12-08)
 
 - Suite 08: block **529 PASS / 0 FAIL / 0 XFAIL**, SoC **85 PASS / 0 FAIL / 0 XFAIL** (`regression_logs/20261207_211356/suite08_debugger_ver.log`). No known-bug tag is left.
-- Suite 06: `test_features` 7/7, `test_adp_protocol` PASS.
+- Suite 06: `test_features` 7/7, `test_adp_protocol` PASS (29 checks with 5.8–5.10 restored, Icarus 2026-12-09; Questa re-run pending).
 
 ## 5. Gaps found while writing this plan
 

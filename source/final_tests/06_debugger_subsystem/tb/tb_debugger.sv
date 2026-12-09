@@ -104,6 +104,15 @@ module tb_debugger;
     wire        dbg_hready;
     wire        dbg_hresp;
 
+    // Simulated AHB Slave MMIO Clock Divider Controls
+    // (the core's writes to 0x0B00_00E0 / 0x0B00_00E4 arrive on these ports; tests 5.8-5.10)
+    reg         tb_ahb_uart_clkdiv_we  = 1'b0;
+    reg  [15:0] tb_ahb_uart_clkdiv_val = 16'd0;
+    reg         tb_ahb_ft_clkdiv_we    = 1'b0;
+    reg  [ 7:0] tb_ahb_ft_clkdiv_val   = 8'd0;
+    wire [15:0] tb_uart_clkdiv_out;
+    wire [ 7:0] tb_ft_clkdiv_out;
+
     // Simulated CPU Core AHB Master (Master 0)
     reg  [31:0] cpu_haddr;
     reg  [31:0] cpu_hwdata;
@@ -228,7 +237,15 @@ module tb_debugger;
         .DEBUG_HRESP     (dbg_hresp),
 
         .GPO8            (),
-        .GPI8            (8'h00)
+        .GPI8            (8'h00),
+
+        // AHB Slave MMIO Clock Divider Controls
+        .ahb_uart_clkdiv_we_i (tb_ahb_uart_clkdiv_we),
+        .ahb_uart_clkdiv_i    (tb_ahb_uart_clkdiv_val),
+        .ahb_ft_clkdiv_we_i   (tb_ahb_ft_clkdiv_we),
+        .ahb_ft_clkdiv_i      (tb_ahb_ft_clkdiv_val),
+        .uart_clkdiv_o        (tb_uart_clkdiv_out),
+        .ft_clkdiv_o          (tb_ft_clkdiv_out)
     );
 
     //-------------------------------------------------------------------------
@@ -981,6 +998,79 @@ module tb_debugger;
         wait_for_prompt();
         dbg_sel = 1'b0;
         #(current_bit_period * 2);
+
+        // 5.8 Test Core AHB Slave Write to UART Divider (0x0B00_00E0)
+        $display("\n>>> [DIVIDER] 5.8: Core AHB Slave write to UART Divider (0x0B00_00E0) <<<");
+        @(posedge clk);
+        tb_ahb_uart_clkdiv_val = 16'd40; // Simulate core writing 40 cycles/bit
+        tb_ahb_uart_clkdiv_we  = 1'b1;
+        @(posedge clk);
+        tb_ahb_uart_clkdiv_we  = 1'b0;
+        @(posedge clk);
+
+        if (tb_uart_clkdiv_out === 16'd40) begin
+            $display("    [PASS] Core AHB write updated UART divider to 40 (confirmed on output port).");
+            pass_count = pass_count + 1;
+        end else begin
+            $display("    [FAIL] Core AHB write failed to update UART divider: %0d", tb_uart_clkdiv_out);
+            error_count = error_count + 1;
+        end
+
+        // Adjust bit timing to 40 cycles
+        current_bit_period = BIT_PERIOD * 2;
+        #(current_bit_period * 2);
+
+        // Verify Debugger 'B' query reflects the core-written value
+        send_uart_string("B\n");
+        wait_for_prompt();
+        if (dut_debugger.dbg_uart_clkdiv === 16'd40) begin
+            $display("    [PASS] Debugger 'B' query reflects Core-updated UART divider (40 cycles).");
+            pass_count = pass_count + 1;
+        end else begin
+            $display("    [FAIL] Debugger query mismatch after Core write: %0d", dut_debugger.dbg_uart_clkdiv);
+            error_count = error_count + 1;
+        end
+
+        // 5.9 Test Core AHB Slave Write to FT1248 Divider (0x0B00_00E4)
+        $display("\n>>> [DIVIDER] 5.9: Core AHB Slave write to FT1248 Divider (0x0B00_00E4) <<<");
+        @(posedge clk);
+        tb_ahb_ft_clkdiv_val = 8'd6; // Simulate core writing 6
+        tb_ahb_ft_clkdiv_we  = 1'b1;
+        @(posedge clk);
+        tb_ahb_ft_clkdiv_we  = 1'b0;
+        @(posedge clk);
+
+        if (tb_ft_clkdiv_out === 8'd6) begin
+            $display("    [PASS] Core AHB write updated FT1248 divider to 6 (confirmed on output port).");
+            pass_count = pass_count + 1;
+        end else begin
+            $display("    [FAIL] Core AHB write failed to update FT1248 divider: %0d", tb_ft_clkdiv_out);
+            error_count = error_count + 1;
+        end
+
+        send_uart_string("D\n");
+        wait_for_prompt();
+        if (dut_debugger.dbg_ft_clkdiv === 8'd6) begin
+            $display("    [PASS] Debugger 'D' query reflects Core-updated FT1248 divider (6).");
+            pass_count = pass_count + 1;
+        end else begin
+            $display("    [FAIL] Debugger 'D' query mismatch after Core write: %0d", dut_debugger.dbg_ft_clkdiv);
+            error_count = error_count + 1;
+        end
+
+        // 5.10 Debugger Restores both Dividers via 'B 03001402'
+        $display("\n>>> [DIVIDER] 5.10: Debugger restores dividers via 'B 03001402' <<<");
+        send_uart_string("B 03001402\n");
+        wait_for_prompt();
+        current_bit_period = BIT_PERIOD;
+        #(current_bit_period * 2);
+        if (tb_uart_clkdiv_out === 16'd20 && tb_ft_clkdiv_out === 8'd2) begin
+            $display("    [PASS] Debugger restored both dividers: UART=20, FT=2 (confirmed on AHB outputs).");
+            pass_count = pass_count + 1;
+        end else begin
+            $display("    [FAIL] Debugger restore failed: UART=%0d, FT=%0d", tb_uart_clkdiv_out, tb_ft_clkdiv_out);
+            error_count = error_count + 1;
+        end
 
         //---------------------------------------------------------------------
         // FINAL TEST SUMMARY
