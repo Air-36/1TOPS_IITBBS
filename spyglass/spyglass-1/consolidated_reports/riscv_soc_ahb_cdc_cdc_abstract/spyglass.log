@@ -1,4 +1,4 @@
-SpyGlass run started at 12:20:26 PM on Nov 08 2026 
+SpyGlass run started at 04:17:23 AM on Dec 09 2026 
 
 SpyGlass Predictive Analyzer(R) - Version SpyGlass_vW-2024.09-SP2-8
 Synopsys TestMAX(TM)
@@ -31,11 +31,13 @@ Loading Shared library libPwrRules-Linux4.spyso from /cad/synopsys/spyglass/W-20
              -batch \
              -nl \
              -top 'riscv_soc_ahb' \
+             -sgdc 'soc_constraints.sgdc' \
              -wdir './spyglass-1/riscv_soc_ahb/cdc/cdc_abstract' \
              -dbdir './spyglass-1/riscv_soc_ahb/.SG_SaveRestoreDB' \
              -mixed \
              -rules='Setup_port01,Setup_blackbox01,Ac_abstract01,Info_Case_Analysis,FalsePathSetup' \
              -policy='clock-reset' \
+             +define+SOC_LINT_SMALL_RAM \
              -enableSV \
              --goal_info 'cdc/cdc_abstract@' \
              -projectwdir './spyglass-1' \
@@ -176,10 +178,11 @@ Loading Shared library libPwrRules-Linux4.spyso from /cad/synopsys/spyglass/W-20
 WARNING [237]    Following rules can not run on restored design database. Hence, HDL being re-read:
                  DumpBlockInterface
  Reading sgdc file "soc_constraints.sgdc" ...
+Performing unification checks on SGDC... done
 
 INFO [76]    Using './spyglass-1/riscv_soc_ahb/WORK/64' as the Work Directory for 64bit precompiled dump.
 Checking Rule Param_clockreset07 (Rule 1 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
-Checking Rule Clock_setup01 (Rule 2 of total 472) .... done (Time = 0.01s, Memory = 128.0K)
+Checking Rule Clock_setup01 (Rule 2 of total 472) .... done (Time = 0.01s, Memory = 0.0K)
 Checking Rule Param_clockreset06 (Rule 3 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule Param_clockreset08 (Rule 4 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_meta_monitor_attributes01 (Rule 5 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
@@ -235,13 +238,13 @@ Checking Rule SGDC_abstract_port15 (Rule 54 of total 472) .... done (Time = 0.00
 Checking Rule SGDC_abstract_port18 (Rule 55 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule sdc_init_rule (Rule 56 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule CMD_ignorelibs01 (Rule 57 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
-Checking Rule ReportRuleNotRun (Rule 58 of total 472) .... done (Time = 0.01s, Memory = 0.0K)
+Checking Rule ReportRuleNotRun (Rule 58 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_generated_clock03 (Rule 59 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_generated_clock04 (Rule 60 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_generated_clock05 (Rule 61 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_quasi_static_style02 (Rule 62 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_syncresetstyle01 (Rule 63 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
-Checking Rule SGDC_network_allowed_cells01 (Rule 64 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
+Checking Rule SGDC_network_allowed_cells01 (Rule 64 of total 472) .... done (Time = 0.00s, Memory = 128.0K)
 Checking Rule SGDC_numflops01 (Rule 65 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_numflops07 (Rule 66 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_numflops08 (Rule 67 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
@@ -253,7 +256,7 @@ Checking Rule SGDC_sgclkgroup04 (Rule 72 of total 472) .... done (Time = 0.00s, 
 Checking Rule SGDC_clock_relation05a (Rule 73 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_clock_relation05b (Rule 74 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_sync_cell08a (Rule 75 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
-Checking Rule SGDC_sync_cell09a (Rule 76 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
+Checking Rule SGDC_sync_cell09a (Rule 76 of total 472) .... done (Time = 0.00s, Memory = 128.0K)
 Checking Rule SGDC_glitch_free_mux_cell01 (Rule 77 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_qualifier06 (Rule 78 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_cdc_waive03 (Rule 79 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
@@ -271,8 +274,8 @@ Checking Rule SGDC_reset_synchronizer07 (Rule 90 of total 472) .... done (Time =
 Checking Rule SGDC_abstract_module02 (Rule 91 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule ReportStopSummary (Rule 92 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule ReportIgnoreSummary (Rule 93 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Analysis started: 1 sec, 0.88 sec, 2490044 KB, 4620712 KB
-##SGDEBUG [BENCHMARK_INCR]: Analysis started: 1 sec, 0.88 sec, 2490044 KB, 4620712 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Analysis started: 1 sec, 0.94 sec, 1136892 KB, 3357176 KB
+##SGDEBUG [BENCHMARK_INCR]: Analysis started: 1 sec, 0.94 sec, 1136892 KB, 3357176 KB
  Analyzing source file "../source/main/riscv_cpu.v" ....
  Analyzing source file "../source/main/soc/multiplier_ahb.v" ....
  Analyzing source file "../source/main/soc/riscv_soc_ahb.v" ....
@@ -321,28 +324,27 @@ Checking Rule ReportIgnoreSummary (Rule 93 of total 472) .... done (Time = 0.00s
  Analyzing source file "../source/uncore/uartPC16550D.sv" ....
  Analyzing source file "../source/uncore/uncore.sv" ....
  Analyzing source file "../source/uncore/sysctrl_apb.sv" ....
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Analysis finished: 1 sec, 0.90 sec, 2553788 KB, 4620712 KB
-##SGDEBUG [BENCHMARK_INCR]: Analysis finished: 0 sec, 0.02 sec, 63744 KB, 0 KB
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Elaboration started: 1 sec, 0.90 sec, 2553788 KB, 4620712 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Analysis finished: 1 sec, 0.96 sec, 1202564 KB, 3357176 KB
+##SGDEBUG [BENCHMARK_INCR]: Analysis finished: 0 sec, 0.02 sec, 65672 KB, 0 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Elaboration started: 1 sec, 0.96 sec, 1202564 KB, 3357176 KB
 ##SGDEBUG [BENCHMARK_INCR]: Elaboration started: 0 sec, 0.00 sec, 0 KB, 0 KB
  Elaborating Top Verilog Design Unit 'riscv_soc_ahb' ..... done
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Elaboration finished: 1 sec, 0.90 sec, 2619500 KB, 4686264 KB
-##SGDEBUG [BENCHMARK_INCR]: Elaboration finished: 0 sec, 0.00 sec, 65712 KB, 65552 KB
-##SGDEBUG [BENCHMARK_ABSOLUTE]: RTL Semantic Checker started: 1 sec, 0.90 sec, 2619500 KB, 4686264 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Elaboration finished: 1 sec, 0.96 sec, 1268356 KB, 3357176 KB
+##SGDEBUG [BENCHMARK_INCR]: Elaboration finished: 0 sec, 0.00 sec, 65792 KB, 0 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: RTL Semantic Checker started: 1 sec, 0.96 sec, 1268356 KB, 3357176 KB
 ##SGDEBUG [BENCHMARK_INCR]: RTL Semantic Checker started: 0 sec, 0.00 sec, 0 KB, 0 KB
-##SGDEBUG [BENCHMARK_ABSOLUTE]: RTL Semantic Checker finished: 1 sec, 0.91 sec, 2619500 KB, 4686264 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: RTL Semantic Checker finished: 1 sec, 0.97 sec, 1268356 KB, 3357176 KB
 ##SGDEBUG [BENCHMARK_INCR]: RTL Semantic Checker finished: 0 sec, 0.00 sec, 0 KB, 0 KB
 Checking Rule ElabSummary (Rule 94 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule ViolationLimitReached (Rule 95 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule ReportCheckDataSummary (Rule 96 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
  Reading waiver file "./spyglass-1/riscv_soc_ahb/cdc/cdc_abstract/spyglass_spysch/constraint/spg_autogenerated_waivers.sgdc" ...
- Generating SGDC file "./spyglass-1/riscv_soc_ahb/cdc/cdc_abstract/spyglass_spysch/constraint/pragma2Constraint.sgdc" from pragmas in HDL source files ....
  Generating WAIVER file "./spyglass-1/riscv_soc_ahb/cdc/cdc_abstract/spyglass_spysch/waiver/pragma2Waiver.swl" from pragmas in HDL source files ....
  Reading waiver file "./spyglass-1/riscv_soc_ahb/cdc/cdc_abstract/spyglass_spysch/waiver/pragma2Waiver.swl" ...
  Reading included SGDC file "./spyglass-1/riscv_soc_ahb/cdc/cdc_abstract/spyglass_spysch/waiver/pragma2Waiver_varfile.swl" ....
 Checking Rule DetectTopDesignUnits (Rule 97 of total 472) Detected 1 top level design units: 
      riscv_soc_ahb
- .... done (Time = 0.00s, Memory = 0.0K)
+ .... done (Time = 0.00s, Memory = 128.0K)
 Performing semantic checks on SGDC contents
 ..... SGDC semantic checks completed. (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_testmode03 (Rule 98 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
@@ -353,16 +355,16 @@ Checking Rule Ac_multitop01 (Rule 102 of total 472) .... done (Time = 0.00s, Mem
 Checking Rule RtlDesignInfo (Rule 103 of total 472)
 ##SGDEBUG [BENCHMARK_DATA]: Number of RTL Design Units = 47
 ##SGDEBUG: RTL statistics for Verilog design units:
-##SGDEBUG[BENCHMARK_DATA]: RTL Ports = 960 10147 455
-##SGDEBUG[BENCHMARK_DATA]: RTL Insts = 287
-##SGDEBUG[BENCHMARK_DATA]: RTL Nets = 693 7015 342
-##SGDEBUG[BENCHMARK_DATA]: RTL Terms = 1380 9993 461
+##SGDEBUG[BENCHMARK_DATA]: RTL Ports = 965 10183 456
+##SGDEBUG[BENCHMARK_DATA]: RTL Insts = 293
+##SGDEBUG[BENCHMARK_DATA]: RTL Nets = 721 7205 356
+##SGDEBUG[BENCHMARK_DATA]: RTL Terms = 1397 10029 462
 
 ##SGDEBUG: NOTE: Following estimated data is applicable for structural designs only.
 ##SGDEBUG:     In case of RTL designs, this data may differ significantly from the actual figure.
 ##SGDEBUG[BENCHMARK_DATA]: Estimated Flat Insts = 38
-##SGDEBUG[BENCHMARK_DATA]: Estimated Flat Nets = 3831
-##SGDEBUG[BENCHMARK_DATA]: Estimated Flat Terms = 6997
+##SGDEBUG[BENCHMARK_DATA]: Estimated Flat Nets = 3969
+##SGDEBUG[BENCHMARK_DATA]: Estimated Flat Terms = 6999
 ##SGDEBUG[BENCHMARK_DATA]: Estimated Flat Paths = 7
  .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule Ac_sanity05 (Rule 104 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
@@ -676,27 +678,27 @@ Checking ELABDU Rules for designUnit core_debug_ahb
 Checking ELABDU Rules for designUnit multiplier_ahb
     Checking Rule Ac_setOvlDataInSynthesis (Rule 123 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_meta_design_hier01 (Rule 124 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Restoring NOM started: 1 sec, 1.17 sec, 2621348 KB, 4686264 KB
-##SGDEBUG [BENCHMARK_INCR]: Restoring NOM started: 0 sec, 0.27 sec, 1848 KB, 0 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Restoring NOM started: 2 sec, 1.23 sec, 1270628 KB, 3357176 KB
+##SGDEBUG [BENCHMARK_INCR]: Restoring NOM started: 1 sec, 0.26 sec, 2272 KB, 0 KB
 
 INFO [235]    Restoring design database from directory './spyglass-1/riscv_soc_ahb/.SG_SaveRestoreDB/autogenerated__default_snapshot' ...
               done
 
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Restoring NOM completed: 1 sec, 1.21 sec, 2659420 KB, 4694472 KB
-##SGDEBUG [BENCHMARK_INCR]: Restoring NOM completed: 0 sec, 0.04 sec, 38072 KB, 8208 KB
-     (Memory Used = 38072.0K(incr), 2659420.0K(tot), Cpu Time = 0.07s(incr))
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Restoring NOM completed: 2 sec, 1.27 sec, 1308252 KB, 3357176 KB
+##SGDEBUG [BENCHMARK_INCR]: Restoring NOM completed: 0 sec, 0.04 sec, 37624 KB, 0 KB
+     (Memory Used = 37624.0K(incr), 1308252.0K(tot), Cpu Time = 0.07s(incr))
 Checking Rule InferBlackBox (Rule 125 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 ##SGDEBUG [BENCHMARK_DATA]: Number of NOM Modules = 49
-##SGDEBUG [BENCHMARK_DATA]: Number of NOM Instances = 21429
-##SGDEBUG [BENCHMARK_DATA]: Number of NOM Nets = 34199
-##SGDEBUG [BENCHMARK_DATA]: Number of NOM Terminals = 116293
-##SGDEBUG [BENCHMARK_DATA]: Number of NOM Instances per Module (max and avg) = 2794, 437
-Checking Rule checkCMD_mthresh (Rule 126 of total 472) .... done (Time = 0.00s, Memory = 128.0K)
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Restoring SDE Data started: 1 sec, 1.22 sec, 2662108 KB, 4694472 KB
-##SGDEBUG [BENCHMARK_INCR]: Restoring SDE Data started: 0 sec, 0.01 sec, 2688 KB, 0 KB
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Restoring SDE Data completed: 1 sec, 1.22 sec, 2662364 KB, 4694472 KB
+##SGDEBUG [BENCHMARK_DATA]: Number of NOM Instances = 21843
+##SGDEBUG [BENCHMARK_DATA]: Number of NOM Nets = 34730
+##SGDEBUG [BENCHMARK_DATA]: Number of NOM Terminals = 118698
+##SGDEBUG [BENCHMARK_DATA]: Number of NOM Instances per Module (max and avg) = 2794, 445
+Checking Rule checkCMD_mthresh (Rule 126 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Restoring SDE Data started: 2 sec, 1.28 sec, 1312476 KB, 3357176 KB
+##SGDEBUG [BENCHMARK_INCR]: Restoring SDE Data started: 0 sec, 0.01 sec, 4224 KB, 0 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Restoring SDE Data completed: 2 sec, 1.28 sec, 1312732 KB, 3357176 KB
 ##SGDEBUG [BENCHMARK_INCR]: Restoring SDE Data completed: 0 sec, 0.00 sec, 256 KB, 0 KB
-     (Memory Used = 256.0K(incr), 2662364.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = 256.0K(incr), 1312732.0K(tot), Cpu Time = 0.00s(incr))
 Checking Rule SGDC_waive24 (Rule 127 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_waive25 (Rule 128 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_waive31 (Rule 129 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
@@ -741,28 +743,28 @@ Checking Rule SGDC_numflops03b (Rule 164 of total 472) .... done (Time = 0.00s, 
 Checking Rule SGDC_sync_cell02b (Rule 165 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule Ac_qualifier_depth (Rule 166 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule LPwrRulesSetup (Rule 167 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
-##SGDEBUG [BENCHMARK_ABSOLUTE]: VS rule checking finished...: 1 sec, 1.27 sec, 2664972 KB, 4694472 KB
-##SGDEBUG [BENCHMARK_INCR]: VS rule checking finished...: 0 sec, 0.05 sec, 2608 KB, 0 KB
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Elab View Deletion Finished: 1 sec, 1.27 sec, 2599428 KB, 4694472 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: VS rule checking finished...: 2 sec, 1.30 sec, 1313116 KB, 3357176 KB
+##SGDEBUG [BENCHMARK_INCR]: VS rule checking finished...: 0 sec, 0.02 sec, 384 KB, 0 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Elab View Deletion Finished: 2 sec, 1.30 sec, 1247572 KB, 3357176 KB
 ##SGDEBUG [BENCHMARK_INCR]: Elab View Deletion Finished: 0 sec, 0.00 sec, -65544 KB, 0 KB
-##SGDEBUG [BENCHMARK_ABSOLUTE]: After deleting RTL view: 1 sec, 1.27 sec, 2531844 KB, 4694472 KB
-##SGDEBUG [BENCHMARK_INCR]: After deleting RTL view: 0 sec, 0.00 sec, -67584 KB, 0 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: After deleting RTL view: 2 sec, 1.30 sec, 1179844 KB, 3357176 KB
+##SGDEBUG [BENCHMARK_INCR]: After deleting RTL view: 0 sec, 0.00 sec, -67728 KB, 0 KB
 Checking Rule SGDC_assume_path05 (Rule 168 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Flattening started: 1 sec, 1.27 sec, 2533892 KB, 4694472 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Flattening started: 2 sec, 1.30 sec, 1181892 KB, 3357176 KB
 ##SGDEBUG [BENCHMARK_INCR]: Flattening started: 0 sec, 0.00 sec, 2048 KB, 0 KB
  Flattening riscv_soc_ahb (.lib instances separately flattened) ....
-     (Memory Used = 9216.0K(incr), 2543108.0K(tot), Cpu Time = 0.12s(incr))
+     (Memory Used = 9336.0K(incr), 1191228.0K(tot), Cpu Time = 0.11s(incr))
  Flattening completed
-##SGDEBUG [BENCHMARK_DATA]: Number of Flat Instances = 21726
-##SGDEBUG [BENCHMARK_DATA]: Number of Flat Nets = 23184
-##SGDEBUG [BENCHMARK_DATA]: Number of Flat Terms = 103723
+##SGDEBUG [BENCHMARK_DATA]: Number of Flat Instances = 22140
+##SGDEBUG [BENCHMARK_DATA]: Number of Flat Nets = 23654
+##SGDEBUG [BENCHMARK_DATA]: Number of Flat Terms = 106018
 ##SGDEBUG [BENCHMARK_DATA]: Number of Flat Paths = 55
 ##SGDEBUG [BENCHMARK_DATA]: Number of Flat Ports = 190
 ##SGDEBUG [BENCHMARK_DATA]: Number of Black-Box Instances = 0
 ##SGDEBUG [BENCHMARK_DATA]: Number of Lib Instances = 0
 ##SGDEBUG [BENCHMARK_DATA]: Number of ILM Instances = 0
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Flattening finished: 1 sec, 1.37 sec, 2543108 KB, 4694472 KB
-##SGDEBUG [BENCHMARK_INCR]: Flattening finished: 0 sec, 0.10 sec, 9216 KB, 0 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Flattening finished: 2 sec, 1.41 sec, 1191228 KB, 3357176 KB
+##SGDEBUG [BENCHMARK_INCR]: Flattening finished: 0 sec, 0.10 sec, 9336 KB, 0 KB
 Checking Rule SGDC_clock_ref_clock01 (Rule 169 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_quasi_static_style01 (Rule 170 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule CheckBackToBackSyncCellSetup (Rule 171 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
@@ -776,15 +778,15 @@ Checking Rule _syncCellDelayedQualifier (Rule 178 of total 472) .... done (Time 
 Checking Rule _repeaterCellInst (Rule 179 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule _abstract_port (Rule 180 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_glitch_free_module01 (Rule 181 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
-Checking Rule Clock_setup02 (Rule 182 of total 472) .... done (Time = 0.05s, Memory = 2128.0K)
+Checking Rule Clock_setup02 (Rule 182 of total 472) .... done (Time = 0.05s, Memory = 2264.0K)
 Checking Rule _propagate_cdcAttrib (Rule 183 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
-Checking Rule Clock_prop (Rule 184 of total 472) .... done (Time = 0.02s, Memory = 1264.0K)
-Checking Rule Reset_prop (Rule 185 of total 472) .... done (Time = 0.01s, Memory = 1152.0K)
+Checking Rule Clock_prop (Rule 184 of total 472) .... done (Time = 0.02s, Memory = 1392.0K)
+Checking Rule Reset_prop (Rule 185 of total 472) .... done (Time = 0.01s, Memory = 1040.0K)
 Checking Rule SGDC_generated_clock06 (Rule 186 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_clock_sanity01 (Rule 187 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule _sync_sanity (Rule 188 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule _syncreset_prop (Rule 189 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
-Checking Rule Propagate_Clocks (Rule 190 of total 472) .... done (Time = 0.09s, Memory = 2560.0K)
+Checking Rule Propagate_Clocks (Rule 190 of total 472) .... done (Time = 0.09s, Memory = 2448.0K)
 Checking Rule _syncc (Rule 191 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule _syncb (Rule 192 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule _resetPathCross (Rule 193 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
@@ -805,9 +807,9 @@ Checking Rule SGDC_fifo11 (Rule 207 of total 472) .... done (Time = 0.00s, Memor
 Checking Rule SGDC_fifo12 (Rule 208 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_fifo13 (Rule 209 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_fifo14 (Rule 210 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
-Checking Rule _debugData (Rule 211 of total 472) .... done (Time = 0.09s, Memory = 240.0K)
+Checking Rule _debugData (Rule 211 of total 472) .... done (Time = 0.10s, Memory = 360.0K)
 Checking Rule _auto_dom_abstraction (Rule 212 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
-Checking Rule Ac_Sync_Init (Rule 213 of total 472) .... done (Time = 0.00s, Memory = 816.0K)
+Checking Rule Ac_Sync_Init (Rule 213 of total 472) .... done (Time = 0.00s, Memory = 832.0K)
 Checking Rule Clockmatrix01_Init (Rule 214 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule _resetDeassertStable (Rule 215 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule Ar_Cross_Init (Rule 216 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
@@ -823,7 +825,7 @@ Checking Rule UPF_lowpower08PR (Rule 225 of total 472) .... done (Time = 0.00s, 
 Checking Rule UPF_lowpower08 (Rule 226 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule Setup_check01 (Rule 227 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule Setup_check02 (Rule 228 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
-Checking Rule Info_Case_Analysis (Rule 229 of total 472) .... done (Time = 0.02s, Memory = 0.0K)
+Checking Rule Info_Case_Analysis (Rule 229 of total 472) .... done (Time = 0.02s, Memory = 128.0K)
 Checking Rule SGDC_set_case_analysis_LC (Rule 230 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_input02 (Rule 231 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_output02 (Rule 232 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
@@ -955,7 +957,7 @@ Checking Rule SGDC_cdc_false_path09 (Rule 357 of total 472) .... done (Time = 0.
 Checking Rule SGDC_cdc_false_path10 (Rule 358 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_cdc_false_path11 (Rule 359 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule CDCSet_License01 (Rule 360 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
-Checking Rule Propagate_Resets (Rule 361 of total 472) .... done (Time = 0.01s, Memory = 128.0K)
+Checking Rule Propagate_Resets (Rule 361 of total 472) .... done (Time = 0.02s, Memory = 128.0K)
 Checking Rule _reset_sync (Rule 362 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule Setup_port01 (Rule 363 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule Setup_blackbox01 (Rule 364 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
@@ -963,8 +965,8 @@ Checking Rule Clock_glitch_init (Rule 365 of total 472) .... done (Time = 0.00s,
 Checking Rule FilterClockOverlapSetup (Rule 366 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule _clkWrapModules (Rule 367 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule _clock_hier_rules (Rule 368 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
-Checking Rule Ar_sync_init (Rule 369 of total 472) .... done (Time = 0.02s, Memory = 120.0K)
-Checking Rule _constrCoverage (Rule 370 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
+Checking Rule Ar_sync_init (Rule 369 of total 472) .... done (Time = 0.01s, Memory = -16.0K)
+Checking Rule _constrCoverage (Rule 370 of total 472) .... done (Time = 0.01s, Memory = 256.0K)
 Checking Rule SGDC_clockreset02 (Rule 371 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule Param_clockreset02 (Rule 372 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule Param_clockreset04 (Rule 373 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
@@ -989,7 +991,7 @@ Checking Rule Ac_upfsetup02 (Rule 391 of total 472) .... done (Time = 0.00s, Mem
 Checking Rule Ac_upfsetup01 (Rule 392 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule Ac_psync_init (Rule 393 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule Ac_psetup01 (Rule 394 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
-Checking Rule Ac_abstract01 (Rule 395 of total 472) .... done (Time = 0.08s, Memory = 480.0K)
+Checking Rule Ac_abstract01 (Rule 395 of total 472) .... done (Time = 0.09s, Memory = 472.0K)
 Checking Rule SGDC_reset_synchronizer02 (Rule 396 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_reset_synchronizer04 (Rule 397 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_reset_synchronizer06 (Rule 398 of total 472) .... done (Time = 0.00s, Memory = 0.0K)
@@ -1014,12 +1016,12 @@ Checking Rule ReportCheckDataSummary (Rule 96 of total 472) .... done (Time = 0.
 Applying user specified and internally generated waivers on violation database .... done (Time = 0.00s)
 
 Generating data for Console...
-##SGDEBUG [PEAK_VMSIZE_END_RULE]: 4694472 KB for entire run at 'Restoring NOM completed' stage
+##SGDEBUG [PEAK_VMSIZE_END_RULE]: 3357176 KB for entire run at 'SDC2SGDCPARSEW_1.Init' stage
 ##SGDEBUG [PEAK_SWAP_MEMORY_END_RULE]: 0 KB for entire run
-##SGDEBUG [VMPEAK_MEMORY]: 4694472 KB for entire run
-##SGDEBUG [PEAK_RSS_MEMORY]: 2502092 KB for entire run
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Rule checking finished: 2 sec, 1.79 sec, 2548132 KB, 4694472 KB
-##SGDEBUG [BENCHMARK_INCR]: Rule checking finished: 1 sec, 0.41 sec, 5024 KB, 0 KB
+##SGDEBUG [VMPEAK_MEMORY]: 3479892 KB for entire run
+##SGDEBUG [PEAK_RSS_MEMORY]: 1366884 KB for entire run
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Rule checking finished: 3 sec, 1.83 sec, 1194884 KB, 3357176 KB
+##SGDEBUG [BENCHMARK_INCR]: Rule checking finished: 1 sec, 0.42 sec, 3656 KB, 0 KB
 
 
 =====================================================================================
@@ -1847,7 +1849,7 @@ Results Summary:
 ---------------------------------------------------------------------------------------------------
  
 SpyGlass Exit Code 0 (Rule-checking completed with warnings)
-SpyGlass total run-time is 06:27:03 (23223 secs)
+SpyGlass total run-time is 00:02:17 (137 secs)
 SpyGlass total goal run-time is 00:00:02 (2 secs)
-SpyGlass total cpu-time is 2 secs
-SpyGlass run completed at 06:47:29 PM on Nov 08 2026
+SpyGlass total cpu-time is 3 secs
+SpyGlass run completed at 04:19:40 AM on Dec 09 2026

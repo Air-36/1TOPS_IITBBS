@@ -120,13 +120,13 @@ module ram_ahb #(
   // reset, so with one Vivado builds the 32 KB from LUTs/flip-flops instead of block RAM.
   // The value after reset is never used (HREADRam is only selected in a read data phase,
   // which always follows a read address phase).
-  // spyglass disable_block STARC-2.3.4.3 STARC05-2.3.4.3 AsyncResetOrSet
-  // SMD: Flip-flop has neither asynchronous set nor asynchronous reset
+  // spyglass disable_block STARC-2.3.4.3 STARC05-2.3.4.3 AsyncResetOrSet Ar_resetcross01
+  // SMD: Flip-flop has neither asynchronous set nor asynchronous reset / Unsynchronized reset crossing to unreset register
   // SJ: Block RAM output register; no reset needed (read data is always preceded by an address phase)
   always_ff @(posedge HCLK) begin
     HREADRam <= {mem3[ram_word_addr], mem2[ram_word_addr], mem1[ram_word_addr], mem0[ram_word_addr]};
   end
-  // spyglass enable_block STARC-2.3.4.3 STARC05-2.3.4.3 AsyncResetOrSet
+  // spyglass enable_block STARC-2.3.4.3 STARC05-2.3.4.3 AsyncResetOrSet Ar_resetcross01
 
 `else
   // 32-bit memory array with byte enables (directly accessible by testbench preloads)

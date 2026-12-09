@@ -1,4 +1,4 @@
-SpyGlass run started at 12:20:26 PM on Nov 08 2026 
+SpyGlass run started at 04:17:23 AM on Dec 09 2026 
 
 SpyGlass Predictive Analyzer(R) - Version SpyGlass_vW-2024.09-SP2-8
 Synopsys TestMAX(TM)
@@ -47,12 +47,14 @@ Total Rules Enabled Only For Save : 2
              -nl \
              -top 'riscv_soc_ahb' \
              -sgdc '/cad/synopsys/spyglass/W-2024.09-SP2-8/SPYGLASS_HOME/auxi/policy_data/auto-verify/verif.sgdc' \
+             -sgdc 'soc_constraints.sgdc' \
              -sgdc '/cad/synopsys/spyglass/W-2024.09-SP2-8/SPYGLASS_HOME/auxi/policy_data/auto-verify/verif.sgdc' \
              -wdir './spyglass-1/riscv_soc_ahb/lint/lint_functional_rtl' \
              -dbdir './spyglass-1/riscv_soc_ahb/.SG_SaveRestoreDB' \
              -mixed \
              -rules='Av_Info_Case_Analysis,Av_width_mismatch_assign,Av_width_mismatch_case,Av_width_mismatch_port,Av_width_mismatch_function,Av_signed_unsigned_mismatch,Av_width_mismatch_expr,Av_case_default_missing,Av_width_mismatch_expr03,Av_width_mismatch_expr02,Av_dontcare_mismatch,Av_case_default_redundant' \
              -policy='auto-verify' \
+             +define+SOC_LINT_SMALL_RAM \
              -enableSV \
              --goal_info 'lint/lint_functional_rtl@' \
              -projectwdir './spyglass-1' \
@@ -180,7 +182,7 @@ Checking Rule PrecompileLibCheck03 (Rule 3 of total 207) .... done (Time = 0.00s
 Checking Rule PrecompileLibCheck04 (Rule 4 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule AbstractInterface (Rule 5 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_assume_path01 (Rule 6 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-Checking Rule SGDC_sdcschema02 (Rule 7 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
+Checking Rule SGDC_sdcschema02 (Rule 7 of total 207) .... done (Time = 0.01s, Memory = 0.0K)
 Checking Rule SGDC_clock05 (Rule 8 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_clock09 (Rule 9 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_force_ta05 (Rule 10 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
@@ -229,8 +231,8 @@ Checking Rule Av_setup_checks01 (Rule 52 of total 207) .... done (Time = 0.00s, 
 Checking Rule Av_sanity01 (Rule 53 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule ReportStopSummary (Rule 54 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule ReportIgnoreSummary (Rule 55 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Analysis started: 1 sec, 0.89 sec, 2556636 KB, 4958148 KB
-##SGDEBUG [BENCHMARK_INCR]: Analysis started: 1 sec, 0.89 sec, 2556636 KB, 4958148 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Analysis started: 0 sec, 0.91 sec, 697164 KB, 3157892 KB
+##SGDEBUG [BENCHMARK_INCR]: Analysis started: 0 sec, 0.91 sec, 697164 KB, 3157892 KB
  Analyzing source file "../source/main/riscv_cpu.v" ....
  Analyzing source file "../source/main/soc/multiplier_ahb.v" ....
  Analyzing source file "../source/main/soc/riscv_soc_ahb.v" ....
@@ -279,16 +281,16 @@ Checking Rule ReportIgnoreSummary (Rule 55 of total 207) .... done (Time = 0.00s
  Analyzing source file "../source/uncore/uartPC16550D.sv" ....
  Analyzing source file "../source/uncore/uncore.sv" ....
  Analyzing source file "../source/uncore/sysctrl_apb.sv" ....
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Analysis finished: 1 sec, 0.91 sec, 2622884 KB, 4958148 KB
-##SGDEBUG [BENCHMARK_INCR]: Analysis finished: 0 sec, 0.02 sec, 66248 KB, 0 KB
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Elaboration started: 1 sec, 0.91 sec, 2622884 KB, 4958148 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Analysis finished: 0 sec, 0.93 sec, 763604 KB, 3157892 KB
+##SGDEBUG [BENCHMARK_INCR]: Analysis finished: 0 sec, 0.02 sec, 66440 KB, 0 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Elaboration started: 0 sec, 0.93 sec, 763604 KB, 3157892 KB
 ##SGDEBUG [BENCHMARK_INCR]: Elaboration started: 0 sec, 0.00 sec, 0 KB, 0 KB
  Elaborating Top Verilog Design Unit 'riscv_soc_ahb' ..... done
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Elaboration finished: 1 sec, 0.92 sec, 2688932 KB, 4958148 KB
-##SGDEBUG [BENCHMARK_INCR]: Elaboration finished: 0 sec, 0.00 sec, 66048 KB, 0 KB
-##SGDEBUG [BENCHMARK_ABSOLUTE]: RTL Semantic Checker started: 1 sec, 0.92 sec, 2688932 KB, 4958148 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Elaboration finished: 0 sec, 0.94 sec, 829396 KB, 3157892 KB
+##SGDEBUG [BENCHMARK_INCR]: Elaboration finished: 0 sec, 0.00 sec, 65792 KB, 0 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: RTL Semantic Checker started: 0 sec, 0.94 sec, 829396 KB, 3157892 KB
 ##SGDEBUG [BENCHMARK_INCR]: RTL Semantic Checker started: 0 sec, 0.00 sec, 0 KB, 0 KB
-##SGDEBUG [BENCHMARK_ABSOLUTE]: RTL Semantic Checker finished: 1 sec, 0.92 sec, 2688932 KB, 4958148 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: RTL Semantic Checker finished: 0 sec, 0.94 sec, 829396 KB, 3157892 KB
 ##SGDEBUG [BENCHMARK_INCR]: RTL Semantic Checker finished: 0 sec, 0.00 sec, 0 KB, 0 KB
 Checking Rule ElabSummary (Rule 56 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule ViolationLimitReached (Rule 57 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
@@ -304,22 +306,22 @@ Performing semantic checks on SGDC contents
 ..... SGDC semantic checks completed. (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_testmode03 (Rule 60 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule ReportObsoletePragmas (Rule 61 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-Checking Rule ReportCksum (Rule 62 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
+Checking Rule ReportCksum (Rule 62 of total 207) .... done (Time = 0.01s, Memory = 0.0K)
 Checking Rule GenerateConfMap (Rule 63 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule HdlLibDuCheck (Rule 64 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule RtlDesignInfo (Rule 65 of total 207)
 ##SGDEBUG [BENCHMARK_DATA]: Number of RTL Design Units = 47
 ##SGDEBUG: RTL statistics for Verilog design units:
-##SGDEBUG[BENCHMARK_DATA]: RTL Ports = 960 10147 455
-##SGDEBUG[BENCHMARK_DATA]: RTL Insts = 287
-##SGDEBUG[BENCHMARK_DATA]: RTL Nets = 693 7015 342
-##SGDEBUG[BENCHMARK_DATA]: RTL Terms = 1380 9993 461
+##SGDEBUG[BENCHMARK_DATA]: RTL Ports = 965 10183 456
+##SGDEBUG[BENCHMARK_DATA]: RTL Insts = 293
+##SGDEBUG[BENCHMARK_DATA]: RTL Nets = 721 7205 356
+##SGDEBUG[BENCHMARK_DATA]: RTL Terms = 1397 10029 462
 
 ##SGDEBUG: NOTE: Following estimated data is applicable for structural designs only.
 ##SGDEBUG:     In case of RTL designs, this data may differ significantly from the actual figure.
 ##SGDEBUG[BENCHMARK_DATA]: Estimated Flat Insts = 38
-##SGDEBUG[BENCHMARK_DATA]: Estimated Flat Nets = 3831
-##SGDEBUG[BENCHMARK_DATA]: Estimated Flat Terms = 6997
+##SGDEBUG[BENCHMARK_DATA]: Estimated Flat Nets = 3969
+##SGDEBUG[BENCHMARK_DATA]: Estimated Flat Terms = 6999
 ##SGDEBUG[BENCHMARK_DATA]: Estimated Flat Paths = 7
  .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule CheckCelldefine (Rule 66 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
@@ -444,8 +446,8 @@ Checking ELABDU Rules for designUnit riscv_soc_ahb
     Checking Rule Av_dcreq01 (Rule 87 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _chk_signed_unsigned_prereq (Rule 88 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width01_prereq (Rule 89 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width02_prereq (Rule 90 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width03_prereq (Rule 91 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
+    Checking Rule _width02_prereq (Rule 90 of total 207) .... done (Time = 0.00s, Memory = -8.0K)
+    Checking Rule _width03_prereq (Rule 91 of total 207) .... done (Time = 0.00s, Memory = 128.0K)
     Checking Rule _width04_prereq (Rule 92 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _signunsign01_prereq (Rule 93 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width05_prereq (Rule 94 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
@@ -476,7 +478,7 @@ Checking ELABDU Rules for designUnit riscv_debugger_top
     Checking Rule _chk_signed_unsigned_prereq (Rule 88 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width01_prereq (Rule 89 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width02_prereq (Rule 90 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width03_prereq (Rule 91 of total 207) .... done (Time = 0.01s, Memory = 0.0K)
+    Checking Rule _width03_prereq (Rule 91 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width04_prereq (Rule 92 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _signunsign01_prereq (Rule 93 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width05_prereq (Rule 94 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
@@ -538,7 +540,7 @@ Checking ELABDU Rules for designUnit socdebug_ft1248_control
     Checking Rule _chk_signed_unsigned_prereq (Rule 88 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width01_prereq (Rule 89 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width02_prereq (Rule 90 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width03_prereq (Rule 91 of total 207) .... done (Time = 0.01s, Memory = 0.0K)
+    Checking Rule _width03_prereq (Rule 91 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width04_prereq (Rule 92 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _signunsign01_prereq (Rule 93 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width05_prereq (Rule 94 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
@@ -598,17 +600,17 @@ Checking ELABDU Rules for designUnit socdebug_adp_control
     Checking Rule Av_dcreq01 (Rule 86 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule Av_dcreq01 (Rule 87 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _chk_signed_unsigned_prereq (Rule 88 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width01_prereq (Rule 89 of total 207) .... done (Time = 0.01s, Memory = 0.0K)
-    Checking Rule _width02_prereq (Rule 90 of total 207) .... done (Time = 0.00s, Memory = 352.0K)
-    Checking Rule _width03_prereq (Rule 91 of total 207) .... done (Time = 0.00s, Memory = -32.0K)
-    Checking Rule _width04_prereq (Rule 92 of total 207) .... done (Time = 0.00s, Memory = 104.0K)
+    Checking Rule _width01_prereq (Rule 89 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
+    Checking Rule _width02_prereq (Rule 90 of total 207) .... done (Time = 0.00s, Memory = 216.0K)
+    Checking Rule _width03_prereq (Rule 91 of total 207) .... done (Time = 0.00s, Memory = -48.0K)
+    Checking Rule _width04_prereq (Rule 92 of total 207) .... done (Time = 0.00s, Memory = 88.0K)
     Checking Rule _signunsign01_prereq (Rule 93 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width05_prereq (Rule 94 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width_expr02_mismatch_prereq (Rule 95 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
+    Checking Rule _width_expr02_mismatch_prereq (Rule 95 of total 207) .... done (Time = 0.01s, Memory = 0.0K)
     Checking Rule _width_expr03_mismatch_prereq (Rule 96 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _dontcare_mismatch_prereq (Rule 97 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _case_default_redundant_prereq (Rule 98 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _case_default_missing_prereq (Rule 99 of total 207) .... done (Time = 0.01s, Memory = -24.0K)
+    Checking Rule _case_default_missing_prereq (Rule 99 of total 207) .... done (Time = 0.00s, Memory = -40.0K)
     Checking Rule _formallint_preReq (Rule 100 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _avAddSynthNet (Rule 101 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking ELABDU Rules for designUnit core_step_controller
@@ -661,7 +663,7 @@ Checking ELABDU Rules for designUnit ahb_mux
     Checking Rule Av_dcreq01 (Rule 87 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _chk_signed_unsigned_prereq (Rule 88 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width01_prereq (Rule 89 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width02_prereq (Rule 90 of total 207) .... done (Time = 0.01s, Memory = 0.0K)
+    Checking Rule _width02_prereq (Rule 90 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width03_prereq (Rule 91 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width04_prereq (Rule 92 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _signunsign01_prereq (Rule 93 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
@@ -821,7 +823,7 @@ Checking ELABDU Rules for designUnit priv_decoder
     Checking Rule _width04_prereq (Rule 92 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _signunsign01_prereq (Rule 93 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width05_prereq (Rule 94 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width_expr02_mismatch_prereq (Rule 95 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
+    Checking Rule _width_expr02_mismatch_prereq (Rule 95 of total 207) .... done (Time = 0.01s, Memory = 0.0K)
     Checking Rule _width_expr03_mismatch_prereq (Rule 96 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _dontcare_mismatch_prereq (Rule 97 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _case_default_redundant_prereq (Rule 98 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
@@ -847,16 +849,16 @@ Checking ELABDU Rules for designUnit datapath
     Checking Rule Av_dcreq01 (Rule 87 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _chk_signed_unsigned_prereq (Rule 88 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width01_prereq (Rule 89 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width02_prereq (Rule 90 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width03_prereq (Rule 91 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width04_prereq (Rule 92 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _signunsign01_prereq (Rule 93 of total 207) .... done (Time = 0.01s, Memory = 0.0K)
+    Checking Rule _width02_prereq (Rule 90 of total 207) .... done (Time = 0.00s, Memory = -8.0K)
+    Checking Rule _width03_prereq (Rule 91 of total 207) .... done (Time = 0.00s, Memory = -8.0K)
+    Checking Rule _width04_prereq (Rule 92 of total 207) .... done (Time = 0.00s, Memory = -8.0K)
+    Checking Rule _signunsign01_prereq (Rule 93 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width05_prereq (Rule 94 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width_expr02_mismatch_prereq (Rule 95 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width_expr03_mismatch_prereq (Rule 96 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _dontcare_mismatch_prereq (Rule 97 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _case_default_redundant_prereq (Rule 98 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _case_default_missing_prereq (Rule 99 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
+    Checking Rule _case_default_missing_prereq (Rule 99 of total 207) .... done (Time = 0.00s, Memory = -8.0K)
     Checking Rule _formallint_preReq (Rule 100 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _avAddSynthNet (Rule 101 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking ELABDU Rules for designUnit reset_ff
@@ -942,7 +944,7 @@ Checking ELABDU Rules for designUnit WORK_ahbinterface_0
     Checking Rule _width01_prereq (Rule 89 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width02_prereq (Rule 90 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width03_prereq (Rule 91 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width04_prereq (Rule 92 of total 207) .... done (Time = 0.01s, Memory = 0.0K)
+    Checking Rule _width04_prereq (Rule 92 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _signunsign01_prereq (Rule 93 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width05_prereq (Rule 94 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width_expr02_mismatch_prereq (Rule 95 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
@@ -1063,12 +1065,12 @@ Checking ELABDU Rules for designUnit pl_reg_de
     Checking Rule Av_dcreq01 (Rule 86 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule Av_dcreq01 (Rule 87 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _chk_signed_unsigned_prereq (Rule 88 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width01_prereq (Rule 89 of total 207) .... done (Time = 0.00s, Memory = 2048.0K)
+    Checking Rule _width01_prereq (Rule 89 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width02_prereq (Rule 90 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width03_prereq (Rule 91 of total 207) .... done (Time = 0.00s, Memory = 1816.0K)
-    Checking Rule _width04_prereq (Rule 92 of total 207) .... done (Time = 0.00s, Memory = -4096.0K)
-    Checking Rule _signunsign01_prereq (Rule 93 of total 207) .... done (Time = 0.00s, Memory = 2048.0K)
-    Checking Rule _width05_prereq (Rule 94 of total 207) .... done (Time = 0.00s, Memory = -1816.0K)
+    Checking Rule _width03_prereq (Rule 91 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
+    Checking Rule _width04_prereq (Rule 92 of total 207) .... done (Time = 0.00s, Memory = 1816.0K)
+    Checking Rule _signunsign01_prereq (Rule 93 of total 207) .... done (Time = 0.00s, Memory = -4096.0K)
+    Checking Rule _width05_prereq (Rule 94 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width_expr02_mismatch_prereq (Rule 95 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width_expr03_mismatch_prereq (Rule 96 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _dontcare_mismatch_prereq (Rule 97 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
@@ -1284,7 +1286,7 @@ Checking ELABDU Rules for designUnit subword_unit
     Checking Rule _width02_prereq (Rule 90 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width03_prereq (Rule 91 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width04_prereq (Rule 92 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _signunsign01_prereq (Rule 93 of total 207) .... done (Time = 0.01s, Memory = 0.0K)
+    Checking Rule _signunsign01_prereq (Rule 93 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width05_prereq (Rule 94 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width_expr02_mismatch_prereq (Rule 95 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width_expr03_mismatch_prereq (Rule 96 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
@@ -1316,7 +1318,7 @@ Checking ELABDU Rules for designUnit WORK_ahbinterface_1
     Checking Rule _width03_prereq (Rule 91 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width04_prereq (Rule 92 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _signunsign01_prereq (Rule 93 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width05_prereq (Rule 94 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
+    Checking Rule _width05_prereq (Rule 94 of total 207) .... done (Time = 0.01s, Memory = 0.0K)
     Checking Rule _width_expr02_mismatch_prereq (Rule 95 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width_expr03_mismatch_prereq (Rule 96 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _dontcare_mismatch_prereq (Rule 97 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
@@ -1345,12 +1347,12 @@ Checking ELABDU Rules for designUnit ebu
     Checking Rule _width01_prereq (Rule 89 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width02_prereq (Rule 90 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width03_prereq (Rule 91 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width04_prereq (Rule 92 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
+    Checking Rule _width04_prereq (Rule 92 of total 207) .... done (Time = 0.00s, Memory = 2048.0K)
     Checking Rule _signunsign01_prereq (Rule 93 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width05_prereq (Rule 94 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width_expr02_mismatch_prereq (Rule 95 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
+    Checking Rule _width_expr02_mismatch_prereq (Rule 95 of total 207) .... done (Time = 0.00s, Memory = 1824.0K)
     Checking Rule _width_expr03_mismatch_prereq (Rule 96 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _dontcare_mismatch_prereq (Rule 97 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
+    Checking Rule _dontcare_mismatch_prereq (Rule 97 of total 207) .... done (Time = 0.00s, Memory = -2048.0K)
     Checking Rule _case_default_redundant_prereq (Rule 98 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _case_default_missing_prereq (Rule 99 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _formallint_preReq (Rule 100 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
@@ -1373,7 +1375,7 @@ Checking ELABDU Rules for designUnit csr_file
     Checking Rule Av_dcreq01 (Rule 86 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule Av_dcreq01 (Rule 87 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _chk_signed_unsigned_prereq (Rule 88 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width01_prereq (Rule 89 of total 207) .... done (Time = 0.01s, Memory = 0.0K)
+    Checking Rule _width01_prereq (Rule 89 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width02_prereq (Rule 90 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width03_prereq (Rule 91 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width04_prereq (Rule 92 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
@@ -1440,13 +1442,13 @@ Checking ELABDU Rules for designUnit pl_reg_mw
     Checking Rule _width03_prereq (Rule 91 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width04_prereq (Rule 92 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _signunsign01_prereq (Rule 93 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width05_prereq (Rule 94 of total 207) .... done (Time = 0.00s, Memory = 2048.0K)
+    Checking Rule _width05_prereq (Rule 94 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width_expr02_mismatch_prereq (Rule 95 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width_expr03_mismatch_prereq (Rule 96 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _dontcare_mismatch_prereq (Rule 97 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _case_default_redundant_prereq (Rule 98 of total 207) .... done (Time = 0.00s, Memory = 1816.0K)
+    Checking Rule _case_default_redundant_prereq (Rule 98 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _case_default_missing_prereq (Rule 99 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _formallint_preReq (Rule 100 of total 207) .... done (Time = 0.00s, Memory = -2048.0K)
+    Checking Rule _formallint_preReq (Rule 100 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _avAddSynthNet (Rule 101 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking ELABDU Rules for designUnit hazard
     Checking Rule Av_multitop01 (Rule 72 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
@@ -1498,16 +1500,16 @@ Checking ELABDU Rules for designUnit uncore
     Checking Rule Av_dcreq01 (Rule 87 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _chk_signed_unsigned_prereq (Rule 88 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width01_prereq (Rule 89 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width02_prereq (Rule 90 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width03_prereq (Rule 91 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width04_prereq (Rule 92 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
+    Checking Rule _width02_prereq (Rule 90 of total 207) .... done (Time = 0.00s, Memory = -8.0K)
+    Checking Rule _width03_prereq (Rule 91 of total 207) .... done (Time = 0.00s, Memory = -8.0K)
+    Checking Rule _width04_prereq (Rule 92 of total 207) .... done (Time = 0.00s, Memory = -8.0K)
     Checking Rule _signunsign01_prereq (Rule 93 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width05_prereq (Rule 94 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width_expr02_mismatch_prereq (Rule 95 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width_expr03_mismatch_prereq (Rule 96 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _dontcare_mismatch_prereq (Rule 97 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _case_default_redundant_prereq (Rule 98 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _case_default_missing_prereq (Rule 99 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
+    Checking Rule _case_default_missing_prereq (Rule 99 of total 207) .... done (Time = 0.01s, Memory = -8.0K)
     Checking Rule _formallint_preReq (Rule 100 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _avAddSynthNet (Rule 101 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking ELABDU Rules for designUnit WORK_ram_ahb_32_32_32767_10000000000000000000000000000000_0_Xtest_instrXmemX_0_sm_6
@@ -1528,7 +1530,7 @@ Checking ELABDU Rules for designUnit WORK_ram_ahb_32_32_32767_100000000000000000
     Checking Rule Av_dcreq01 (Rule 86 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule Av_dcreq01 (Rule 87 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _chk_signed_unsigned_prereq (Rule 88 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width01_prereq (Rule 89 of total 207) .... done (Time = 0.01s, Memory = 0.0K)
+    Checking Rule _width01_prereq (Rule 89 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width02_prereq (Rule 90 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width03_prereq (Rule 91 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width04_prereq (Rule 92 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
@@ -1598,7 +1600,7 @@ Checking ELABDU Rules for designUnit ahbapbbridge
     Checking Rule _width05_prereq (Rule 94 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width_expr02_mismatch_prereq (Rule 95 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width_expr03_mismatch_prereq (Rule 96 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _dontcare_mismatch_prereq (Rule 97 of total 207) .... done (Time = 0.01s, Memory = 0.0K)
+    Checking Rule _dontcare_mismatch_prereq (Rule 97 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _case_default_redundant_prereq (Rule 98 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _case_default_missing_prereq (Rule 99 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _formallint_preReq (Rule 100 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
@@ -1654,15 +1656,15 @@ Checking ELABDU Rules for designUnit clint_apb
     Checking Rule _chk_signed_unsigned_prereq (Rule 88 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width01_prereq (Rule 89 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width02_prereq (Rule 90 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width03_prereq (Rule 91 of total 207) .... done (Time = 0.01s, Memory = 0.0K)
+    Checking Rule _width03_prereq (Rule 91 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width04_prereq (Rule 92 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _signunsign01_prereq (Rule 93 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width05_prereq (Rule 94 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width_expr02_mismatch_prereq (Rule 95 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width_expr03_mismatch_prereq (Rule 96 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
+    Checking Rule _width_expr03_mismatch_prereq (Rule 96 of total 207) .... done (Time = 0.00s, Memory = 1824.0K)
     Checking Rule _dontcare_mismatch_prereq (Rule 97 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _case_default_redundant_prereq (Rule 98 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _case_default_missing_prereq (Rule 99 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
+    Checking Rule _case_default_missing_prereq (Rule 99 of total 207) .... done (Time = 0.00s, Memory = 224.0K)
     Checking Rule _formallint_preReq (Rule 100 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _avAddSynthNet (Rule 101 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking ELABDU Rules for designUnit plic_apb
@@ -1686,7 +1688,7 @@ Checking ELABDU Rules for designUnit plic_apb
     Checking Rule _width01_prereq (Rule 89 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width02_prereq (Rule 90 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width03_prereq (Rule 91 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width04_prereq (Rule 92 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
+    Checking Rule _width04_prereq (Rule 92 of total 207) .... done (Time = 0.01s, Memory = 0.0K)
     Checking Rule _signunsign01_prereq (Rule 93 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width05_prereq (Rule 94 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width_expr02_mismatch_prereq (Rule 95 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
@@ -1745,17 +1747,17 @@ Checking ELABDU Rules for designUnit spi_apb
     Checking Rule Av_dcreq01 (Rule 86 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule Av_dcreq01 (Rule 87 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _chk_signed_unsigned_prereq (Rule 88 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width01_prereq (Rule 89 of total 207) .... done (Time = 0.00s, Memory = -2048.0K)
-    Checking Rule _width02_prereq (Rule 90 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width03_prereq (Rule 91 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width04_prereq (Rule 92 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
+    Checking Rule _width01_prereq (Rule 89 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
+    Checking Rule _width02_prereq (Rule 90 of total 207) .... done (Time = 0.00s, Memory = -8.0K)
+    Checking Rule _width03_prereq (Rule 91 of total 207) .... done (Time = 0.00s, Memory = -8.0K)
+    Checking Rule _width04_prereq (Rule 92 of total 207) .... done (Time = 0.00s, Memory = -8.0K)
     Checking Rule _signunsign01_prereq (Rule 93 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width05_prereq (Rule 94 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width_expr02_mismatch_prereq (Rule 95 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width_expr03_mismatch_prereq (Rule 96 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _dontcare_mismatch_prereq (Rule 97 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _case_default_redundant_prereq (Rule 98 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _case_default_missing_prereq (Rule 99 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
+    Checking Rule _case_default_missing_prereq (Rule 99 of total 207) .... done (Time = 0.01s, Memory = 128.0K)
     Checking Rule _formallint_preReq (Rule 100 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _avAddSynthNet (Rule 101 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking ELABDU Rules for designUnit spi_controller
@@ -1838,7 +1840,7 @@ Checking ELABDU Rules for designUnit gpio_apb
     Checking Rule Av_dcreq01 (Rule 86 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule Av_dcreq01 (Rule 87 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _chk_signed_unsigned_prereq (Rule 88 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width01_prereq (Rule 89 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
+    Checking Rule _width01_prereq (Rule 89 of total 207) .... done (Time = 0.01s, Memory = 0.0K)
     Checking Rule _width02_prereq (Rule 90 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width03_prereq (Rule 91 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width04_prereq (Rule 92 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
@@ -1910,7 +1912,7 @@ Checking ELABDU Rules for designUnit core_debug_ahb
     Checking Rule _width_expr03_mismatch_prereq (Rule 96 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _dontcare_mismatch_prereq (Rule 97 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _case_default_redundant_prereq (Rule 98 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _case_default_missing_prereq (Rule 99 of total 207) .... done (Time = 0.01s, Memory = 0.0K)
+    Checking Rule _case_default_missing_prereq (Rule 99 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _formallint_preReq (Rule 100 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _avAddSynthNet (Rule 101 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking ELABDU Rules for designUnit multiplier_ahb
@@ -1931,11 +1933,11 @@ Checking ELABDU Rules for designUnit multiplier_ahb
     Checking Rule Av_dcreq01 (Rule 86 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule Av_dcreq01 (Rule 87 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _chk_signed_unsigned_prereq (Rule 88 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _width01_prereq (Rule 89 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
+    Checking Rule _width01_prereq (Rule 89 of total 207) .... done (Time = 0.00s, Memory = 1912.0K)
     Checking Rule _width02_prereq (Rule 90 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width03_prereq (Rule 91 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width04_prereq (Rule 92 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-    Checking Rule _signunsign01_prereq (Rule 93 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
+    Checking Rule _signunsign01_prereq (Rule 93 of total 207) .... done (Time = 0.00s, Memory = 2048.0K)
     Checking Rule _width05_prereq (Rule 94 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width_expr02_mismatch_prereq (Rule 95 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _width_expr03_mismatch_prereq (Rule 96 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
@@ -1944,8 +1946,8 @@ Checking ELABDU Rules for designUnit multiplier_ahb
     Checking Rule _case_default_missing_prereq (Rule 99 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _formallint_preReq (Rule 100 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
     Checking Rule _avAddSynthNet (Rule 101 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-##SGDEBUG [BENCHMARK_ABSOLUTE]: RTL Lexical Checker started: 1 sec, 1.22 sec, 2690228 KB, 4958148 KB
-##SGDEBUG [BENCHMARK_INCR]: RTL Lexical Checker started: 0 sec, 0.30 sec, 1296 KB, 0 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: RTL Lexical Checker started: 1 sec, 1.23 sec, 830724 KB, 3157892 KB
+##SGDEBUG [BENCHMARK_INCR]: RTL Lexical Checker started: 1 sec, 0.29 sec, 1328 KB, 0 KB
 Checking Lexical Rules for file ../source/main/riscv_cpu.v
     Checking Rule Av_complexity_req01 (Rule 102 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Lexical Rules for file ../source/main/soc/multiplier_ahb.v
@@ -2040,131 +2042,131 @@ Checking Lexical Rules for file ../source/uncore/uncore.sv
     Checking Rule Av_complexity_req01 (Rule 102 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Lexical Rules for file ../source/uncore/sysctrl_apb.sv
     Checking Rule Av_complexity_req01 (Rule 102 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-##SGDEBUG [BENCHMARK_ABSOLUTE]: RTL Lexical Checker finished: 1 sec, 1.26 sec, 2690228 KB, 4958148 KB
-##SGDEBUG [BENCHMARK_INCR]: RTL Lexical Checker finished: 0 sec, 0.04 sec, 0 KB, 0 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: RTL Lexical Checker finished: 1 sec, 1.26 sec, 830724 KB, 3157892 KB
+##SGDEBUG [BENCHMARK_INCR]: RTL Lexical Checker finished: 0 sec, 0.03 sec, 0 KB, 0 KB
 Checking Rule SGDC_waive24 (Rule 103 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_waive25 (Rule 104 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_waive31 (Rule 105 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_waive35 (Rule 106 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Synthesis started: 1 sec, 1.26 sec, 2690228 KB, 4958148 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Synthesis started: 1 sec, 1.26 sec, 830724 KB, 3157892 KB
 ##SGDEBUG [BENCHMARK_INCR]: Synthesis started: 0 sec, 0.00 sec, 0 KB, 0 KB
  Synthesizing module: multiplier_ahb (elaborated name: multiplier_ahb) ... (Module 1 of total 49)  done 
-     (Memory Used = -134768.0K(incr), 2625412.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = -134472.0K(incr), 766044.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: core_debug_ahb (elaborated name: core_debug_ahb) ... (Module 2 of total 49)  done 
-     (Memory Used = 8.0K(incr), 2625420.0K(tot), Cpu Time = 0.05s(incr))
+     (Memory Used = -8.0K(incr), 766036.0K(tot), Cpu Time = 0.06s(incr))
  Synthesizing module: sysctrl_apb (elaborated name: sysctrl_apb) ... (Module 3 of total 49)  done 
-     (Memory Used = -24.0K(incr), 2625396.0K(tot), Cpu Time = 0.02s(incr))
+     (Memory Used = -136.0K(incr), 765900.0K(tot), Cpu Time = 0.02s(incr))
  Synthesizing module: gpio_apb (elaborated name: gpio_apb) ... (Module 4 of total 49)  done 
-     (Memory Used = 56.0K(incr), 2625452.0K(tot), Cpu Time = 0.04s(incr))
+     (Memory Used = 176.0K(incr), 766076.0K(tot), Cpu Time = 0.03s(incr))
  Synthesizing module: spi_fifo (elaborated name: spi_fifo) ... (Module 5 of total 49)  done 
-     (Memory Used = 48.0K(incr), 2625500.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = -72.0K(incr), 766004.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: spi_controller (elaborated name: spi_controller) ... (Module 6 of total 49)  done 
-     (Memory Used = -152.0K(incr), 2625348.0K(tot), Cpu Time = 0.02s(incr))
+     (Memory Used = -152.0K(incr), 765852.0K(tot), Cpu Time = 0.02s(incr))
  Synthesizing module: spi_apb (elaborated name: spi_apb) ... (Module 7 of total 49)  done 
-     (Memory Used = -56.0K(incr), 2625292.0K(tot), Cpu Time = 0.02s(incr))
+     (Memory Used = -56.0K(incr), 765796.0K(tot), Cpu Time = 0.02s(incr))
  Synthesizing module: uart_apb (elaborated name: uart_apb) ... (Module 8 of total 49)  done 
-     (Memory Used = 216.0K(incr), 2625508.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = 216.0K(incr), 766012.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: plic_apb (elaborated name: plic_apb) ... (Module 9 of total 49)  done 
-     (Memory Used = -72.0K(incr), 2625436.0K(tot), Cpu Time = 0.02s(incr))
+     (Memory Used = 48.0K(incr), 766060.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: clint_apb (elaborated name: clint_apb) ... (Module 10 of total 49)  done 
-     (Memory Used = 16.0K(incr), 2625452.0K(tot), Cpu Time = 0.02s(incr))
+     (Memory Used = -104.0K(incr), 765956.0K(tot), Cpu Time = 0.02s(incr))
  Synthesizing module: rom_ahb (elaborated name: rom_ahb) ... (Module 11 of total 49)  done 
-     (Memory Used = -40.0K(incr), 2625412.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = 56.0K(incr), 766012.0K(tot), Cpu Time = 0.02s(incr))
  Synthesizing module: ahbapbbridge (elaborated name: ahbapbbridge) ... (Module 12 of total 49)  done 
-     (Memory Used = -88.0K(incr), 2625324.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = -56.0K(incr), 765956.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: ram_ahb (elaborated name: WORK_ram_ahb_32_32_32767_10000000000000010000000000000000_0_Xtest_dataXmemX_0_sm_7) ... (Module 13 of total 49)  done 
-     (Memory Used = 152.0K(incr), 2625476.0K(tot), Cpu Time = 0.07s(incr))
+     (Memory Used = 280.0K(incr), 766236.0K(tot), Cpu Time = 0.07s(incr))
  Synthesizing module: ram_ahb (elaborated name: WORK_ram_ahb_32_32_32767_10000000000000000000000000000000_0_Xtest_instrXmemX_0_sm_6) ... (Module 14 of total 49)  done 
-     (Memory Used = 48.0K(incr), 2625524.0K(tot), Cpu Time = 0.07s(incr))
+     (Memory Used = 192.0K(incr), 766428.0K(tot), Cpu Time = 0.06s(incr))
  Synthesizing module: uncore (elaborated name: uncore) ... (Module 15 of total 49)  done 
-     (Memory Used = -40.0K(incr), 2625484.0K(tot), Cpu Time = 0.02s(incr))
+     (Memory Used = 80.0K(incr), 766508.0K(tot), Cpu Time = 0.02s(incr))
  Synthesizing module: hazard (elaborated name: hazard) ... (Module 16 of total 49)  done 
-     (Memory Used = 64.0K(incr), 2625548.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = -56.0K(incr), 766452.0K(tot), Cpu Time = 0.00s(incr))
  Synthesizing module: mux5 (elaborated name: mux5) ... (Module 17 of total 49)  done 
-     (Memory Used = -24.0K(incr), 2625780.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = -24.0K(incr), 766428.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: pl_reg_mw (elaborated name: pl_reg_mw) ... (Module 18 of total 49)  done 
-     (Memory Used = -24.0K(incr), 2625756.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = -24.0K(incr), 766404.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: trap_unit (elaborated name: trap_unit) ... (Module 19 of total 49)  done 
-     (Memory Used = -56.0K(incr), 2625700.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = -56.0K(incr), 766348.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: csr_file (elaborated name: csr_file) ... (Module 20 of total 49)  done 
-     (Memory Used = 72.0K(incr), 2625772.0K(tot), Cpu Time = 0.05s(incr))
+     (Memory Used = 192.0K(incr), 766540.0K(tot), Cpu Time = 0.04s(incr))
  Synthesizing module: ebu (elaborated name: ebu) ... (Module 21 of total 49)  done 
-     (Memory Used = 80.0K(incr), 2625852.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = -40.0K(incr), 766500.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: ahbinterface (elaborated name: WORK_ahbinterface_1) ... (Module 22 of total 49)  done 
-     (Memory Used = -40.0K(incr), 2625812.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = -40.0K(incr), 766460.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: subword_unit (elaborated name: subword_unit) ... (Module 23 of total 49)  done 
-     (Memory Used = -40.0K(incr), 2625772.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = -40.0K(incr), 766420.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: pl_reg_em (elaborated name: pl_reg_em) ... (Module 24 of total 49)  done 
-     (Memory Used = -40.0K(incr), 2625732.0K(tot), Cpu Time = 0.02s(incr))
+     (Memory Used = -64.0K(incr), 766356.0K(tot), Cpu Time = 0.02s(incr))
  Synthesizing module: branching_unit (elaborated name: branching_unit) ... (Module 25 of total 49)  done 
-     (Memory Used = -40.0K(incr), 2625692.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = 80.0K(incr), 766436.0K(tot), Cpu Time = 0.00s(incr))
  Synthesizing module: mux2 (elaborated name: mux2) ... (Module 26 of total 49)  done 
-     (Memory Used = 104.0K(incr), 2625796.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = 128.0K(incr), 766564.0K(tot), Cpu Time = 0.00s(incr))
  Synthesizing module: adder (elaborated name: adder) ... (Module 27 of total 49)  done 
-     (Memory Used = 104.0K(incr), 2625900.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = -16.0K(incr), 766548.0K(tot), Cpu Time = 0.00s(incr))
  Synthesizing module: alu (elaborated name: alu) ... (Module 28 of total 49)  done 
-     (Memory Used = -120.0K(incr), 2625780.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = -88.0K(incr), 766460.0K(tot), Cpu Time = 0.00s(incr))
  Synthesizing module: mux3 (elaborated name: mux3) ... (Module 29 of total 49)  done 
-     (Memory Used = 0.0K(incr), 2625780.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = 0.0K(incr), 766460.0K(tot), Cpu Time = 0.00s(incr))
  Synthesizing module: pl_reg_de (elaborated name: pl_reg_de) ... (Module 30 of total 49)  done 
-     (Memory Used = -24.0K(incr), 2625756.0K(tot), Cpu Time = 0.02s(incr))
+     (Memory Used = -24.0K(incr), 766436.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: imm_extend (elaborated name: imm_extend) ... (Module 31 of total 49)  done 
-     (Memory Used = -24.0K(incr), 2625732.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = -24.0K(incr), 766412.0K(tot), Cpu Time = 0.00s(incr))
  Synthesizing module: reg_file (elaborated name: reg_file) ... (Module 32 of total 49)  done 
-     (Memory Used = -56.0K(incr), 2625676.0K(tot), Cpu Time = 0.04s(incr))
+     (Memory Used = 64.0K(incr), 766476.0K(tot), Cpu Time = 0.03s(incr))
  Synthesizing module: pl_reg_fd (elaborated name: pl_reg_fd) ... (Module 33 of total 49)  done 
-     (Memory Used = 96.0K(incr), 2625772.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = -24.0K(incr), 766452.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: ahbinterface (elaborated name: WORK_ahbinterface_0) ... (Module 34 of total 49)  done 
-     (Memory Used = 104.0K(incr), 2625876.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = -56.0K(incr), 766396.0K(tot), Cpu Time = 0.02s(incr))
  Synthesizing module: reset_ff (elaborated name: reset_ff) ... (Module 35 of total 49)  done 
-     (Memory Used = -24.0K(incr), 2625852.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = -24.0K(incr), 766372.0K(tot), Cpu Time = 0.00s(incr))
  Synthesizing module: datapath (elaborated name: datapath) ... (Module 36 of total 49)  done 
-     (Memory Used = -56.0K(incr), 2625796.0K(tot), Cpu Time = 0.02s(incr))
+     (Memory Used = 72.0K(incr), 766444.0K(tot), Cpu Time = 0.02s(incr))
  Synthesizing module: priv_decoder (elaborated name: priv_decoder) ... (Module 37 of total 49)  done 
-     (Memory Used = -24.0K(incr), 2625772.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = -24.0K(incr), 766420.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: alu_decoder (elaborated name: alu_decoder) ... (Module 38 of total 49)  done 
-     (Memory Used = 96.0K(incr), 2625868.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = 96.0K(incr), 766516.0K(tot), Cpu Time = 0.00s(incr))
  Synthesizing module: main_decoder (elaborated name: main_decoder) ... (Module 39 of total 49)  done 
-     (Memory Used = -56.0K(incr), 2625812.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = -56.0K(incr), 766460.0K(tot), Cpu Time = 0.00s(incr))
  Synthesizing module: controller (elaborated name: controller) ... (Module 40 of total 49)  done 
-     (Memory Used = 0.0K(incr), 2625812.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = 0.0K(incr), 766460.0K(tot), Cpu Time = 0.00s(incr))
  Synthesizing module: riscv_cpu (elaborated name: riscv_cpu) ... (Module 41 of total 49)  done 
-     (Memory Used = 0.0K(incr), 2625812.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = 0.0K(incr), 766460.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: ahb_mux (elaborated name: ahb_mux) ... (Module 42 of total 49)  done 
-     (Memory Used = -40.0K(incr), 2625772.0K(tot), Cpu Time = 0.02s(incr))
+     (Memory Used = -40.0K(incr), 766420.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: core_step_controller (elaborated name: core_step_controller) ... (Module 43 of total 49)  done 
-     (Memory Used = -104.0K(incr), 2625668.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = -104.0K(incr), 766316.0K(tot), Cpu Time = 0.00s(incr))
  Synthesizing module: socdebug_adp_control (elaborated name: socdebug_adp_control) ... (Module 44 of total 49)  done 
-     (Memory Used = 168.0K(incr), 2625836.0K(tot), Cpu Time = 0.16s(incr))
+     (Memory Used = 304.0K(incr), 766620.0K(tot), Cpu Time = 0.14s(incr))
  Synthesizing module: socdebug_ahb (elaborated name: socdebug_ahb) ... (Module 45 of total 49)  done 
-     (Memory Used = -40.0K(incr), 2625796.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = -16.0K(incr), 766604.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: socdebug_ft1248_control (elaborated name: socdebug_ft1248_control) ... (Module 46 of total 49)  done 
-     (Memory Used = 48.0K(incr), 2625844.0K(tot), Cpu Time = 0.02s(incr))
+     (Memory Used = -72.0K(incr), 766532.0K(tot), Cpu Time = 0.02s(incr))
  Synthesizing module: socdebug_uart (elaborated name: socdebug_uart) ... (Module 47 of total 49)  done 
-     (Memory Used = 200.0K(incr), 2626044.0K(tot), Cpu Time = 0.02s(incr))
+     (Memory Used = 200.0K(incr), 766732.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: riscv_debugger_top (elaborated name: riscv_debugger_top) ... (Module 48 of total 49)  done 
-     (Memory Used = -16.0K(incr), 2626028.0K(tot), Cpu Time = 0.00s(incr))
+     (Memory Used = -88.0K(incr), 766644.0K(tot), Cpu Time = 0.01s(incr))
  Synthesizing module: riscv_soc_ahb (elaborated name: riscv_soc_ahb) ... (Module 49 of total 49)  done 
-     (Memory Used = -72.0K(incr), 2625956.0K(tot), Cpu Time = 0.01s(incr))
+     (Memory Used = -72.0K(incr), 766572.0K(tot), Cpu Time = 0.00s(incr))
  Synthesis completed.
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Synthesis completed: 2 sec, 1.91 sec, 2626468 KB, 5023700 KB
-##SGDEBUG [BENCHMARK_INCR]: Synthesis completed: 1 sec, 0.65 sec, -63760 KB, 65552 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Synthesis completed: 2 sec, 1.90 sec, 767084 KB, 3157892 KB
+##SGDEBUG [BENCHMARK_INCR]: Synthesis completed: 1 sec, 0.64 sec, -63640 KB, 0 KB
 Checking Rule InferBlackBox (Rule 107 of total 207) .... done (Time = 0.01s, Memory = 0.0K)
 ##SGDEBUG [BENCHMARK_DATA]: Number of NOM Modules = 49
-##SGDEBUG [BENCHMARK_DATA]: Number of NOM Instances = 21429
-##SGDEBUG [BENCHMARK_DATA]: Number of NOM Nets = 34199
-##SGDEBUG [BENCHMARK_DATA]: Number of NOM Terminals = 116293
-##SGDEBUG [BENCHMARK_DATA]: Number of NOM Instances per Module (max and avg) = 2794, 437
+##SGDEBUG [BENCHMARK_DATA]: Number of NOM Instances = 21843
+##SGDEBUG [BENCHMARK_DATA]: Number of NOM Nets = 34730
+##SGDEBUG [BENCHMARK_DATA]: Number of NOM Terminals = 118698
+##SGDEBUG [BENCHMARK_DATA]: Number of NOM Instances per Module (max and avg) = 2794, 445
 Checking Rule checkCMD_mthresh (Rule 108 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Saving NOM started: 2 sec, 1.92 sec, 2626468 KB, 5023700 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Saving NOM started: 2 sec, 1.91 sec, 767084 KB, 3157892 KB
 ##SGDEBUG [BENCHMARK_INCR]: Saving NOM started: 0 sec, 0.01 sec, 0 KB, 0 KB
 
 INFO [234]    Saving design database in directory './spyglass-1/riscv_soc_ahb/.SG_SaveRestoreDB/autogenerated__default_snapshot' ...
               done
 
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Saving NOM completed: 2 sec, 1.96 sec, 2692484 KB, 5023700 KB
-##SGDEBUG [BENCHMARK_INCR]: Saving NOM completed: 0 sec, 0.03 sec, 66016 KB, 0 KB
-     (Memory Used = 66016.0K(incr), 2692484.0K(tot), Cpu Time = 0.05s(incr))
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Saving NOM completed: 2 sec, 1.94 sec, 833156 KB, 3157892 KB
+##SGDEBUG [BENCHMARK_INCR]: Saving NOM completed: 0 sec, 0.03 sec, 66072 KB, 0 KB
+     (Memory Used = 66072.0K(incr), 833156.0K(tot), Cpu Time = 0.06s(incr))
 Checking Rule SGDC_waive37 (Rule 109 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule Av_svasetup01 for module multiplier_ahb (Rule 110 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule Av_casereq02 for module multiplier_ahb (Rule 111 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
@@ -2438,28 +2440,28 @@ Checking Rule SGDC_abstract_port21 (Rule 135 of total 207) .... done (Time = 0.0
 Checking Rule Av_casereq03 (Rule 136 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule SGDC_fsm_setup01 (Rule 137 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule Av_PortRetention (Rule 138 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-##SGDEBUG [BENCHMARK_ABSOLUTE]: VS rule checking finished...: 3 sec, 2.01 sec, 2633620 KB, 5023700 KB
-##SGDEBUG [BENCHMARK_INCR]: VS rule checking finished...: 1 sec, 0.05 sec, -58864 KB, 0 KB
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Elab View Deletion Finished: 3 sec, 2.02 sec, 2567932 KB, 5023700 KB
-##SGDEBUG [BENCHMARK_INCR]: Elab View Deletion Finished: 0 sec, 0.01 sec, -65688 KB, 0 KB
-##SGDEBUG [BENCHMARK_ABSOLUTE]: After deleting RTL view: 3 sec, 2.02 sec, 2498164 KB, 5023700 KB
-##SGDEBUG [BENCHMARK_INCR]: After deleting RTL view: 0 sec, 0.00 sec, -69768 KB, 0 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: VS rule checking finished...: 2 sec, 1.96 sec, 772468 KB, 3157892 KB
+##SGDEBUG [BENCHMARK_INCR]: VS rule checking finished...: 0 sec, 0.02 sec, -60688 KB, 0 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Elab View Deletion Finished: 2 sec, 1.97 sec, 706924 KB, 3157892 KB
+##SGDEBUG [BENCHMARK_INCR]: Elab View Deletion Finished: 0 sec, 0.01 sec, -65544 KB, 0 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: After deleting RTL view: 2 sec, 1.97 sec, 636868 KB, 3157892 KB
+##SGDEBUG [BENCHMARK_INCR]: After deleting RTL view: 0 sec, 0.00 sec, -70056 KB, 0 KB
 Checking Rule SGDC_assume_path05 (Rule 139 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Flattening started: 3 sec, 2.02 sec, 2500212 KB, 5023700 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Flattening started: 2 sec, 1.98 sec, 638916 KB, 3157892 KB
 ##SGDEBUG [BENCHMARK_INCR]: Flattening started: 0 sec, 0.00 sec, 2048 KB, 0 KB
  Flattening riscv_soc_ahb (.lib instances separately flattened) ....
-     (Memory Used = 8200.0K(incr), 2508412.0K(tot), Cpu Time = 0.11s(incr))
+     (Memory Used = 8320.0K(incr), 647236.0K(tot), Cpu Time = 0.10s(incr))
  Flattening completed
-##SGDEBUG [BENCHMARK_DATA]: Number of Flat Instances = 21726
-##SGDEBUG [BENCHMARK_DATA]: Number of Flat Nets = 23184
-##SGDEBUG [BENCHMARK_DATA]: Number of Flat Terms = 103723
+##SGDEBUG [BENCHMARK_DATA]: Number of Flat Instances = 22140
+##SGDEBUG [BENCHMARK_DATA]: Number of Flat Nets = 23654
+##SGDEBUG [BENCHMARK_DATA]: Number of Flat Terms = 106018
 ##SGDEBUG [BENCHMARK_DATA]: Number of Flat Paths = 55
 ##SGDEBUG [BENCHMARK_DATA]: Number of Flat Ports = 190
 ##SGDEBUG [BENCHMARK_DATA]: Number of Black-Box Instances = 0
 ##SGDEBUG [BENCHMARK_DATA]: Number of Lib Instances = 0
 ##SGDEBUG [BENCHMARK_DATA]: Number of ILM Instances = 0
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Flattening finished: 3 sec, 2.13 sec, 2508412 KB, 5023700 KB
-##SGDEBUG [BENCHMARK_INCR]: Flattening finished: 0 sec, 0.11 sec, 8200 KB, 0 KB
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Flattening finished: 2 sec, 2.08 sec, 647236 KB, 3157892 KB
+##SGDEBUG [BENCHMARK_INCR]: Flattening finished: 0 sec, 0.10 sec, 8320 KB, 0 KB
 Checking Rule SGDC_set_case_analysis_LC (Rule 140 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule Av_IpblockTaggedNet (Rule 141 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule Av_initseq01 (Rule 142 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
@@ -2467,9 +2469,9 @@ Checking Rule Av_init01 (Rule 143 of total 207)
 ***** WARNING: Percentage of registers initialized is less than 80. 
       Improve this percentage by one/more of the following-
       Specify all the resets in the sgdc file or use -use_inferred_resets, or provide init-state using vcdfile *****
- .... done (Time = 0.11s, Memory = 3520.0K)
+ .... done (Time = 0.12s, Memory = 3968.0K)
 Checking Rule SGDC_av_meta_design_hier01 (Rule 144 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-Checking Rule Av_initstate01 (Rule 145 of total 207) .... done (Time = 0.05s, Memory = 392.0K)
+Checking Rule Av_initstate01 (Rule 145 of total 207) .... done (Time = 0.04s, Memory = 64.0K)
 Checking Rule Av_sanity02 (Rule 146 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule Av_sanity06 (Rule 147 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule _formal_anlysis_filter_prereq (Rule 148 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
@@ -2479,17 +2481,17 @@ Checking Rule _fsm_contr01 (Rule 151 of total 207) .... done (Time = 0.00s, Memo
 Checking Rule Av_width_mismatch_assign (Rule 152 of total 207) .... done (Time = 0.00s, Memory = -8.0K)
 Checking Rule Av_width_mismatch_case (Rule 153 of total 207) .... done (Time = 0.00s, Memory = 120.0K)
 Checking Rule Av_width_mismatch_port (Rule 154 of total 207) .... done (Time = 0.00s, Memory = -8.0K)
-Checking Rule Av_width_mismatch_function (Rule 155 of total 207) .... done (Time = 0.00s, Memory = -8.0K)
-Checking Rule Av_signed_unsigned_mismatch (Rule 156 of total 207) .... done (Time = 0.00s, Memory = 120.0K)
+Checking Rule Av_width_mismatch_function (Rule 155 of total 207) .... done (Time = 0.01s, Memory = 120.0K)
+Checking Rule Av_signed_unsigned_mismatch (Rule 156 of total 207) .... done (Time = 0.00s, Memory = -8.0K)
 Checking Rule Av_width_mismatch_expr (Rule 157 of total 207) .... done (Time = 0.00s, Memory = -8.0K)
 Checking Rule Av_width_mismatch_expr02 (Rule 158 of total 207) .... done (Time = 0.00s, Memory = -8.0K)
 Checking Rule Av_width_mismatch_expr03 (Rule 159 of total 207) .... done (Time = 0.00s, Memory = -8.0K)
 Checking Rule Av_dontcare_mismatch (Rule 160 of total 207) .... done (Time = 0.00s, Memory = -8.0K)
 Checking Rule Av_case_default_redundant (Rule 161 of total 207) .... done (Time = 0.00s, Memory = -8.0K)
-Checking Rule Av_case_default_missing (Rule 162 of total 207) .... done (Time = 0.01s, Memory = -8.0K)
-Checking Rule Av_Info_Case_Analysis (Rule 163 of total 207) .... done (Time = 0.01s, Memory = 0.0K)
-Checking Rule Av_report01 (Rule 164 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
-Checking Rule _advLintReport01 (Rule 165 of total 207) .... done (Time = 0.00s, Memory = -960.0K)
+Checking Rule Av_case_default_missing (Rule 162 of total 207) .... done (Time = 0.00s, Memory = -8.0K)
+Checking Rule Av_Info_Case_Analysis (Rule 163 of total 207) .... done (Time = 0.02s, Memory = 0.0K)
+Checking Rule Av_report01 (Rule 164 of total 207) .... done (Time = 0.00s, Memory = 128.0K)
+Checking Rule _advLintReport01 (Rule 165 of total 207) .... done (Time = 0.00s, Memory = -816.0K)
 Checking Rule AnalyzeBBox (Rule 166 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule ViolationLimitReached (Rule 57 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
 Checking Rule ReportCheckDataSummary (Rule 58 of total 207) .... done (Time = 0.00s, Memory = 0.0K)
@@ -2497,12 +2499,12 @@ Checking Rule ReportCheckDataSummary (Rule 58 of total 207) .... done (Time = 0.
 Applying user specified and internally generated waivers on violation database .... done (Time = 0.00s)
 
 Generating data for Console...
-##SGDEBUG [PEAK_VMSIZE_END_RULE]: 5023700 KB for entire run at 'Synthesis completed' stage
+##SGDEBUG [PEAK_VMSIZE_END_RULE]: 3157892 KB for entire run at 'SDC2SGDCPARSEW_1.Init' stage
 ##SGDEBUG [PEAK_SWAP_MEMORY_END_RULE]: 0 KB for entire run
-##SGDEBUG [VMPEAK_MEMORY]: 5079372 KB for entire run
-##SGDEBUG [PEAK_RSS_MEMORY]: 2774568 KB for entire run
-##SGDEBUG [BENCHMARK_ABSOLUTE]: Rule checking finished: 3 sec, 2.31 sec, 2505852 KB, 5023700 KB
-##SGDEBUG [BENCHMARK_INCR]: Rule checking finished: 0 sec, 0.18 sec, -2560 KB, 0 KB
+##SGDEBUG [VMPEAK_MEMORY]: 3279084 KB for entire run
+##SGDEBUG [PEAK_RSS_MEMORY]: 1173112 KB for entire run
+##SGDEBUG [BENCHMARK_ABSOLUTE]: Rule checking finished: 2 sec, 2.26 sec, 644076 KB, 3157892 KB
+##SGDEBUG [BENCHMARK_INCR]: Rule checking finished: 0 sec, 0.18 sec, -3160 KB, 0 KB
 
 
 =====================================================================================
@@ -2763,7 +2765,7 @@ Results Summary:
 ---------------------------------------------------------------------------------------------------
  
 SpyGlass Exit Code 0 (Rule-checking completed without errors or warnings)
-SpyGlass total run-time is 06:27:30 (23250 secs)
-SpyGlass total goal run-time is 00:00:03 (3 secs)
+SpyGlass total run-time is 00:00:46 (46 secs)
+SpyGlass total goal run-time is 00:00:02 (2 secs)
 SpyGlass total cpu-time is 3 secs
-SpyGlass run completed at 06:47:56 PM on Nov 08 2026
+SpyGlass run completed at 04:18:09 AM on Dec 09 2026
