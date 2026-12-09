@@ -149,23 +149,12 @@ module riscv_soc_ahb_coreless #(
     assign SPIIntr  = u_uncore.SPIIntr;
 
     // -------------------------------------------------------------------------
-    // 2. Dedicated Hardware Multiplier AHB Accelerator (0x3000_0000 - 0x30FF_FFFF)
+    // 2. External accelerator socket (0x3000_0000 - 0x30FF_FFFF): empty, as in riscv_soc_ahb
+    //    (decoded, OKAY, reads 0, writes ignored)
     // -------------------------------------------------------------------------
-    multiplier_ahb #(
-        .XLEN(XLEN)
-    ) u_multiplier (
-        .clk(clk),
-        .reset(reset),
-        .HSEL(HSELEXT),
-        .HADDR(test_HADDR),
-        .HWDATA(test_HWDATA),
-        .HWRITE(test_HWRITE),
-        .HTRANS(test_HTRANS),
-        .HREADY(test_HREADY),
-        .HREADYOUT(HREADYEXT),
-        .HRESP(HRESPEXT),
-        .HRDATA(HRDATAEXT)
-    );
+    assign HREADYEXT = 1'b1;
+    assign HRESPEXT  = 1'b0;
+    assign HRDATAEXT = '0;
 
     // -------------------------------------------------------------------------
     // 3. Core Debug AHB Slave (0x0B00_0000 - 0x0B00_0FFF)

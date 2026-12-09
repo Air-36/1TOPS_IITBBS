@@ -1,6 +1,5 @@
-+incdir+verify/alu
-
-verify/alu/alu_if.sv
-verify/alu/alu_uvm_pkg.sv
-verify/alu/alu.v
-verify/alu/alu_tb_top.sv
++incdir+.
+alu_if.sv
+alu_uvm_pkg.sv
+../../source/components/alu.v
+alu_tb_top.sv

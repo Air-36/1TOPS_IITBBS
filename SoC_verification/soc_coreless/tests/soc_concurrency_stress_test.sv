@@ -50,14 +50,14 @@ class soc_concurrency_stress_test extends soc_base_test;
                 end
             end
 
-            // Thread 2: Multiplier accelerator continuous computations
+            // Thread 2: APB traffic through the bridge (SYSCTRL scratchpad) and the empty
+            // accelerator socket, interleaved with thread 1's RAM traffic
             begin
                 for (int i = 0; i < 25; i++) begin
-                    bit [31:0] a = $urandom_range(1, 500);
-                    bit [31:0] b = $urandom_range(1, 500);
-                    ahb_seq2.write_word(32'h3000_0000, a);
-                    ahb_seq2.write_word(32'h3000_0004, b);
-                    ahb_seq2.read_check(32'h3000_0008, a * b, 32'hFFFF_FFFF, "Stress Multiplier");
+                    bit [31:0] a = $urandom();
+                    ahb_seq2.write_word(32'h1008_0014, a);
+                    ahb_seq2.read_check(32'h1008_0014, a, 32'hFFFF_FFFF, "Stress SYSCTRL scratchpad");
+                    ahb_seq2.read_check(32'h3000_0000 + ((i % 16) * 4), 32'h0, 32'hFFFF_FFFF, "Stress accelerator socket reads 0");
                 end
             end
 

@@ -24,6 +24,14 @@ class soc_scoreboard extends uvm_scoreboard;
 
     // Shadow memory for data RAM (0x8001_0000 - 0x8001_7FFF)
     bit [31:0] shadow_dram [bit [31:0]];
+    bit [3:0]  shadow_known [bit [31:0]];   // which bytes of each shadow word have been written
+
+    // Optional test-reset awareness (6.14). A transfer that overlaps a system reset has an
+    // undefined result (the slave selects are reset), so transfers completing in reset or just
+    // after it are not checked, and the shadow is dropped after every reset.
+    virtual soc_rst_if rst_vif;
+    int unsigned       seen_resets = 0;
+    int                skipped_in_reset = 0;
 
     function new(string name, uvm_component parent);
         super.new(name, parent);
@@ -32,23 +40,53 @@ class soc_scoreboard extends uvm_scoreboard;
         irq_export  = new("irq_export", this);
     endfunction
 
+    function void build_phase(uvm_phase phase);
+        super.build_phase(phase);
+        void'(uvm_config_db#(virtual soc_rst_if)::get(this, "", "rst_ctl_vif", rst_vif));
+    endfunction
+
     virtual function void write_ahb(ahb_transfer#(32, 32) tr);
         total_ahb_trans++;
 
-        // Track DRAM write/read integrity (respecting HWSTRB byte enables)
+        if (rst_vif != null) begin
+            if (rst_vif.reset_count != seen_resets) begin
+                shadow_dram.delete();
+                shadow_known.delete();
+                seen_resets = rst_vif.reset_count;
+            end
+            if (rst_vif.unsettled()) begin
+                // a write that straddles a reset may or may not have landed: forget that word
+                if (tr.write) begin
+                    shadow_dram.delete({tr.addr[31:2], 2'b00});
+                    shadow_known.delete({tr.addr[31:2], 2'b00});
+                end
+                skipped_in_reset++;
+                return;
+            end
+        end
+
+        // Track DRAM write/read integrity (respecting HWSTRB byte enables). Only bytes
+        // written since the start (or the last reset) are known and compared.
         if (tr.addr >= 32'h8001_0000 && tr.addr < 32'h8001_8000) begin
             bit [31:0] word_addr = {tr.addr[31:2], 2'b00};
             if (tr.write) begin
-                bit [31:0] cur = shadow_dram.exists(word_addr) ? shadow_dram[word_addr] : 32'h0;
+                bit [31:0] cur  = shadow_dram.exists(word_addr)  ? shadow_dram[word_addr]  : 32'h0;
+                bit [3:0]  know = shadow_known.exists(word_addr) ? shadow_known[word_addr] : 4'h0;
                 for (int b = 0; b < 4; b++) begin
-                    if (tr.strb[b]) cur[8*b +: 8] = tr.data[8*b +: 8];
+                    if (tr.strb[b]) begin
+                        cur[8*b +: 8] = tr.data[8*b +: 8];
+                        know[b] = 1'b1;
+                    end
                 end
-                shadow_dram[word_addr] = cur;
+                shadow_dram[word_addr]  = cur;
+                shadow_known[word_addr] = know;
             end else if (shadow_dram.exists(word_addr)) begin
-                if (tr.rdata !== shadow_dram[word_addr]) begin
+                bit [31:0] m = {{8{shadow_known[word_addr][3]}}, {8{shadow_known[word_addr][2]}},
+                                {8{shadow_known[word_addr][1]}}, {8{shadow_known[word_addr][0]}}};
+                if ((tr.rdata & m) !== (shadow_dram[word_addr] & m)) begin
                     `uvm_error("SCB_DRAM_MISMATCH",
-                               $sformatf("[DRAM 0x%08h] Read: 0x%08h != Expected: 0x%08h",
-                                         word_addr, tr.rdata, shadow_dram[word_addr]))
+                               $sformatf("[DRAM 0x%08h] Read: 0x%08h != Expected: 0x%08h (known bytes %b)",
+                                         word_addr, tr.rdata, shadow_dram[word_addr], shadow_known[word_addr]))
                     error_count++;
                 end
             end
@@ -74,6 +112,7 @@ class soc_scoreboard extends uvm_scoreboard;
         `uvm_info("SOC_SCB_REPORT", $sformatf(" Total AHB Bus Transfers Monitored: %0d", total_ahb_trans), UVM_LOW)
         `uvm_info("SOC_SCB_REPORT", $sformatf(" Total GPIO Pin Events Monitored:   %0d", total_gpio_events), UVM_LOW)
         `uvm_info("SOC_SCB_REPORT", $sformatf(" Total Interrupt Events Monitored:  %0d", total_irq_events), UVM_LOW)
+        `uvm_info("SOC_SCB_REPORT", $sformatf(" Transfers skipped around resets:   %0d", skipped_in_reset), UVM_LOW)
         `uvm_info("SOC_SCB_REPORT", $sformatf(" Total Scoreboard Errors:           %0d", error_count), UVM_LOW)
         `uvm_info("SOC_SCB_REPORT", "==================================================", UVM_LOW)
     endfunction

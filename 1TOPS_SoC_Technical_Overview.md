@@ -54,7 +54,7 @@
 | Bus | AMBA 3 AHB-Lite (two masters: CPU and debugger) + AMBA 3 APB for peripherals |
 | Memories | 32 KB instruction RAM, 32 KB data RAM, 4 KB boot ROM |
 | Peripherals | CLINT (timer and software interrupts), PLIC (external interrupts), UART, SPI master, 32-bit GPIO, System Control block |
-| Accelerator socket | 16 MB AHB aperture at 0x3000_0000 (a demonstration multiplier is fitted today) |
+| Accelerator socket | 16 MB AHB aperture at 0x3000_0000 (empty today: OKAY, reads 0) |
 | Debug | Serial "ASCII Debug Protocol" debugger: halt, single-step, memory read/write/upload, register and trace inspection, auto-halt on crash |
 | Boot | Boot ROM loads programs over SPI from an external device (Pico / Raspberry Pi 4) in one or two stages |
 | FPGA platforms | Digilent Basys 3 (Artix-7), AMD ZCU102 (Zynq UltraScale+) |
@@ -171,7 +171,7 @@ The SPI boot flow was developed in phase 1 and then merged and adapted (new memo
     - the processor core: datapath, controller/decoders, hazard unit, register file, CSRs, trap unit, external bus unit;
     - the **uncore**: address decoder, instruction and data RAMs, boot ROM, AHB-to-APB bridge, CLINT, PLIC, UART, SPI, GPIO, System Control;
     - the core post-mortem debug slave;
-    - the accelerator socket (currently the multiplier).
+    - the accelerator socket (empty today).
 
 ---
 
@@ -201,7 +201,7 @@ Notes:
 - **Two-phase timing.** An AHB transfer has an address phase and a following data phase. The decoder compares the address with each window during the address phase and registers the result. In the data phase it uses that registered result to choose which slave's read data and ready/response signals go back to the master. This lets one transfer's data phase overlap the next transfer's address phase, as AHB requires.
 - **APB peripherals** are all reached through one AHB slave, the AHB-to-APB bridge. The bridge has one select line per peripheral.
 - **Remap.** When the System Control block's remap bit is set, the boot ROM window disappears and addresses 0x0000_0000–0x0000_7FFF become an alias of the instruction RAM, so code can run from address zero. Remap is off after reset.
-- **Unmapped addresses** return zero with an "OK" response; there is no error-responding default slave. This is a known open item (section 18).
+- **Unmapped addresses** return 0xDEADC0DE with an "OK" response (writes are dropped); there is no error-responding default slave. This is by design (G1 1.8, item A3).
 
 ---
 
@@ -396,25 +396,16 @@ A suggested layout for a full accelerator, as documented in the debugger referen
 | 0x3010_0000–0x307F_FFFF | Weights / model parameters, about 7 MB |
 | 0x3080_0000–0x30FF_FFFF | Output / results buffer, about 8 MB |
 
-### 9.2 Current occupant: demonstration multiplier
-A simple AHB slave, used to prove the socket end to end:
+### 9.2 Current state: empty socket
+No accelerator is fitted (an earlier demonstration slave was removed on 2026-12-06). The window is still decoded (uncore `HSELEXT`), and `riscv_soc_ahb.v` ties the socket off:
+- every transfer gets OKAY with no wait state;
+- reads return 0, writes are ignored.
 
-| Offset | Register | Access |
-|---|---|---|
-| 0x00 | Operand A | Write (and read back) |
-| 0x04 | Operand B | Write (and read back) |
-| 0x08 | Product A × B (lower 32 bits) | Read |
-| 0x0C | Character output (prints in simulation only) | Write |
-
-- **Timing:** zero wait states; the product is computed combinationally and returned in the read's data phase.
-- **Uses:**
-  - the system-level "profile" test, which times an accelerator access with the CLINT timer;
-  - the peripheral test suites;
-  - the UVM register model.
+A hole in the memory map reads `0xDEADC0DE` instead, so software and the debugger can tell the empty socket from an unmapped address.
 
 ### 9.3 Integrating a real accelerator
 1. Give the accelerator an AHB-Lite slave interface: select, address, write data, write enable, transfer type and ready in; read data, ready-out and response out.
-2. Connect it in place of (or beside) the multiplier on the socket's select / read-data / ready / response signals. The uncore already decodes the whole 16 MB window.
+2. Instantiate it in `riscv_soc_ahb.v` in place of the tie-offs (`HREADYEXT`, `HRESPEXT`, `HRDATAEXT`) on the socket's select / read-data / ready / response signals. The uncore already decodes the whole 16 MB window.
 3. If it has an interrupt, route it to a free PLIC source.
 4. Map its registers and buffers in software; the debugger can exercise it immediately.
 
@@ -489,7 +480,7 @@ A bus error during a read or write is shown by an exclamation mark in the respon
 | Sticky crash registers | Cause, trap value and faulting PC, latched at the moment of the first trap |
 | Link dividers | UART baud divider (16-bit) and FT1248 clock divider (8-bit), writable by both the debugger and the CPU. A baud change only takes effect when the UART is idle, so no character is ever corrupted. |
 | Interface status | Which link is selected; whether the core is frozen |
-| Trace buffer | A 16-entry circular history of the last retired PCs, plus write pointer and wrap flag |
+| Trace buffer | A 16-entry circular history of the last retired PCs, plus write pointer and entry count (saturates at 16) |
 
 **Typical crash workflow:**
 1. The status query shows "halted + crash latched".
@@ -731,9 +722,7 @@ The SoC has no flash memory and its RAMs are empty at power-up. The boot flow br
 | Factorial (assembly, 76 bytes) | Reference demo for debugger upload and run; n! via shift-and-add |
 | Step test (64 bytes) | Deterministic stores used to check single-stepping |
 | Trap test | Deliberately causes traps to exercise auto-halt and the post-mortem window |
-| Accelerator profile | Times accesses to the accelerator socket with the CLINT timer |
 | SPI test | Exercises the SPI master |
-| C test program | Uses the multiplier socket and console output; used in simulation |
 | Internal and external boot ROMs | The two boot stages sharing one SPI loader |
 
 ### 14.3 Tools
@@ -792,7 +781,7 @@ Verification is layered from individual blocks up to full-system benchmarks, wit
 
 ### 15.3 UVM verification environment (Questa)
 - **Reusable verification IP:** AHB-Lite master, APB master, GPIO pin driver/monitor, interrupt monitor (timer, software, external, GPIO, UART, SPI lines with latency measurement).
-- **IP unit tests (7):** GPIO, CLINT, PLIC, System Control, multiplier, UART, SPI. All marked passed.
+- **IP unit tests (6):** GPIO, CLINT, PLIC, System Control, UART, SPI. All marked passed.
 - **"Coreless" SoC tests (9):** the CPU and debugger are replaced by the AHB VIP, which drives the bus directly. Tests: reset, single read/write, address decoding across all 11 slaves, GPIO, CLINT interrupts, PLIC routing and claim, ROM remap, concurrency stress, and a full suite. All marked passed. The environment includes a register model, a scoreboard with shadow memory, functional coverage, and protocol assertions.
 - **Full-core SoC tests:** the real CPU runs C firmware inside the UVM environment. Tests: boot/bring-up, CLINT (timer and software interrupts), GPIO, PLIC, SPI, UART, stress, and an all-peripheral suite.
 - **Caveat:** this environment uses its own snapshot copy of the RTL, which has drifted from the main source tree. Results should be refreshed after re-syncing (section 18).
@@ -805,12 +794,12 @@ Verification is layered from individual blocks up to full-system benchmarks, wit
 ### 15.5 Known open bugs tracked by the debugger regression
 | Tag | Issue |
 |---|---|
-| N2 | An all-ones undefined opcode is not reported as an illegal instruction |
-| N3 | The core can change an AHB request while the bus is holding it in a wait state (protocol rule violation) |
-| N8 | After returning from an interrupt the program does not always resume exactly where it was interrupted |
-| N9 | A misaligned jump target is not flagged and halted as documented |
-| A3 | No default slave: unmapped addresses do not return a bus error |
-| C11 | Minor mismatches between the debugger command reference and the RTL |
+| N2 | Undefined encodings were not reported as illegal instructions. **Fixed 2026-12-06** (full RV32I/Zicsr/Zifencei legality check in the decoder) |
+| N3 | The core could change an AHB request while the bus was holding it in a wait state. **Fixed 2026-12-06** (the bus unit holds the address phase until accepted) |
+| N8 | After returning from an interrupt the program does not always resume exactly where it was interrupted. **Fixed 2026-12-06** (trap only on a valid, non-stalled M-stage instruction; changes_s3.md) |
+| N9 | A misaligned branch/jump target was not trapped. **Fixed 2026-12-06** (cause 0, mtval = target; JALR clears bit 0) |
+| A3 | No default slave: unmapped addresses do not return a bus error (by design; reads return 0xDEADC0DE) |
+| C11 | Minor mismatches between the debugger command reference and the RTL. **Fixed 2026-12-06** (`COMMANDS.md` corrected) |
 
 Each is reproduced by a test marked "expected failure". When a bug is fixed, the test reports an unexpected pass and the tag is removed.
 
@@ -957,12 +946,12 @@ Step-by-step commands for every stage: `Full-Guide.md`.
 | System Control | Reset-vector register and clock-gating mask not connected | Either connect them or document them as reserved; old guides mention the reset vector |
 | Boot strap | Not read by the boot ROM | Redundant on current boards; kept as a hook |
 | GPIO documentation | README describes an XOR (polarity) register that the RTL does not have | Correct the documentation (or add the register) |
-| Bus | No default slave: unmapped addresses read as zero without an error (A3) | Add an error-responding default slave |
-| Core | Open bugs N2, N3, N8, N9 (section 15.5) | Fix and remove the expected-failure tags |
-| Verification | UVM environment uses a diverged RTL copy | Re-sync and re-run the regression |
+| Bus | No default slave: unmapped addresses read 0xDEADC0DE without an error (A3) | By design (G1 1.8); the G1 1.8 wording "returns 0" must be updated to 0xDEADC0DE |
+| Core | N2, N3, N8, N9 fixed 2026-12-06 (section 15.5), plus N10 and N11 | Unimplemented CSR addresses read 0 instead of trapping (team decision) |
+| Verification | UVM environment used a diverged RTL copy | Fixed 2026-12-06: every flow compiles source/ in place; the unused copy SoC_verification/rtl is to be deleted |
 | Docs | Some documents still describe a 1 MHz boot SPI clock (`rpi4_spi_boot_options.txt` §1.2, `pico_fw.md`, the changes files), 8 KB RAMs, the reset-vector step, or a guaranteed chip-select-high gap between the two images in mode 1 | Update when the design is frozen |
 | Hardware | Basys 3 + Pi 4 SPI boot proven. ZCU102 bitstream built (timing met) but not yet on the bench | ZCU102 board checks (16.4), then ZCU102 + Pi 4 (`Full-Guide.md`, Part Q) |
-| Accelerator | Socket holds a demonstration multiplier | Integrate the real accelerator (section 9.3) |
+| Accelerator | Socket is empty (decoded, reads 0) | Integrate the real accelerator (section 9.3) |
 
 ---
 

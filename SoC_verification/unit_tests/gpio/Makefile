@@ -4,7 +4,8 @@
 # =============================================================================
 
 TOP_DIR := ../..
-RTL_DIR := $(TOP_DIR)/rtl
+# RTL is compiled in place from source/ (no copies of the RTL are kept in SoC_verification).
+RTL_DIR ?= $(TOP_DIR)/../source
 VIP_DIR := $(TOP_DIR)/vip
 
 VLIB ?= vlib

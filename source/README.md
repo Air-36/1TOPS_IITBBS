@@ -258,7 +258,7 @@ The SoC address map allocates dedicated spaces for on-chip memories, debug apert
 | `0x1004_0000` | `0x1004_0FFF` | 4 KB | 4 KB | APB | `spi_apb.sv` | SiFive FU540-compatible SPI Master controller with 8-byte TX/RX FIFOs |
 | `0x1006_0000` | `0x1006_0FFF` | 56 B | 4 KB | APB | `gpio_apb.sv` | 32-bit GPIO: input/output enables, output value, rise/fall (sticky) and high/low (live) interrupts. No polarity-inversion register |
 | `0x1008_0000` | `0x1008_0FFF` | 28 B | 4 KB | APB | `sysctrl_apb.sv` | System Control Block: soft core reset, reset-cause flags, strap sampling, ROM remap, scratchpad, chip ID. Reset-vector and clock-gating registers exist but are not connected |
-| `0x3000_0000` | `0x30FF_FFFF` | 16 MB | 16 MB | AHB | `multiplier_ahb.v` | Accelerator IP Socket (Part of Uncore) |
+| `0x3000_0000` | `0x30FF_FFFF` | 16 MB | 16 MB | AHB | (empty, tied off in `riscv_soc_ahb.v`) | Accelerator IP Socket: OKAY, reads 0 |
 | `0x8000_0000` | `0x8000_7FFF` | **32 KB** | 64 KB | AHB | `ram_ahb.sv` (`ram_i`) | **Instruction RAM (IRAM)**: Executable code space (Reset Vector = `0x8000_0000`) |
 | `0x8001_0000` | `0x8001_7FFF` | **32 KB** | 64 KB | AHB | `ram_ahb.sv` (`ram_d`) | **Data RAM (DRAM)**: Variables, heap, stack (Stack Top = `0x8001_8000`) |
 
@@ -305,7 +305,6 @@ source/
 │   │   └── riscv_pipelined.v            # Lightweight core variant
 │   └── soc/
 │       ├── riscv_soc_ahb.v              # Master SoC top-level integrating Core, Debugger, Uncore
-│       └── multiplier_ahb.v             # Accelerator IP socket slave (0x3000_0000, part of uncore)
 ├── uncore/                              # Uncore Subsystem & Peripherals
 │   ├── uncore.sv                        # Top-level uncore with address decoding & delay registers
 │   ├── ram_ahb.sv                       # Synthesizable BRAM-inferring on-chip SRAM (ram_i, ram_d)
@@ -393,13 +392,8 @@ Provides precision stepping capabilities for microarchitectural debugging:
 - **Native Block RAM Inference**: `ram_ahb.sv` implements 4 independent byte-wide memory arrays (`mem0`..`mem3`), guaranteeing 100% native Block RAM inference (`RAMB36E1` on Xilinx 7-series, `M9K` on Intel/Altera) without consuming tens of thousands of logic LUTs.
 - **Subword-Accurate HWSTRB Byte Decoding**: Byte (`sb`), halfword (`sh`), and word (`sw`) stores generate individual byte lane strobes (`HWSTRB[3:0]`), preventing corrupted adjacent bytes during subword memory stores or binary byte uploads (`U`).
 
-### E. Accelerator IP Socket (Part of Uncore - `multiplier_ahb.v` at `0x3000_0000`)
-The SoC provides a dedicated accelerator IP socket integrated as part of the uncore subsystem, mapped to `0x3000_0000`:
-- `0x3000_0000`: Operand A Register (`OPA` - Write)
-- `0x3000_0004`: Operand B Register (`OPB` - Write)
-- `0x3000_0008`: Product / Accelerator Result Register (`RESULT` - Read)
-- `0x3000_000C`: Print / Debug Character Register (`PRINT` - Write)
-- `0x3000_1000 - 0x30FF_FFFF`: Extended accelerator buffer aperture.
+### E. Accelerator IP Socket (`0x3000_0000 - 0x30FF_FFFF`)
+The uncore decodes a 16 MB window for a future accelerator. No accelerator is fitted today: `riscv_soc_ahb.v` ties the socket off (OKAY, no wait state, reads 0, writes ignored). A hole in the memory map reads `0xDEADC0DE` instead. To fit an accelerator, replace the tie-offs of `HREADYEXT`, `HRESPEXT` and `HRDATAEXT` in `riscv_soc_ahb.v` with the accelerator's AHB-Lite slave.
 
 ### F. System Control Block & Dual-Mode Bootloader (`sysctrl_apb.sv` & `rom_ahb.sv`)
 - **System Control Block (`sysctrl_apb.sv`) at Base `0x1008_0000` (APB Slot 5)**:
@@ -424,8 +418,8 @@ Traps are taken precisely in the Memory stage. `trap_unit.v` picks the highest-p
 | Machine external interrupt (MEI) | 11 | `0x8000_000B` | PLIC (UART = src 1, GPIO = src 2, SPI = src 3) or `MExtInt` pin | 1 (highest) | `BASE + 0x2C` |
 | Machine software interrupt (MSI) | 3 | `0x8000_0003` | CLINT `msip` | 2 | `BASE + 0x0C` |
 | Machine timer interrupt (MTI) | 7 | `0x8000_0007` | CLINT `mtime >= mtimecmp` | 3 | `BASE + 0x1C` |
-| Instruction address misaligned | 0 | `0x0000_0000` | Tied off (never raised, bug N9) | 4 | `BASE` (mtval = PC) |
-| Illegal instruction | 2 | `0x0000_0002` | Bad SYSTEM encoding only (bug N2) | 5 | `BASE` (mtval = instruction) |
+| Instruction address misaligned | 0 | `0x0000_0000` | Taken branch / jump to a target with bit 1 set (fixed N9) | 4 | `BASE` (mtval = target) |
+| Illegal instruction | 2 | `0x0000_0002` | Any encoding outside RV32I/Zicsr/Zifencei, or a write to a read-only CSR (fixed N2) | 5 | `BASE` (mtval = instruction) |
 | Breakpoint (`ebreak`) | 3 | `0x0000_0003` | `ebreak` | 6 | `BASE` (mtval = PC) |
 | Environment call (`ecall`) | 11 | `0x0000_000B` | `ecall` | 7 (lowest) | `BASE` (mtval = 0) |
 

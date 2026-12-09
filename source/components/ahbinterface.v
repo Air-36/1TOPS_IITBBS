@@ -23,6 +23,7 @@ module ahbinterface #(
     output            BusStall,     // Stalls pipeline while bus is busy
     output     [31:0] Addr_DataPhase, // Address corresponding to active Data Phase
     output            DataPhase,    // 1 when in Data Phase
+    output            Busy,         // 1 while an own transfer is in its data phase (registered state)
 
     // AHB-Lite Interface to EBU / Arbiter
     output     [ 1:0] HTRANS,       // 00=IDLE, 10=NONSEQ
@@ -139,6 +140,9 @@ module ahbinterface #(
     // Output live HRDATA during Data Phase if HREADY and not buffered, otherwise buffered data
     assign FetchBuffer = (!IS_LSU && fetch_buf_valid) ? fetch_buf :
                          (state == STATE_DATA && HREADY) ? HRDATA : fetch_buf;
+
+    // Busy: registered, so a pipeline decision (the trap gate) can use it without a combinational loop
+    assign Busy = (state == STATE_DATA);
 
     // Bus Stall: Pipeline must stall while waiting for Address -> Data Phase completion
     assign BusStall = (IS_LSU) ? ((Req && state == STATE_IDLE) || (state == STATE_DATA && !HREADY))

@@ -17,6 +17,7 @@ package soc_coreless_env_pkg;
     `include "soc_ral_model.sv"
     `include "soc_scoreboard.sv"
     `include "soc_coverage.sv"
+    `include "soc_reg_field_cov.sv"
     `include "soc_coreless_env.sv"
 
 endpackage : soc_coreless_env_pkg

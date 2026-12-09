@@ -2,7 +2,7 @@
 
 This directory contains bare-metal test programs, startup code, linker scripts, and utility tools for the **1TOPS SoC RISC-V SoC (`1tops_soc`)**.
 
-The processor core implements a minimal **RV32I** instruction set (no M, A, F, D, C extensions). All multiplication and division operations in software must either use shift-and-add loops or offload directly to dedicated hardware accelerators at `0x3000_0000`.
+The processor core implements a minimal **RV32I** instruction set (no M, A, F, D, C extensions). All multiplication and division operations in software must use shift-and-add loops (the accelerator socket at `0x3000_0000` is empty today).
 
 ---
 
@@ -11,8 +11,7 @@ The processor core implements a minimal **RV32I** instruction set (no M, A, F, D
 | File | Description | Target |
 | :--- | :--- | :--- |
 | **`factorial.S`** | Pure RV32I bare-metal assembly calculating $n!$ using shift-and-add. | FPGA memory upload & core execution demo |
-| **`main.c`** | C test program testing hardware multiplier accelerator and UART printing. | Verilator SoC simulation & verification |
-| **`crt0.S`** | C runtime startup assembly (initializes stack pointer `sp` to top of Data RAM). | Runtime wrapper for `main.c` |
+| **`crt0.S`** | C runtime startup assembly (initializes stack pointer `sp` to top of Data RAM). | Generic C startup for bare-metal programs |
 | **`link.ld`** | Linker script defining memory regions: Instruction RAM (`0x8000_0000`, 32 KB) and Data RAM (`0x8001_0000`, 32 KB). | GNU Linker |
 | **`elf2mem.py`** | Converts binary images into `$readmemh` format text files for simulation. | Verilator testbench |
 | **`Makefile`** | Builds all simulation memory files and FPGA binary images. | Build system |

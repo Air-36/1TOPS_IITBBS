@@ -52,7 +52,7 @@ else
 endif
 
 S4_TARGETS := $(foreach k,$(BAD_KINDS),s4_$(k))
-SCENARIOS := s1 s2 s3 $(S4_TARGETS) s5 s6 s7 s8a s8b
+SCENARIOS := s1 s2 s3 $(S4_TARGETS) s5 s6 s7 s8a s8b s9
 
 .PHONY: all test_all help check_rom streams compile clean FORCE s4 $(SCENARIOS)
 
@@ -69,6 +69,7 @@ help:
 	@echo "  s7   rule R4: SoC reset (after / during a load) does not rewind the partner"
 	@echo "  s8a  mode-1 boot with the Pi 4 timed partner (poll 200 ns, latency 300 ns)"
 	@echo "  s8b  mode-0 boot with a 5x slower Pi 4 (poll 1000 ns, latency 500 ns)"
+	@echo "  s9   repeated system resets at random points of the boot, then a clean boot (S9_RESETS, S9_SEED)"
 	@echo "  test_all, streams, clean"
 
 $(BUILD):
@@ -134,6 +135,11 @@ s7: compile
 	$(call run_scenario,s7,SoC reset does not rewind the partner (R4),+SCEN=s7 +STREAM=$(MODE0))
 s8a: compile
 	$(call run_scenario,s8a,mode-1 boot with the Pi 4 timed partner,+SCEN=s2 +STREAM=$(MODE1) +PI_TIMED +POLL=200 +LAT=300)
+s9: compile
+	$(call run_scenario,s9,repeated system resets at random points of the boot (6.14),+SCEN=s9 +STREAM=$(MODE0) +RESETS=$(S9_RESETS) +SEED=$(S9_SEED))
+S9_RESETS ?= 6
+S9_SEED   ?= 1
+
 s8b: compile
 	$(call run_scenario,s8b,mode-0 boot with a 5x slower Pi 4,+SCEN=s1 +STREAM=$(MODE0) +PI_TIMED +POLL=1000 +LAT=500)
 

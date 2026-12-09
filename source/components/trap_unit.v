@@ -10,9 +10,11 @@ module trap_unit #(parameter WIDTH = 32) (
     input              IllegalInstrM,    // Illegal instruction detected
     input              BreakpointFaultM, // ebreak in M stage
     input              EcallFaultM,      // ecall in M stage
-    input              InstrMisalignedM, // Misaligned instruction fetch
+    input              InstrMisalignedM, // Taken branch / jump to a target that is not 4-byte aligned
+    input  [WIDTH-1:0] MisalignTargetM,  // FIX N9: that target (goes to mtval)
     input  [WIDTH-1:0] PCM,              // PC of instruction in M stage
     input  [WIDTH-1:0] InstrM,           // Instruction word in M stage
+    input              TrapAllowedM,     // FIX N8: M holds a real instruction that may trap now (ValidM & ~ExternalStall & ~LSU busy)
     // Machine status & configuration registers from csr_file
     // spyglass disable_block W240
     // SMD: Input declared but not read
@@ -42,11 +44,16 @@ module trap_unit #(parameter WIDTH = 32) (
     assign IntPendingM      = |PendingInts;
     wire MIntGlobalEn       = mstatus[3]; // mstatus.MIE
 
-    // Valid interrupt occurs if global MIE is set and an unmasked interrupt is pending
-    assign InterruptM       = MIntGlobalEn & IntPendingM;
+    // Valid interrupt occurs if global MIE is set and an unmasked interrupt is pending.
+    // FIX N8: a trap is taken only at a clean instruction boundary: M must hold a real (valid)
+    // instruction and must not be stalled. On a bubble PCM is 0, so mepc would be saved as 0.
+    // While M is stalled (bus wait / debugger) the flushes are gated off, so a trap taken then
+    // updated the CSRs (MIE <= 0) without redirecting the pipeline, and the trap was lost.
+    // The trap is simply taken one or more cycles later, on the next real instruction.
+    assign InterruptM       = MIntGlobalEn & IntPendingM & TrapAllowedM;
 
-    // 2. Exception detection
-    wire ExceptionM = IllegalInstrM | BreakpointFaultM | EcallFaultM | InstrMisalignedM;
+    // 2. Exception detection (exception flags are already 0 in a bubble; the stall gate is the fix)
+    wire ExceptionM = (IllegalInstrM | BreakpointFaultM | EcallFaultM | InstrMisalignedM) & TrapAllowedM;
 
     // Trap is the union of interrupts and exceptions
     assign TrapM = InterruptM | ExceptionM;
@@ -67,7 +74,7 @@ module trap_unit #(parameter WIDTH = 32) (
             // Exception priorities: Misaligned (0) > Illegal (2) > Breakpoint (3) > Ecall (11)
             if (InstrMisalignedM) begin
                 CauseCode   = 5'd0;
-                TrapVal_int = PCM;
+                TrapVal_int = MisalignTargetM;   // FIX N9: mtval = the misaligned target address
             end else if (IllegalInstrM) begin
                 CauseCode   = 5'd2;
                 TrapVal_int = InstrM;

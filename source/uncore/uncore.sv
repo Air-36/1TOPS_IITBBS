@@ -458,12 +458,16 @@ module uncore #(
     // =========================================================================
     // 8. AHB Read Multiplexer & Response Logic
     // =========================================================================
+    // Unmapped address (no slave selected, HSELNoneD): OKAY response with a recognisable
+    // read value instead of 0, so a stray access is obvious in software and in waveforms.
+    localparam logic [XLEN-1:0] UNMAPPED_RDATA = 32'hDEAD_C0DE;
+
     assign HRDATA = HSELRam_ID    ? HRDATA_RAM_I      :
                     HSELRam_DD    ? HRDATA_RAM_D      :
                     HSELEXTD      ? HRDATAEXT         :
                     HSELBootRomD  ? HRDATA_BOOTROM    :
                     HSELBRIDGED   ? HRDATA_BRIDGE     :
-                    HSELCOREDBGD  ? HRDATACOREDBG     : '0;
+                    HSELCOREDBGD  ? HRDATACOREDBG     : UNMAPPED_RDATA;
 
     assign HREADYOUT = HSELRam_ID    ? HREADYOUT_RAM_I   :
                        HSELRam_DD    ? HREADYOUT_RAM_D   :

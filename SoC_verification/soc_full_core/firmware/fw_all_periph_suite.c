@@ -43,11 +43,10 @@ static inline uint8_t spi_xfer_byte(uint8_t b) {
 
 int main(void) {
     // -------------------------------------------------------------------------
-    // Phase 1: Hardware Multiplier Accelerator Test
+    // Phase 1: Empty accelerator socket (decoded, writes ignored, reads 0)
     // -------------------------------------------------------------------------
-    MULT_OPA = 123;
-    MULT_OPB = 456;
-    if (MULT_RESULT != (123 * 456)) {
+    ACCEL_REG(0x0) = 123;
+    if (ACCEL_REG(0x0) != 0) {
         fail_test(1);
     }
 

@@ -36,16 +36,18 @@ The debugger subsystem features a physical hardware input pad, **`dbg_sel`** (Sl
 
 | Command | Syntax | Description | Example & Response |
 | :--- | :--- | :--- | :--- |
-| **Halt Core** | `C 0202` | Asserts bit 1 of GPO8 (`core_halt_o = 1` -> `ExternalStall = 1`). Stalls all 5 pipeline stages. LED 0 turns ON. | `] C 0202`<br>`C 0x00020202` |
-| **Resume Core** | `C 0102` | Clears bit 1 of GPO8 (`core_halt_o = 0` -> `ExternalStall = 0`). Resumes pipeline execution. LED 0 turns OFF. | `] C 0102`<br>`C 0x00000200` |
-| **Instruction Step** | `C 0204`<br>`C 0104` | Asserts bit 2 of GPO8 (`step_req = 1`, mode = 0). Releases stall until **1 instruction commits** in pipeline, then auto-freezes core. Cleared via `C 0104`. | `] C 0204`<br>`C 0x00060204`<br>`] C 0104` |
-| **Clock-Cycle Step** | `C 020c`<br>`C 010c` | Asserts bits 2 & 3 of GPO8 (`step_req = 1`, mode = 1). Releases stall for **exactly 1 clock cycle**, then auto-freezes core. Cleared via `C 010c`. | `] C 020c`<br>`C 0x000e020c`<br>`] C 010c` |
-| **Assert Reset** | `C 0201` | Sets bit 0 of GPO8 (`core_reset_o = 1`). Holds CPU in reset. | `] C 0201`<br>`C 0x00010201` |
-| **Release Reset** | `C 0101` | Clears bit 0 of GPO8 (`core_reset_o = 0`). Releases CPU reset. The CPU restarts at **`0x8000_0000`** (instruction RAM, `DBG_RESET_PC`), not the boot ROM. A system reset (power-on / btnC) or a SYSCTRL soft reset starts at the boot ROM (`0x1000`). | `] C 0101`<br>`C 0x00000200` |
-| **Overwrite GPO8** | `C 03<val8>` | Overwrites entire 8-bit GPO8 with `<val8>`. | `] C 0300`<br>`C 0x00000200` |
-| **Query Status** | `C` | Reads current GPO8 outputs and GPI8 inputs without modifying them. Reply format `C 0x<GPI8><GPO8><param16>`. GPI8 bits: 0 Halted, 1 Step Busy, 2 Step Done, 3 Trap Latched, 4 Illegal Instr, 5 Misalign, 6 Mem Fault, 7 Trap Active (see 8.2). | `] C`<br>`C 0x01000000` |
+| **Halt Core** | `C 0202` | Asserts bit 1 of GPO8 (`core_halt_o = 1` -> `ExternalStall = 1`). Stalls all 5 pipeline stages. LED 0 turns ON. | `] C 0202`<br>`C 0x0202` |
+| **Resume Core** | `C 0102` | Clears bit 1 of GPO8 (`core_halt_o = 0` -> `ExternalStall = 0`). Resumes pipeline execution. LED 0 turns OFF. | `] C 0102`<br>`C 0x0102` |
+| **Instruction Step** | `C 0204`<br>`C 0104` | Asserts bit 2 of GPO8 (`step_req = 1`, mode = 0). Releases stall until **1 instruction commits** in pipeline, then auto-freezes core. Cleared via `C 0104`. | `] C 0204`<br>`C 0x0204`<br>`] C 0104` |
+| **Clock-Cycle Step** | `C 020c`<br>`C 010c` | Asserts bits 2 & 3 of GPO8 (`step_req = 1`, mode = 1). Releases stall for **exactly 1 clock cycle**, then auto-freezes core. Cleared via `C 010c`. | `] C 020c`<br>`C 0x020c`<br>`] C 010c` |
+| **Assert Reset** | `C 0201` | Sets bit 0 of GPO8 (`core_reset_o = 1`). Holds CPU in reset. | `] C 0201`<br>`C 0x0201` |
+| **Release Reset** | `C 0101` | Clears bit 0 of GPO8 (`core_reset_o = 0`). Releases CPU reset. The CPU restarts at **`0x8000_0000`** (instruction RAM, `DBG_RESET_PC`), not the boot ROM. A system reset (power-on / btnC) or a SYSCTRL soft reset starts at the boot ROM (`0x1000`). | `] C 0101`<br>`C 0x0101` |
+| **Overwrite GPO8** | `C 03<val8>` | Overwrites entire 8-bit GPO8 with `<val8>`. | `] C 0300`<br>`C 0x0300` |
+| **Query Status** | `C` | Reads current GPO8 outputs and GPI8 inputs without modifying them. Reply format `C 0x<GPI8><GPO8><param16>`. GPI8 bits: 0 Halted, 1 Step Busy, 2 Step Done, 3 Trap Latched, 4 Illegal Instr, 5 Load/Store Fault, 6 Breakpoint, 7 Misaligned Jump (bits 4-7 are latched with bit 3) (see 8.2). | `] C`<br>`C 0x01000000` |
 | **Enter ADP Mode** | `<ESC>` (`\x1b`) | Wakes up ADP command mode from idle/passthrough. | Send `1B` (HEX) -> displays `]` |
 | **Exit ADP Mode** | `X` | Exits ADP monitor mode and switches serial channel to terminal/STDIO bypass. | `] X` |
+
+> **`C` reply width.** With no parameter, or with an 8-digit parameter (`C 00000202`), the reply is the status word `C 0x<GPI8><GPO8><param16>`. With a 2- or 4-digit parameter (`C 0202`) the command acts the same way, but the reply only echoes the parameter at that width (`C 0x0202`); send `C` alone to read GPI8/GPO8.
 
 ---
 
@@ -112,7 +114,7 @@ The hardware debugger incorporates configuration registers for both the **UART b
 | Command | Syntax | Description | Example & Response |
 | :--- | :--- | :--- | :--- |
 | **Set Value** | `V <hex_val>` | Sets internal reference value register (`adp_val`). Used by Fill (`F`) and Poll (`P`) commands. | `] V deadbeef`<br>`V 0xdeadbeef` |
-| **Fill Memory** | `F <count>` | Rapidly fills `<count>` words of memory starting at current address with the pattern set by `V`. `<count>` is in hexadecimal 32-bit words. | `] A 80000000`<br>`] V 00000000`<br>`] F 200`<br>`F 0x00000200` (zeroes 512 words / 2 KB) |
+| **Fill Memory** | `F <count>` | Rapidly fills `<count>` transfers starting at the current address with the pattern set by `V`. The transfer size is the size of the last `V` (2 hex digits = bytes, 4 = halfwords, 8 = words; the value is repeated on every byte lane), and the echoed count uses the same width. `<count>` is hexadecimal. | `] A 80000000`<br>`] V 00000000`<br>`] F 200`<br>`F 0x00000200` (zeroes 512 words / 2 KB) |
 | **Binary Upload** | `U <count>` | Fast byte stream upload. Expects `<count>` raw binary bytes over UART and writes them sequentially into memory starting at address pointer. `<count>` is in hexadecimal bytes. | `] A 80000000`<br>`] U 4c`<br>*(stream 76 raw bytes)*<br>`U 0x0000004c` |
 
 ### Detailed Binary Upload (`U`) Procedure:
@@ -226,10 +228,12 @@ The debugger controller continuously samples CPU status flags into `GPI8`:
 - **`GPI8[1]`**: `step_busy` (1 when single-step sequence is active)
 - **`GPI8[2]`**: `step_done` (1 when step completed)
 - **`GPI8[3]`**: **`dbg_trap_latched`** (1 indicates an unhandled trap/crash occurred and crash registers are frozen)
-- **`GPI8[4]`**: `IllegalInstrD` (fault flag: illegal opcode decoded)
-- **`GPI8[5]`**: `MisalignD` (fault flag: misaligned jump/branch)
-- **`GPI8[6]`**: `MemFaultM` (fault flag: bus/memory access fault)
-- **`GPI8[7]`**: `TrapM` (dynamic active trap signal)
+- **`GPI8[4]`**: illegal instruction (latched trap with mcause = 2)
+- **`GPI8[5]`**: load/store access fault (latched trap with mcause = 5 or 7)
+- **`GPI8[6]`**: breakpoint, `ebreak` (latched trap with mcause = 3)
+- **`GPI8[7]`**: misaligned branch/jump target (latched trap with mcause = 0)
+
+Bits 4-7 are decoded from the cause latched with `GPI8[3]` (the first trap since the latch was last cleared through `DBG_CTRL`); they are not live pipeline signals.
 
 Querying status via `C` immediately flags crashes:
 ```
@@ -286,7 +290,7 @@ R 0x80000014       <-- PCM (Faulting instruction stage)
 R 0x80000010       <-- PCW (Last successfully retired instruction)
 R 0x00200073       <-- InstrD (Offending opcode in decode)
 R 0x00200073       <-- InstrM (Offending opcode in memory stage)
-R 0x000003e0       <-- PipelineStatus: StallFlags=5'b11111 (all stages frozen)
+R 0x0000041f       <-- PipelineStatus: [10] ExternalStall, [4:0] StallFlags = 5'b11111 (all stages frozen)
 ```
 
 #### Step 4: Inspect 16-Entry Micro-Trace Buffer (Pre-Crash History)
@@ -360,7 +364,7 @@ ebreak                   # Halt core via auto-halt on ebreak
 Send:
 ```
 ] C 0202
-C 0x00020202
+C 0x0202
 ```
 *LED 0 (`led_core_halted`) turns ON.*
 
@@ -389,11 +393,11 @@ A 0x0B0000D0
 ] W 00000002
 W 0x00000002
 ] C 0201
-C 0x00010201
+C 0x0201
 ] C 0101
-C 0x00000200
+C 0x0101
 ] C 0202
-C 0x00020202
+C 0x0202
 ```
 
 #### Step 5: Resume Execution to Let Core Switch the Baud Rate

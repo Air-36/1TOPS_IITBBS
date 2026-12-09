@@ -60,7 +60,6 @@ def compile_rtl(verbose=False):
     components = sorted(glob.glob(f"{REPO_ROOT}/components/*.v"))
     main_files = [
         f"{REPO_ROOT}/main/riscv_cpu.v",
-        f"{REPO_ROOT}/main/soc/multiplier_ahb.v",
         f"{REPO_ROOT}/main/soc/riscv_soc_ahb.v"
     ]
     uncore_files = sorted(glob.glob(f"{REPO_ROOT}/uncore/*.sv"))

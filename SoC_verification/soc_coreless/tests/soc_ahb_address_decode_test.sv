@@ -15,8 +15,22 @@ class soc_ahb_address_decode_test extends soc_base_test;
 
     virtual task run_phase(uvm_phase phase);
         ahb_base_seq#(32, 32) ahb_seq;
-        bit [31:0] rd_val;
+        bit [31:0] rd_val, rom_word;
         bit resp;
+        int unsigned n_checks, n_fails;
+        // Every gap of the memory map (remap off): below/around the ROM, between and after
+        // the APB windows, around the EXT socket, the gap between the RAMs, past DRAM, top.
+        bit [31:0] holes[] = '{32'h0000_0000, 32'h0000_0FFC, 32'h0000_2000, 32'h01FF_FFFC,
+                               32'h0201_0000, 32'h0AFF_FFFC, 32'h0B00_1000, 32'h0BFF_FFFC,
+                               32'h1000_1000, 32'h1001_0000, 32'h1004_1000, 32'h1005_0000,
+                               32'h1006_1000, 32'h1007_0000, 32'h1008_1000, 32'h1009_0000,
+                               32'h2000_0000, 32'h2FFF_FFFC, 32'h3100_0000, 32'h4000_0000,
+                               32'h5000_0000, 32'h7FFF_FFFC, 32'h8000_8000, 32'h8000_FFFC,
+                               32'h8001_8000, 32'h9000_0000, 32'hFFFF_FFFC};
+        // Last word of every mapped window
+        bit [31:0] window_ends[] = '{32'h0000_1FFC, 32'h0200_FFFC, 32'h0B00_0FFC, 32'h0FFF_FFFC,
+                                     32'h1000_0FFC, 32'h1004_0FFC, 32'h1006_0FFC, 32'h1008_0FFC,
+                                     32'h30FF_FFFC, 32'h8000_7FFC, 32'h8001_7FFC};
 
         phase.raise_objection(this);
         ahb_seq = ahb_base_seq#(32, 32)::type_id::create("ahb_seq");
@@ -60,11 +74,11 @@ class soc_ahb_address_decode_test extends soc_base_test;
         `uvm_info("TEST", "--- Checking Slave: SysCtrl (0x1008_0018) ---", UVM_LOW)
         ahb_seq.read_check(32'h1008_0018, 32'h1709_50C1, 32'hFFFF_FFFF, "SysCtrl SYS_ID");
 
-        // 9. Slave 9: Hardware Multiplier Accelerator (0x3000_0000)
-        `uvm_info("TEST", "--- Checking Slave: Multiplier Socket (0x3000_0000) ---", UVM_LOW)
+        // 9. Slave 9: external accelerator socket (0x3000_0000), empty: decoded (not a hole),
+        //    OKAY, writes ignored, reads 0 (a hole would read 0xDEADC0DE)
+        `uvm_info("TEST", "--- Checking Slave: EXT accelerator socket (0x3000_0000) ---", UVM_LOW)
         ahb_seq.write_word(32'h3000_0000, 32'd5);
-        ahb_seq.write_word(32'h3000_0004, 32'd9);
-        ahb_seq.read_check(32'h3000_0008, 32'd45, 32'hFFFF_FFFF, "Multiplier Product (5 * 9 = 45)");
+        ahb_seq.read_check(32'h3000_0000, 32'd0, 32'hFFFF_FFFF, "Accelerator socket: write ignored, reads 0");
 
         // 10. Slave 10: Instruction RAM Base & Boundary (0x8000_0000, 0x8000_7FFC)
         `uvm_info("TEST", "--- Checking Slave: Instruction RAM (0x8000_0000 & 0x8000_7FFC) ---", UVM_LOW)
@@ -82,33 +96,57 @@ class soc_ahb_address_decode_test extends soc_base_test;
         ahb_seq.write_word(32'h8001_7FFC, 32'h7777_8888);
         ahb_seq.read_check(32'h8001_7FFC, 32'h7777_8888, 32'hFFFF_FFFF, "DRAM Boundary");
 
-        // 12. Unmapped Addresses & Out-of-Bounds Boundary Isolation
-        `uvm_info("TEST", "--- Checking Unmapped Regions & Boundary Non-Aliasing ---", UVM_LOW)
-        ahb_seq.write_word(32'h2000_0000, 32'hDEAD_BEEF);
-        ahb_seq.read_word(32'h2000_0000, rd_val, resp);
-        if (resp !== 1'b0 || rd_val !== 32'h0000_0000) begin
-            `uvm_error("TEST", $sformatf("Unmapped 0x2000_0000 unexpected resp=%0b data=0x%08h", resp, rd_val))
+        // 12. Unmapped addresses (6.7). There is no error-responding default slave (G1 1.8,
+        //     item A3 closed by design): an access to a hole gets an OKAY response, writes are
+        //     dropped, and reads return 0xDEADC0DE (uncore.sv UNMAPPED_RDATA).
+        `uvm_info("TEST", "--- Checking every hole in the memory map: OKAY + 0xDEADC0DE ---", UVM_LOW)
+        foreach (holes[i]) begin
+            ahb_seq.write_word(holes[i], 32'hBAD0_0000 | i);
+            ahb_seq.read_word(holes[i], rd_val, resp);
+            n_checks++;
+            if (resp !== 1'b0 || rd_val !== 32'hDEAD_C0DE) begin
+                n_fails++;
+                `uvm_error("TEST", $sformatf("Unmapped 0x%08h: resp=%0b data=0x%08h (expected OKAY + 0xDEADC0DE)", holes[i], resp, rd_val))
+            end
         end
 
-        ahb_seq.read_word(32'h4000_0000, rd_val, resp);
-        if (resp !== 1'b0 || rd_val !== 32'h0000_0000) begin
-            `uvm_error("TEST", $sformatf("Unmapped 0x4000_0000 unexpected resp=%0b data=0x%08h", resp, rd_val))
+        // 13. Last word of every mapped window answers from its slave (not unmapped)
+        `uvm_info("TEST", "--- Checking the last word of every window ---", UVM_LOW)
+        foreach (window_ends[i]) begin
+            ahb_seq.read_word(window_ends[i], rd_val, resp);
+            n_checks++;
+            if (resp !== 1'b0 || rd_val === 32'hDEAD_C0DE) begin
+                n_fails++;
+                `uvm_error("TEST", $sformatf("Window end 0x%08h: resp=%0b data=0x%08h (expected a slave response)", window_ends[i], resp, rd_val))
+            end
         end
+        ahb_seq.read_check(32'h0200_FFFC, 32'h0, 32'hFFFF_FFFF, "CLINT window end (undefined offset reads 0)");
+        ahb_seq.read_check(32'h0FFF_FFFC, 32'h0, 32'hFFFF_FFFF, "PLIC window end (undefined offset reads 0)");
+        ahb_seq.read_check(32'h1008_0FFC, 32'hDEAD_BEEF, 32'hFFFF_FFFF, "SYSCTRL window end (undefined offset reads 0xDEADBEEF)");
 
-        // Write 1 word past IRAM & DRAM end and verify base words did not alias
-        ahb_seq.write_word(32'h8000_8000, 32'hBAD0_0001);
-        ahb_seq.read_word(32'h8000_8000, rd_val, resp);
-        if (rd_val !== 32'h0000_0000) begin
-            `uvm_error("TEST", $sformatf("Past-IRAM 0x8000_8000 returned non-zero: 0x%08h", rd_val))
-        end
+        // 14. Writes to holes and past the RAM ends must not alias into the RAMs
+        `uvm_info("TEST", "--- Checking non-aliasing of writes outside the RAM windows ---", UVM_LOW)
         ahb_seq.read_check(32'h8000_0000, 32'h1111_2222, 32'hFFFF_FFFF, "IRAM Base Uncorrupted");
-
-        ahb_seq.write_word(32'h8001_8000, 32'hBAD0_0002);
-        ahb_seq.read_word(32'h8001_8000, rd_val, resp);
-        if (rd_val !== 32'h0000_0000) begin
-            `uvm_error("TEST", $sformatf("Past-DRAM 0x8001_8000 returned non-zero: 0x%08h", rd_val))
-        end
+        ahb_seq.read_check(32'h8000_7FFC, 32'h3333_4444, 32'hFFFF_FFFF, "IRAM End Uncorrupted");
         ahb_seq.read_check(32'h8001_0000, 32'h5555_6666, 32'hFFFF_FFFF, "DRAM Base Uncorrupted");
+        ahb_seq.read_check(32'h8001_7FFC, 32'h7777_8888, 32'hFFFF_FFFF, "DRAM End Uncorrupted");
+
+        // 15. Remap on/off: 0x0000_0000-0x0000_7FFF -> IRAM, boot ROM hidden (uncore.sv HSELRam_I)
+        `uvm_info("TEST", "--- Checking ROM/RAM remap on and off ---", UVM_LOW)
+        ahb_seq.read_word(32'h0000_1000, rom_word, resp);
+        ahb_seq.write_word(32'h1008_000C, 32'h1);
+        ahb_seq.read_check(32'h0000_0000, 32'h1111_2222, 32'hFFFF_FFFF, "remap on: 0x0000_0000 = IRAM base");
+        ahb_seq.read_check(32'h0000_7FFC, 32'h3333_4444, 32'hFFFF_FFFF, "remap on: 0x0000_7FFC = IRAM end");
+        ahb_seq.read_check(32'h0000_8000, 32'hDEAD_C0DE, 32'hFFFF_FFFF, "remap on: 0x0000_8000 unmapped");
+        ahb_seq.read_check(32'h8000_0000, 32'h1111_2222, 32'hFFFF_FFFF, "remap on: IRAM still at 0x8000_0000");
+        ahb_seq.write_word(32'h1008_000C, 32'h0);
+        ahb_seq.read_check(32'h0000_0000, 32'hDEAD_C0DE, 32'hFFFF_FFFF, "remap off: 0x0000_0000 unmapped");
+        ahb_seq.read_check(32'h0000_1000, rom_word, 32'hFFFF_FFFF, "remap off: boot ROM back at 0x0000_1000");
+
+        if (n_fails == 0)
+            `uvm_info("TEST", $sformatf("Unmapped / window-end checks: %0d, all passed", n_checks), UVM_NONE)
+        else
+            `uvm_error("TEST", $sformatf("Unmapped / window-end checks: %0d of %0d FAILED", n_fails, n_checks))
 
         `uvm_info("TEST", "==================================================", UVM_NONE)
         `uvm_info("TEST", " FULL ADDRESS DECODING TEST PASSED SUCCESSFULLY!  ", UVM_NONE)

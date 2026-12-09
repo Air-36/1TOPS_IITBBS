@@ -1,0 +1,13 @@
+Recovered Missing Files (from system search, 2026-12-07)
+
+1. zicsr_tests/ (6 RV32I Zicsr assembly tests)
+   Source: /home/ganesh/Desktop/wally_reference/cvw/addins/riscv-arch-test-cvw/tests/rv32i/Zicsr/
+   Files: Zicsr-csrrw-00.S, Zicsr-csrrs-00.S, Zicsr-csrrc-00.S,
+          Zicsr-csrrwi-00.S, Zicsr-csrrsi-00.S, Zicsr-csrrci-00.S
+
+2. zicsr_env_headers/ (framework headers included by Zicsr-*.S via #include "riscv_arch_test.h")
+   Source: /home/ganesh/Desktop/wally_reference/cvw/addins/riscv-arch-test-cvw/tests/env/
+
+3. legacy_runner/ (run_arch_test.py referenced by 03_cpu_core_arch/README.md + supporting files)
+   Source: /home/ganesh/Desktop/riscv/1tops_riscv_pipelined_soc/riscv_test/
+   Files: run_arch_test.py, tb_arch_test.v, bin2hex.py, link0.ld

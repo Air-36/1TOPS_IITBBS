@@ -7,7 +7,8 @@
 //          - GPIO UVM VIP (Bidirectional Stimulus & Checking)
 //          - IRQ UVM VIP (CLINT Timer/SW & PLIC External Interrupts)
 //          - UART UVM VIP & Console Stream Monitor
-//          - SPI Flash Behavioral Model (Read 0x03 & Bootloader Image)
+//          - SPI Flash Behavioral Model (firmware tests) or the suite-09 SPI boot
+//            partner serving a make_image.py "BOOT" stream (boot ROM tests)
 //          - CPU Execution & Mailbox Signature Monitor
 //          - AHB & APB SystemVerilog Assertions (SVA)
 // =============================================================================
@@ -32,7 +33,8 @@ module tb_soc_full_top #(
     // Clock and Reset Generation
     // -------------------------------------------------------------------------
     logic clk;
-    logic reset;
+    logic por;              // power-on reset (the VIPs synchronise to it once)
+    wire  reset;            // SoC reset = power-on reset | test reset (6.14)
     logic boot_mode_pin;
 
     // 100 MHz System Clock (10 ns period)
@@ -43,10 +45,10 @@ module tb_soc_full_top #(
 
     // Power-On Reset Sequence
     initial begin
-        reset = 1;
+        por = 1;
         #100;
         @(posedge clk);
-        reset = 0;
+        por = 0;
     end
 
     // Boot mode strap selection
@@ -63,10 +65,20 @@ module tb_soc_full_top #(
     // -------------------------------------------------------------------------
     // VIP Interfaces
     // -------------------------------------------------------------------------
-    gpio_if     gpio_vif (.clk(clk), .rst_n(~reset));
-    irq_if      irq_vif  (.clk(clk), .rst_n(~reset));
-    uart_if     uart_vif (.clk(clk), .rst_n(~reset));
+    gpio_if     gpio_vif (.clk(clk), .rst_n(~por));
+    irq_if      irq_vif  (.clk(clk), .rst_n(~por));
+    uart_if     uart_vif (.clk(clk), .rst_n(~por));
     soc_ctrl_if ctrl_vif (.clk(clk), .reset(reset));
+
+    assign reset = por | ctrl_vif.test_reset;
+
+`ifdef SOC_RAM_LATENCY
+    // Wait-state build variant (6.14 / 6.18): both on-chip RAMs insert SOC_RAM_LATENCY wait
+    // cycles per access (instruction fetches and loads/stores). defparam, no RTL change.
+    defparam u_dut.uncore.ram_i.RAM_LATENCY = `SOC_RAM_LATENCY;
+    defparam u_dut.uncore.ram_d.RAM_LATENCY = `SOC_RAM_LATENCY;
+    initial $display("[TB_TOP] RAM wait-state build: RAM_LATENCY = %0d", `SOC_RAM_LATENCY);
+`endif
 
     wire test_passed, test_failed, plic_armed;
     wire [31:0] error_code;
@@ -160,14 +172,36 @@ module tb_soc_full_top #(
     assign irq_vif.sdc_intr   = 1'b0;
 
     // -------------------------------------------------------------------------
-    // SPI Flash Behavioral Model
+    // SPI slave on CS0
+    //   Firmware tests (USE_BOOTROM = 0): behavioural SPI flash (fw_spi_loopback).
+    //   Boot tests     (USE_BOOTROM = 1): the SPI boot partner of suite 09 serving a
+    //   make_image.py stream (+STREAM=<file>, default mode0.bin). The boot ROM is the
+    //   generated "BOOT"-stream loader in source/uncore/rom_ahb.sv; the boot mode is
+    //   decided by the stream content (mode0.bin = [test], mode1.bin = [ext ROM][test]).
     // -------------------------------------------------------------------------
-    spi_flash_model u_spi_flash (
-        .sclk(SPICLK),
-        .cs_n(SPICS[0]),
-        .mosi(SPIOut),
-        .miso(SPIIn)
-    );
+    generate
+        if (USE_BOOTROM) begin : g_boot_partner
+            spi_partner_model u_partner (
+                .cs_n(SPICS[0]),
+                .sclk(SPICLK),
+                .miso(SPIIn)
+            );
+            reg [8*256-1:0] stream_file;
+            initial begin
+                if (!$value$plusargs("STREAM=%s", stream_file)) stream_file = "mode0.bin";
+                u_partner.load(stream_file);
+                u_partner.reload();
+                $display("[TB_TOP] SPI boot partner armed with stream %0s (%0d bytes)", stream_file, u_partner.len);
+            end
+        end else begin : g_spi_flash
+            spi_flash_model u_spi_flash (
+                .sclk(SPICLK),
+                .cs_n(SPICS[0]),
+                .mosi(SPIOut),
+                .miso(SPIIn)
+            );
+        end
+    endgenerate
 
     // -------------------------------------------------------------------------
     // CPU Execution & Verification Mailbox Monitor
@@ -196,18 +230,37 @@ module tb_soc_full_top #(
     string instr_mem_file = "fw_boot_bringup_instr.mem";
     string data_mem_file  = "fw_boot_bringup_data.mem";
 
+    int unsigned longrun_iters;
+
+    task automatic preload_rams();
+        $readmemh(instr_mem_file, u_dut.uncore.ram_i.mem);
+        $readmemh(data_mem_file,  u_dut.uncore.ram_d.mem);
+        // fw_longrun_stress: outer iteration count at DRAM + 0x6000 (0 = firmware default)
+        if ($value$plusargs("LONGRUN_ITERS=%d", longrun_iters) && longrun_iters != 0)
+            u_dut.uncore.ram_d.mem[32'h6000 >> 2] = longrun_iters;
+    endtask
+
     initial begin
         void'($value$plusargs("INSTR_MEM=%s", instr_mem_file));
         void'($value$plusargs("DATA_MEM=%s", data_mem_file));
 
         #1;
         if (!USE_BOOTROM) begin
-            $readmemh(instr_mem_file, u_dut.uncore.ram_i.mem);
-            $readmemh(data_mem_file,  u_dut.uncore.ram_d.mem);
+            preload_rams();
             $display("[TB_TOP] Successfully preloaded IRAM from %s", instr_mem_file);
             $display("[TB_TOP] Successfully preloaded DRAM from %s", data_mem_file);
         end else begin
             $display("[TB_TOP] Running Boot ROM test: PC boots at 0x0000_1000");
+        end
+    end
+
+    // Test reset with a preloaded program: reload the images while the SoC is held in reset,
+    // so the program restarts from a clean image (as after a real power cycle + loader).
+    always @(posedge ctrl_vif.test_reset) begin
+        if (!USE_BOOTROM) begin
+            #1;
+            preload_rams();
+            $display("[TB_TOP] @%0t test reset #%0d: RAM images reloaded", $time, ctrl_vif.reset_count);
         end
     end
 
@@ -259,6 +312,28 @@ module tb_soc_full_top #(
         // An AND of all PREADYs would stall the checker whenever an idle peripheral is not ready.
         .PREADY(|(u_dut.uncore.PSEL & u_dut.uncore.PREADY_PERIPHS)),
         .PSEL_PERIPHERALS(u_dut.uncore.PSEL[3:0])
+    );
+
+    // -------------------------------------------------------------------------
+    // Liveness / no-deadlock checker (6.18)
+    // -------------------------------------------------------------------------
+    soc_liveness_checker #(
+        .MAX_HREADY_LOW (64),
+        .MAX_APB_ACCESS (16),
+        .MAX_NO_RETIRE  (20000),
+        .MAX_IRQ_WAIT   (2000)
+    ) u_liveness (
+        .clk      (clk),
+        .rst_n    (~reset),
+        .HTRANS   (u_dut.HTRANS),
+        .HREADY   (u_dut.HREADY),
+        .PENABLE  (u_dut.uncore.PENABLE),
+        .PSEL_ANY (|u_dut.uncore.PSEL),
+        .retired  (u_dut.core_instr_retired),
+        .core_run (u_dut.core_HRESETn & ~u_dut.core_stall_effective),
+        .irq_ready(u_dut.cpu.dp.csr_inst.mstatus[3] &
+                   (|(u_dut.cpu.dp.csr_inst.mip[11:0] & u_dut.cpu.dp.csr_inst.mie[11:0]))),
+        .trap     (TrapM)
     );
 
     // -------------------------------------------------------------------------

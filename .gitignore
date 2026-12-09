@@ -199,3 +199,20 @@ source/final_tests/08_debugger_verification/soc/results_soc.txt
 source/final_tests/08_debugger_verification/block/results_block.txt
 source/final_tests/08_debugger_verification/block/sim_block
 source/final_tests/08_debugger_verification/soc/sim_soc
+1TOPS_Signoff_checklist_Silicon_Spartans.xlsx
+nohup_basys.out
+# Regression / simulation output of the sign-off flows (scripts/regress.sh, suite Makefiles,
+# unit_verification/Makefile). Commit a clean regress_summary.txt explicitly when needed.
+/regression_logs/
+source/final_tests/*/test_*.log
+source/final_tests/*/*/test_*.log
+source/final_tests/02_pipeline_hazard_stress/testbench/logs/
+source/final_tests/02_pipeline_hazard_stress/testbench/compile.log
+SoC_verification/regression_logs/*.check
+unit_verification/logs/
+unit_verification/cov/
+unit_verification/*/work/
+vsim_stacktrace.vstf
+HANDOFF_s3.md
+changes_s3.md
+SoC_verification/regression_logs/

@@ -14,7 +14,6 @@ The verification environment is architected in **three progressive verification 
    - CLINT APB (`clint_apb.sv`) + Real-time timer and software interrupt VIP
    - PLIC APB (`plic_apb.sv`) + Priority arbitration, threshold masking, and claim/complete VIP
    - System Controller APB (`sysctrl_apb.sv`) + Soft reset, boot status, vector remap, SYS_ID
-   - Hardware Multiplier AHB Slave (`multiplier_ahb.v`) + Multiplicand/Multiplier registers & single-cycle pipeline
    - 16550 UART APB (`uart_apb.sv`) + Line control, divisor latches, FIFO status
    - SPI Controller APB (`spi_apb.sv`) + Baudrate divider, chip select modes, TX/RX FIFO status
 
@@ -53,7 +52,7 @@ The verification environment is architected in **three progressive verification 
 |  +----------------------------------------------------+                                 |                             |
 |                                                                                          v                             |
 |  +-------------------------------------+  +-------------------------------------+  +--------------------------------+ |
-|  |        Instruction RAM (32K)        |  |          Data RAM (32K)             |  |      Hardware Multiplier       | |
+|  |        Instruction RAM (32K)        |  |          Data RAM (32K)             |  |  Accelerator socket (empty)    | |
 |  |            0x8000_0000              |  |           0x8001_0000               |  |          0x3000_0000           | |
 |  +-------------------------------------+  +-------------------------------------+  +--------------------------------+ |
 |                                                                                          |                             |
@@ -82,13 +81,9 @@ The verification environment is architected in **three progressive verification 
 ```
 SoC_verification/
 ├── Makefile                          # Master Makefile for unit, coreless, and full SoC regressions
-├── run_regression.sh                 # Master regression runner script (27 tests)
+├── run_regression.sh                 # Master regression runner script (36 tests)
 ├── README.md                         # Comprehensive documentation (this file)
-├── rtl/                              # Verilog / SystemVerilog SoC RTL snapshot
-│   ├── components/                   # CPU execution datapath components
-│   ├── debugger/                     # Core debugger, ADP control, FT1248, AHB mux
-│   ├── main/                         # riscv_cpu.v, riscv_soc_ahb.v, multiplier_ahb.v
-│   └── uncore/                       # Interconnect, RAM, ROM, bridge, and all APB peripherals
+│                                     # (RTL: compiled in place from ../source, no copy here)
 ├── vip/                              # Reusable Universal Verification Components (UVCs)
 │   ├── ahb_lite_vip/                 # AMBA 3 AHB-Lite Master VIP (Driver, Monitor, Sequencer, Agent)
 │   ├── apb_vip/                      # AMBA 3 APB Master VIP (Driver, Monitor, Sequencer, Agent)
@@ -100,12 +95,11 @@ SoC_verification/
 │   ├── clint/                        # CLINT APB + IRQ VIP (Timer & SW IRQs)
 │   ├── plic/                         # PLIC APB + IRQ VIP (Priorities, Claim/Complete)
 │   ├── sysctrl/                      # SysCtrl APB (Reset, Vectors, Remap, SYS_ID)
-│   ├── multiplier/                   # Hardware Multiplier AHB Slave unit test
 │   ├── uart/                         # 16550 UART APB unit testbench
 │   └── spi/                          # SPI Controller APB unit testbench
 ├── soc_coreless/                     # Level 2: Whole Coreless SoC Verification (Without Masters)
 │   ├── dut/
-│   │   └── riscv_soc_ahb_coreless.sv # Coreless DUT wrapping uncore + multiplier + debug
+│   │   └── riscv_soc_ahb_coreless.sv # Coreless DUT wrapping uncore + empty accelerator socket + debug
 │   ├── tb/
 │   │   ├── tb_soc_coreless_top.sv    # Top-level testbench with VIP hookups
 │   │   ├── ahb_protocol_checker.sv   # Formal SystemVerilog Assertions (SVA)
@@ -120,7 +114,7 @@ SoC_verification/
     │   └── elf2mems.py               # Pure Python ELF segment extractor -> Verilog $readmemh .mem
     ├── firmware/                     # Bare-Metal C Programs & Preloaded Images
     │   ├── Makefile                  # Cross-compilation rules using riscv-none-elf-gcc
-    │   ├── fw_boot_bringup.c         # Memory march, walking ones, scratchpad, multiplier
+    │   ├── fw_boot_bringup.c         # Memory march, walking ones, scratchpad, accelerator socket
     │   ├── fw_gpio_vip.c             # GPIO output driving + VIP input polling handshake
     │   ├── fw_uart_stream.c          # 16550 UART string transmission to UART VIP
     │   ├── fw_spi_loopback.c         # SPI Controller & Flash 0x03 byte read & verify
@@ -169,7 +163,7 @@ SoC_verification/
 | **SPI Controller** | `0x1004_0000` | `0x1004_0FFF` | APB | SPI Flash Controller (SiFive FU540 register model) |
 | **GPIO** | `0x1006_0000` | `0x1006_0FFF` | APB | 32-bit Bidirectional General-Purpose I/O |
 | **SysCtrl** | `0x1008_0000` | `0x1008_0FFF` | APB | System Reset, Boot Mode, Remap, Device ID (`0x170950C1`) |
-| **Multiplier Socket** | `0x3000_0000` | `0x30FF_FFFF` | AHB | Dedicated hardware multiply accelerator |
+| **Accelerator Socket** | `0x3000_0000` | `0x30FF_FFFF` | AHB | Reserved for a future accelerator; empty (OKAY, reads 0) |
 | **Instruction RAM** | `0x8000_0000` | `0x8000_7FFF` | AHB | 32 KB High-speed SRAM for program instructions |
 | **Data RAM** | `0x8001_0000` | `0x8001_7FFF` | AHB | 32 KB High-speed SRAM for data, BSS, and stack |
 
@@ -184,7 +178,6 @@ SoC_verification/
 | `unit_clint` | `make -C unit_tests/clint run` | Timer tick counting, `MTIMECMP` match triggering `MTimerInt`, MSIP triggering `MSwInt`. | **PASSED** |
 | `unit_plic` | `make -C unit_tests/plic run` | Priority arbitration, threshold masking, `MExtInt` assertion, interrupt claim and complete. | **PASSED** |
 | `unit_sysctrl` | `make -C unit_tests/sysctrl run` | SYS_ID verification (`0x170950C1`), soft core reset, reset vector update, ROM remap control. | **PASSED** |
-| `unit_multiplier`| `make -C unit_tests/multiplier run` | Operand A/B loading, single-cycle 32-bit multiplication, boundary and zero multiplication. | **PASSED** |
 | `unit_uart` | `make -C unit_tests/uart run` | Line status register checks (THRE/TEMT), baudrate divider configuration, character writes. | **PASSED** |
 | `unit_spi` | `make -C unit_tests/spi run` | SPI clock divider configuration, FIFO status register checks, command transmission. | **PASSED** |
 
@@ -192,19 +185,19 @@ SoC_verification/
 | Test Target | Test Target Command | Key Scenarios Verified | Status |
 |:---|:---|:---|:---:|
 | `soc_reset` | `make -C soc_coreless test_reset` | Post-reset bus stability, default SYS_ID, and uncore telemetry signals. | **PASSED** |
-| `soc_single_rw` | `make -C soc_coreless test_single_rw` | Single read/write operations to IRAM, DRAM, SysCtrl, and Multiplier socket. | **PASSED** |
+| `soc_single_rw` | `make -C soc_coreless test_single_rw` | Single read/write operations to IRAM, DRAM, SysCtrl, and the empty accelerator socket. | **PASSED** |
 | `soc_addr_decode`| `make -C soc_coreless test_addr_decode` | Exhaustive frontdoor read/write across all 11 address-mapped SoC slaves. | **PASSED** |
 | `soc_gpio_vip` | `make -C soc_coreless test_gpio_vip` | End-to-end GPIO VIP pin driving, AHB readback, rising-edge detection, and W1C clear. | **PASSED** |
 | `soc_clint_irq` | `make -C soc_coreless test_clint_irq` | End-to-end `MTimerInt` and `MSwInt` interrupt assertion and clearance through AHB. | **PASSED** |
 | `soc_plic_irq` | `make -C soc_coreless test_plic_irq` | Peripheral event (GPIO) routing through PLIC to `MExtInt` at SoC boundary and claim read. | **PASSED** |
 | `soc_remap` | `make -C soc_coreless test_remap` | Boot ROM address space (`0x0000_0000`) dynamically remapped to IRAM via SysCtrl register. | **PASSED** |
-| `soc_stress` | `make -C soc_coreless test_stress` | Concurrent traffic streams to IRAM, DRAM, Multiplier, and asynchronous GPIO pin driving. | **PASSED** |
+| `soc_stress` | `make -C soc_coreless test_stress` | Concurrent traffic streams to IRAM, DRAM, SYSCTRL scratchpad, the accelerator socket, and asynchronous GPIO pin driving. | **PASSED** |
 | `soc_all` | `make -C soc_coreless test_all_suite` | Master regression test suite executing all 8 integration phases sequentially. | **PASSED** |
 
 ### Level 3: Full SoC with RISC-V CPU Core Tests (11 Tests)
 | Test Target | Test Target Command | Firmware Source | Key Scenarios Verified | Status |
 |:---|:---|:---|:---|:---:|
-| `full_bringup` | `make -C soc_full_core test_bringup` | `fw_boot_bringup.c` | Memory march (0x00, 0xFF, 0xAA, 0x55), walking ones/zeros, SysCtrl scratchpad, HW multiplier. | **PASSED** |
+| `full_bringup` | `make -C soc_full_core test_bringup` | `fw_boot_bringup.c` | Memory march (0x00, 0xFF, 0xAA, 0x55), walking ones/zeros, SysCtrl scratchpad, accelerator socket reads 0. | **PASSED** |
 | `full_gpio` | `make -C soc_full_core test_gpio` | `fw_gpio_vip.c` | Core drives GPIO outputs; VIP samples pins and returns sequence; 2-way handshake verified. | **PASSED** |
 | `full_uart` | `make -C soc_full_core test_uart` | `fw_uart_stream.c` | Core streams `"HELLO_1TOPS_RISCV_SOC_UART_OK\n"` to 16550 UART; UART VIP verifies string. | **PASSED** |
 | `full_spi` | `make -C soc_full_core test_spi` | `fw_spi_loopback.c` | Core issues command 0x03 to SPI Flash; reads 4 bytes (`13 05 a0 02`) from behavioral model. | **PASSED** |
@@ -214,7 +207,7 @@ SoC_verification/
 | `full_stress` | `make -C soc_full_core test_stress` | `fw_nested_irq_stress.c` | Intensive ALU & memory loops under continuous timer IRQs and software interrupts (27 IRQs verified). | **PASSED** |
 | `full_boot_mode0`| `make -C soc_full_core test_boot_mode0`| Boot ROM Mode 0 | CPU boots at `0x0000_1000`, executes internal diagnostics, writes PASS to Scratchpad & TOHOST. | **PASSED** |
 | `full_boot_mode1`| `make -C soc_full_core test_boot_mode1`| Boot ROM Mode 1 | CPU boots at `0x0000_1000`, issues SPI read to Flash, copies 32 bytes to IMEM, jumps & executes. | **PASSED** |
-| `full_suite` | `make -C soc_full_core test_suite` | `fw_all_periph_suite.c` | Master integration suite: Multiplier + GPIO + UART (26 chars) + SPI Flash + Timer IRQ + PLIC IRQ. | **PASSED** |
+| `full_suite` | `make -C soc_full_core test_suite` | `fw_all_periph_suite.c` | Master integration suite: accelerator socket + GPIO + UART (26 chars) + SPI Flash + Timer IRQ + PLIC IRQ. | **PASSED** |
 
 ---
 

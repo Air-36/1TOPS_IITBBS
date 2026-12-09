@@ -40,6 +40,7 @@ class hazard_monitor extends uvm_monitor;
             tr.ForwardBE = vif.ForwardBE;
             tr.StallF = vif.StallF;
             tr.StallD = vif.StallD;
+            tr.StallIFU = vif.StallIFU;
             tr.StallE = vif.StallE;
             tr.StallM = vif.StallM;
             tr.StallW = vif.StallW;

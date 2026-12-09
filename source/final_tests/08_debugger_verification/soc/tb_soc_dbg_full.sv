@@ -27,6 +27,13 @@ module tb_soc_dbg_full;
     .dbg_sel(dbg_sel), .uart_rx(uart_rx), .uart_tx(uart_tx),
     .ft1248_clk(ft_clk), .ft1248_ss_n(ft_ssn), .ft1248_miso(ft_miso), .ft1248_miosio(ft_miosio), .core_halted_led());
 
+`ifdef SOC_RAM_LATENCY
+  // RAM wait states for the latency runs (run_verilator.sh <src> <lat>): defparam on the
+  // RAM instances, so no RTL file is copied or edited.
+  defparam soc.uncore.ram_i.RAM_LATENCY = `SOC_RAM_LATENCY;
+  defparam soc.uncore.ram_d.RAM_LATENCY = `SOC_RAM_LATENCY;
+`endif
+
   // FT1248 device model (host side)
   wire ftb_miso, ftb_mio_o, ftb_mio_z; wire [7:0] ftb_tx_data; wire ftb_tx_valid, ftb_rx_ready;
   reg  [7:0] ftb_rx_data = 0; reg ftb_rx_valid = 0;
@@ -208,7 +215,7 @@ module tb_soc_dbg_full;
     chk(vals[6] == soc.core_InstrM, "S3.5", "INSTR_MEMORY matches", "", "");
     chk(vals[7] == {16'h0, soc.TrapM, soc.mretM, soc.core_stall_effective, soc.core_instr_retired, soc.core_flush_flags[2:0], 1'b0, soc.core_stall_flags}, "S3.6",
         "PIPELINE_STATUS matches the hazard unit", "", $sformatf("0x%08h", vals[7]));
-    x = vals[7]; chk(x[9:5] == soc.core_stall_flags, "S3.7", "PIPELINE_STATUS layout as documented ([9:5] = StallFlags)", "C11", $sformatf("0x%08h", vals[7]));
+    x = vals[7]; chk(x[4:0] == soc.core_stall_flags && x[5] == 1'b0, "S3.7", "PIPELINE_STATUS layout as documented ([4:0] = StallFlags, [5] = 0)", "", $sformatf("0x%08h", vals[7]));
     rdn(DBG + 32'hA0, 8);
     chk(vals[0] == soc.core_mstatus && vals[1] == soc.core_mcause && vals[2] == soc.core_mtval && vals[3] == soc.core_mepc &&
         vals[4] == soc.core_mtvec && vals[5] == soc.core_mie && vals[6] == soc.core_mip && vals[7] == soc.core_mscratch, "S3.8", "8 CSRs match the CSR file", "", "");
@@ -258,7 +265,7 @@ module tb_soc_dbg_full;
       chk(okm, "S6.3", "trace content = PCs of the last 16 retired instructions (checked inside the buffer)", "",
           $sformatf("newest %h, last retired PC %h; buffer %s the PCW stream (PCW at retire = %h)", soc.u_core_dbg.trace_buf[(p + 15) % 16],
                     rlog_m[rlog_m.size() - 1], okw ? "equals" : "differs from", rlog_w[rlog_w.size() - 1]));
-      chk(rv[4] == 1 && rv[3:0] == p, "S6.4", "TRACE_STATUS layout as documented ([4] wrap, [3:0] pointer)", "C11", $sformatf("0x%08h", rv));
+      chk(rv[11:8] == p && rv[7:5] == 3'b000, "S6.4", "TRACE_STATUS layout as documented ([11:8] write pointer, [4:0] count)", "", $sformatf("0x%08h", rv));
     end
 
     grp = "S7 exceptions"; $display("\n== %s ==", grp);
@@ -279,14 +286,14 @@ module tb_soc_dbg_full;
     // ebreak, armed
     run_prog("progD.mem", 2, 32'h1); repeat (2000) @(posedge clk); status(g); rd(DBG + 32'hD4, rv);
     chk(g[0] && g[3] && rv == 3, "S7.7", "ebreak (armed): halted, cause 3", "", $sformatf("GPI8 0x%02h cause %0d", g, rv));
-    chk(g[7:4] == 4'b0000, "S7.8", "ebreak sets none of the documented fault flags (doc: [5]=misalign [6]=memfault [7]=TrapM)", "C11", $sformatf("GPI8 0x%02h", g));
+    chk(g[7:4] == 4'b0100, "S7.8", "ebreak sets only the breakpoint flag GPI8[6] (doc: [4] illegal [5] load/store fault [6] breakpoint [7] misaligned)", "", $sformatf("GPI8 0x%02h", g));
     // ebreak with only halt_on_ebreak_en
     run_prog("progD.mem", 2, 32'h2); repeat (2000) @(posedge clk); status(g);
     chk(g[0] == 1, "S7.9", "ebreak with only halt_on_ebreak_en=1 halts the core", "", $sformatf("GPI8 0x%02h", g));
     // misaligned jump, armed
     run_prog("progD.mem", 4, 32'h1); repeat (2000) @(posedge clk); status(g); rdn(DBG + 32'hD4, 3);
-    chk(g[0] && g[3] && vals[0] == 0, "S7.10", "misaligned jump (armed): halted, cause 0", "N9", $sformatf("GPI8 0x%02h cause %0d", g, vals[0]));
-    chk(g[5] == 1, "S7.11", "misaligned flag in GPI8[5] as documented", "N9,C11", $sformatf("GPI8 0x%02h", g));
+    chk(g[0] && g[3] && vals[0] == 0, "S7.10", "misaligned jump (armed): halted, cause 0", "", $sformatf("GPI8 0x%02h cause %0d", g, vals[0]));
+    chk(g[7:4] == 4'b1000, "S7.11", "misaligned flag in GPI8[7] as documented (no other fault flag)", "", $sformatf("GPI8 0x%02h", g));
     // ecall not armed: no halt, handler runs, latch still records it
     run_prog("progD.mem", 3, 32'h0); repeat (3000) @(posedge clk); status(g); rd(DBG + 32'hD4, rv);
     chk(!g[0] && g[3] && rv == 11, "S7.12", "ecall not armed: core keeps running, trap still latched (cause 11)", "", $sformatf("GPI8 0x%02h cause %0d", g, rv));
@@ -296,7 +303,7 @@ module tb_soc_dbg_full;
     chk(rv == 2, "S7.14", "core reset cleared the old latch; new trap (illegal) latched", "", $sformatf("cause %0d", rv));
     // undefined opcode
     run_prog("progD.mem", 5, 32'h1); repeat (2000) @(posedge clk); status(g); rd(DBG + 32'hD4, rv);
-    chk(g[0] && g[3] && rv == 2, "S7.15", "undefined opcode 0xFFFFFFFF traps as illegal instruction", "N2", $sformatf("GPI8 0x%02h cause %0d", g, rv));
+    chk(g[0] && g[3] && rv == 2, "S7.15", "undefined opcode 0xFFFFFFFF traps as illegal instruction", "", $sformatf("GPI8 0x%02h cause %0d", g, rv));
 
     grp = "S8 interrupt"; $display("\n== %s ==", grp);
     run_prog("progD.mem", 6, 32'h1); repeat (1000) @(posedge clk);
@@ -305,8 +312,12 @@ module tb_soc_dbg_full;
     chk(dmem(DRAM + 32'h2c) >= 1 && dmem(DRAM + 32'h20) == 32'h8000_000B, "S8.1", "external interrupt taken (mcause 0x8000000B)", "", $sformatf("count %0d cause %h", dmem(DRAM + 32'h2c), dmem(DRAM + 32'h20)));
     chk(!g[0] && !g[3], "S8.2", "interrupt with auto-halt armed: core NOT frozen, nothing latched (C1 fix)", "", $sformatf("GPI8 0x%02h", g));
     c0 = dmem(DRAM); repeat (1000) @(posedge clk);
-    chk(dmem(DRAM) > c0 && soc.core_PCF[31:12] == 20'h80000, "S8.3", "after mret the program continues where it was interrupted", "N8",
+    // N8 fixed (trap_unit TrapAllowedM): no longer an expected failure
+    chk(dmem(DRAM) > c0 && soc.core_PCF[31:12] == 20'h80000, "S8.3", "after mret the program continues where it was interrupted", "",
         $sformatf("mepc saved by handler = %h, PCF now %h", dmem(DRAM + 32'h24), soc.core_PCF));
+    chk(dmem(DRAM + 32'h24) != 0 && dmem(DRAM + 32'h24) < 32'h8000_0400 && dmem(DRAM + 32'h24) >= 32'h8000_0000, "S8.4",
+        "mepc saved by the handler is a real program address (never 0: interrupt not taken on a bubble)", "",
+        $sformatf("mepc %h", dmem(DRAM + 32'h24)));
 
     grp = "S9 reset"; $display("\n== %s ==", grp);
     ctl(8'h02, 8'h01); repeat (50) @(posedge clk);
@@ -342,7 +353,8 @@ module tb_soc_dbg_full;
 
     grp = "S11 bus edge"; $display("\n== %s ==", grp);
     rd(32'h5000_0000, rv);
-    chk(last[32] == 1, "S11.1", "read of an unmapped address returns a bus error (R!)", "A3", {"reply '", fl(), "'"});
+    // A3 closed by design (OKAY response, no default error slave); unmapped reads return 0xDEADC0DE
+    chk(last[32] == 0 && last[31:0] == 32'hDEAD_C0DE, "S11.1", "read of an unmapped address returns OKAY + 0xDEADC0DE", "", {"reply '", fl(), "'"});
     adp("C"); chk(rl.size() == 1, "S11.2", "debugger still responsive after the unmapped access", "", "");
     rd(DBG + 32'h0E0, rv); wr(DBG + 32'h0E0, 32'h0000_0014);
     chk(rl.size() == 1, "S11.3", "debugger writes its own UART divider through AHB (reply arrives at old baud)", "", "");
@@ -371,7 +383,7 @@ module tb_soc_dbg_full;
 
     grp = "S13 global"; $display("\n== %s ==", grp);
     chk(tmo_n == 0, "S13.1", "every command got its prompt (no hangs)", "", $sformatf("%0d timeouts", tmo_n));
-    chk(v_core == 0, "S13.2", "core never changed a waited AHB request", "N3", $sformatf("%0d", v_core));
+    chk(v_core == 0, "S13.2", "core never changed a waited AHB request", "", $sformatf("%0d", v_core));
     chk(v_bus == 0, "S13.3", "shared bus address stable during wait states (a core request change passes through the mux)", (v_bus > 0 && v_core > 0) ? "N3" : "", $sformatf("%0d", v_bus));
 
     $display("\n================ SOC LEVEL: %0d PASS, %0d FAIL, %0d XFAIL (known bugs confirmed), %0d XPASS ================", n_pass, n_fail, n_xfail, n_xpass);

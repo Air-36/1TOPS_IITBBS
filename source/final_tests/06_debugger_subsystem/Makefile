@@ -9,6 +9,9 @@ VSIM ?= vsim
 
 .PHONY: all test_all test_features test_adp_protocol clean
 
+# Pass/fail is judged from the simulation log (no false PASS from grep's exit code)
+CHECK := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../../../scripts/check_sim_log.sh)
+
 all: test_all
 
 # 1. Debugger Signals & Microarchitecture Features Verification
@@ -34,7 +37,7 @@ test_features:
 		$(ROOT_DIR)/debugger/*.sv \
 		assertions/*.sv \
 		tb/tb_debugger_features.sv >/dev/null
-	$(VSIM) -c -voptargs="+acc" -do "run -all; quit -f" work.tb_debugger_features | grep -E "TEST [0-9]|PASSED|FAILED|ALL DEBUGGER"
+	$(VSIM) -c -voptargs="+acc" -do "run -all; quit -f" work.tb_debugger_features > test_features.log 2>&1; $(CHECK) test_features.log "ALL DEBUGGER & POST-MORTEM FEATURES VERIFIED SUCCESSFULLY"
 
 # 2. SoCDebug Top-Level & ADP Command Protocol Verification
 test_adp_protocol:
@@ -55,11 +58,10 @@ test_adp_protocol:
 		$(ROOT_DIR)/debugger/ahb_mux.sv \
 		$(ROOT_DIR)/debugger/core_step_controller.sv \
 		$(ROOT_DIR)/debugger/riscv_debugger_top.sv \
-		$(ROOT_DIR)/main/soc/multiplier_ahb.v \
 		tb/SYNCHRONIZER_EDGES.v \
 		tb/f232h_ft1248_stream.v \
 		tb/tb_debugger.sv >/dev/null
-	$(VSIM) -c -voptargs="+acc" -do "run -all; quit -f" work.tb_debugger | grep -E "TEST [0-9]|PASSED|FAILED|OVERALL SUMMARY"
+	$(VSIM) -c -voptargs="+acc" -do "run -all; quit -f" work.tb_debugger > test_adp_protocol.log 2>&1; $(CHECK) test_adp_protocol.log "ALL UART, FT1248, AND MUX ISOLATION TESTS PASSED"
 
 test_all: test_features test_adp_protocol
 	@echo ""

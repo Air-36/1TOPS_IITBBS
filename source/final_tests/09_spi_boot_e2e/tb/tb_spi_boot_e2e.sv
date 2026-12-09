@@ -374,6 +374,7 @@ module tb_spi_boot_e2e;
   reg [8*16-1:0]  scen;
   reg [8*256-1:0] stream;
   integer outcome, w0, p, cr0, poll, lat;
+  integer n_res, seed9, k, stop_at, extra, rlen;
   reg [31:0] v, expect_magic, bad_addr, bad_size;
 
   initial begin
@@ -491,6 +492,35 @@ module tb_spi_boot_e2e;
       check(outcome == 3 && dmem(ERR_ADDR) == 32'hE1, "error 0xE1 after a reset in mid-load");
       check(gpr(10) == expect_magic && gpr(10) != MAGIC_BOOT,
             "received magic = the mid-stream bytes (pointer kept: R1/R2/R4)");
+    end
+
+    // ---- S9 (checklist 6.14): system resets at random points of the boot, again and again.
+    //      After each reset the partner is re-armed (make_image.py + btnC on the bench, rule R4),
+    //      so the next boot starts at byte 0. Resets land anywhere: in the boot ROM before the
+    //      SPI starts (stop_at = 0 gives back-to-back resets), in the middle of a byte, between
+    //      chunks, during the copy, after the jump to RAM. After +RESETS=<n> (default 6)
+    //      interrupted boots, one boot must pass every s1 check including the RAM oracle:
+    //      nothing from an interrupted boot may survive a reset.
+    else if (scen == "s9") begin
+      if (!$value$plusargs("RESETS=%d", n_res)) n_res = 6;
+      if (!$value$plusargs("SEED=%d", seed9))   seed9 = 1;
+      cr0 = core_resets;
+      for (k = 0; k < n_res; k = k + 1) begin
+        stop_at = $unsigned($random(seed9)) % (partner.len + 1);
+        extra   = $unsigned($random(seed9)) % 400;
+        rlen    = 1 + $unsigned($random(seed9)) % 30;
+        wait (partner.ptr >= stop_at);
+        repeat (extra) @(posedge clk);
+        $display("  -- S9 reset %0d: at stream byte %0d of %0d (+%0d cycles), %0d cycles long",
+                 k, partner.ptr, partner.len, extra, rlen);
+        reset = 1'b1;
+        repeat (rlen) @(posedge clk);
+        partner.reload(); scrub_rams(); clear_marks();
+        if (k == n_res - 1) begin_boot();
+        reset = 1'b0;
+      end
+      boot_and_check(1'b0, "boot after repeated resets");
+      check(core_resets == cr0 + n_res,        "the core restarted once per reset");
     end
 
     else begin

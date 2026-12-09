@@ -14,6 +14,7 @@ class soc_coreless_env extends uvm_env;
     irq_agent                    irq_ag;
     soc_scoreboard               scb;
     soc_coverage                 cov;
+    soc_reg_field_cov            fcov;    // 6.3 register field coverage
     soc_ral_model                ral;
     ahb_reg_adapter              adapter;
 
@@ -33,6 +34,7 @@ class soc_coreless_env extends uvm_env;
         irq_ag  = irq_agent::type_id::create("irq_ag", this);
         scb     = soc_scoreboard::type_id::create("scb", this);
         cov     = soc_coverage::type_id::create("cov", this);
+        fcov    = soc_reg_field_cov::type_id::create("fcov", this);
         adapter = ahb_reg_adapter::type_id::create("adapter");
 
         ral = soc_ral_model::type_id::create("ral");
@@ -48,6 +50,7 @@ class soc_coreless_env extends uvm_env;
 
         ahb_ag.item_collected_port.connect(scb.ahb_export);
         ahb_ag.item_collected_port.connect(cov.analysis_export);
+        ahb_ag.item_collected_port.connect(fcov.analysis_export);
         gpio_ag.item_collected_port.connect(scb.gpio_export);
         irq_ag.item_collected_port.connect(scb.irq_export);
 

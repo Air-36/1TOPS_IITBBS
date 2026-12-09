@@ -66,5 +66,4 @@
 ../source/uncore/uncore.sv
 
 // 5. SoC Interconnect, Accelerator & Top-Level (source/main/soc/)
-../source/main/soc/multiplier_ahb.v
 ../source/main/soc/riscv_soc_ahb.v

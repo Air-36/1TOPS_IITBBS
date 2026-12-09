@@ -37,11 +37,10 @@ class soc_reset_test extends soc_base_test;
         ahb_seq.read_check(32'h1006_0008, 32'h0, 32'hFFFF_FFFF, "GPIO Output Enable (0x1006_0008)");
         ahb_seq.read_check(32'h1006_000C, 32'h0, 32'hFFFF_FFFF, "GPIO Output Value (0x1006_000C)");
 
-        // 3. Multiplier Accelerator Reset Values
-        `uvm_info("TEST", "--- Checking Multiplier Reset Values via AHB ---", UVM_LOW)
-        ahb_seq.read_check(32'h3000_0000, 32'h0, 32'hFFFF_FFFF, "Multiplier Operand A (0x3000_0000)");
-        ahb_seq.read_check(32'h3000_0004, 32'h0, 32'hFFFF_FFFF, "Multiplier Operand B (0x3000_0004)");
-        ahb_seq.read_check(32'h3000_0008, 32'h0, 32'hFFFF_FFFF, "Multiplier Product (0x3000_0008)");
+        // 3. Empty accelerator socket (0x3000_0000): OKAY, reads 0
+        `uvm_info("TEST", "--- Checking the empty accelerator socket via AHB ---", UVM_LOW)
+        ahb_seq.read_check(32'h3000_0000, 32'h0, 32'hFFFF_FFFF, "Accelerator socket (0x3000_0000) reads 0");
+        ahb_seq.read_check(32'h30FF_FFFC, 32'h0, 32'hFFFF_FFFF, "Accelerator socket (0x30FF_FFFC) reads 0");
 
         // 4. CLINT Reset Values
         `uvm_info("TEST", "--- Checking CLINT Reset Values via AHB ---", UVM_LOW)

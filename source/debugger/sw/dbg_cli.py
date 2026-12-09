@@ -262,10 +262,12 @@ class DebuggerClient:
     def read_accelerator(self):
         """Reads 1TOPS hardware accelerator registers"""
         print("\n=== Reading 1TOPS Accelerator Region (0x30000000) ===")
-        self.read32(0x30000000)  # Multiplier OpA
-        self.read32(0x30000004)  # Multiplier OpB
-        self.read32(0x30000008)  # Multiplier Product
-        self.read32(0x3000000C)  # Config / Status
+        # No accelerator is fitted yet: the socket reads 0. Planned CSR map
+        # (accelerator_debug_def.vh): CTRL, STATUS, CONFIG, CYCLES
+        self.read32(0x30000000)
+        self.read32(0x30000004)
+        self.read32(0x30000008)
+        self.read32(0x3000000C)
 
     def get_dividers(self):
         """Queries current hardware UART and FT1248 clock dividers ('B')"""

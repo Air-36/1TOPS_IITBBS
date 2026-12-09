@@ -14,19 +14,24 @@ class soc_full_boot_test extends soc_full_base_test;
     endfunction
 
     virtual task run_phase(uvm_phase phase);
+        int max_cycles;
         phase.raise_objection(this);
         `uvm_info(get_name(), "Starting Full SoC Boot ROM Bring-Up Test...", UVM_LOW)
 
         if (ctrl_vif.boot_mode_pin) begin
             env.cov.sample_boot(2'd1); // SPI Flash Boot
-            `uvm_info(get_name(), "Testing Boot Mode 1: SPI Flash Bootloader -> IMEM Jump", UVM_LOW)
+            `uvm_info(get_name(), "Testing Boot Mode 1: stream [ext ROM][test] -> second-stage ROM at 0x8000_7C00 -> test", UVM_LOW)
         end else begin
             env.cov.sample_boot(2'd0); // Internal ROM Boot
-            `uvm_info(get_name(), "Testing Boot Mode 0: Internal ROM Diagnostic & main()", UVM_LOW)
+            `uvm_info(get_name(), "Testing Boot Mode 0: stream [test] -> loader copies it to RAM -> test", UVM_LOW)
         end
 
-        // Wait for Boot ROM to execute and write PASS to scratchpad / mailbox
-        wait_for_completion(80000);
+        // The generated boot ROM pulls a make_image.py stream from the SPI partner at
+        // 100 MHz / (2 * (SCKDIV 99 + 1)) = 500 kHz, about 200 cycles per bit:
+        // mode0.bin (248 B) needs ~0.4 M cycles, mode1.bin (620 B) ~1 M cycles.
+        // boot_e2e.S then writes 0x600DB007 to 0x8001_4000 (see cpu_exec_monitor).
+        if (!$value$plusargs("BOOT_MAX_CYCLES=%d", max_cycles)) max_cycles = 3_000_000;
+        wait_for_completion(max_cycles);
 
         `uvm_info(get_name(), "Completed Full SoC Boot ROM Test.", UVM_LOW)
         phase.drop_objection(this);

@@ -5,11 +5,16 @@ static volatile uint32_t sw_irq_ticks = 0;
 
 void trap_dispatcher(uint32_t cause, uint32_t epc) {
     if (cause == CAUSE_MTIMER_INT) {
+        // Reschedule: 150 cycles from now plus 3x the time this handler has taken since
+        // the interrupt fired. A fixed 150 was shorter than the handler with RAM wait
+        // states, so the next interrupt was already pending at mret and main() never
+        // advanced (interrupt storm).
+        uint32_t fired = CLINT_MTIMECMP;
         timer_irq_ticks++;
-        // Reschedule next timer interrupt 150 cycles later
         uint32_t cur = CLINT_MTIME;
+        uint32_t cost = cur - fired;
         CLINT_MTIMECMPH = 0;
-        CLINT_MTIMECMP  = cur + 150;
+        CLINT_MTIMECMP  = cur + 3u * cost + 150u;
     } else if (cause == CAUSE_MSW_INT) {
         sw_irq_ticks++;
         CLINT_MSIP = 0; // Clear software IRQ

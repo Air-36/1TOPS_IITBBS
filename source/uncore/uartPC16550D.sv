@@ -407,7 +407,11 @@ module uartPC16550D #(parameter UART_PRESCALE = 1) (
           TXHR     <= Din;
           txhrfull <= 1'b1;
         end
-        $write("%c",Din); // for testbench
+`ifndef SYNTHESIS
+        // synthesis translate_off
+        $write("%c",Din); // for testbench (simulation console only)
+        // synthesis translate_on
+`endif
       end
       if (txstate == UART_IDLE) begin // move data into tx shift register if available
         if (fifoenabled) begin

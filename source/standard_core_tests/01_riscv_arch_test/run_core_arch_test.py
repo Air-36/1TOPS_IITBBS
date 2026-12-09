@@ -40,6 +40,7 @@ RISCV_SEARCH_DIRS = [
 SPIKE_SEARCH_DIRS = [
     os.environ.get("SPIKE_BIN", ""),     # folder containing the spike binary
     os.environ.get("RISCV_BIN", ""),
+    "/tools/spike/bin",                  # shared install on the lab server (readable by everyone)
     "/home/23EC01009/cvw/1tops_soc/1tops_iitbbs/spike_iss/install/bin",
 ]
 QUESTA_SEARCH_DIRS = [
@@ -53,13 +54,37 @@ OBJCOPY = find_tool(["riscv-none-elf-objcopy", "riscv32-unknown-elf-objcopy", "r
 NM      = find_tool(["riscv-none-elf-nm",      "riscv32-unknown-elf-nm",      "riscv64-unknown-elf-nm"],      RISCV_SEARCH_DIRS)
 SPIKE   = find_tool(["spike"], SPIKE_SEARCH_DIRS)
 VSIM    = find_tool(["vsim"], QUESTA_SEARCH_DIRS)
+
+# Memory latency randomisation (checklist 5.6): random 0-4 wait states per access in the
+# testbench RAM (source/main/ahb_ram.v) with a seed. Set by --wait-random/--seed or by the
+# SIM_PLUSARGS environment variable (e.g. SIM_PLUSARGS="+AHB_WAIT_RANDOM +AHB_WAIT_SEED=7").
+EXTRA_PLUSARGS = os.environ.get("SIM_PLUSARGS", "")
+
+def add_wait_args(parser):
+    parser.add_argument("--wait-random", action="store_true", help="random 0-4 AHB wait states per RAM access")
+    parser.add_argument("--seed", type=int, default=1, help="seed of the wait-state sequence (with --wait-random)")
+
+def apply_wait_args(args):
+    global EXTRA_PLUSARGS
+    if args.wait_random:
+        EXTRA_PLUSARGS += f" +AHB_WAIT_RANDOM +AHB_WAIT_SEED={args.seed}"
+        print(f"[*] Random wait states, seed {args.seed}")
 VLOG    = find_tool(["vlog"], QUESTA_SEARCH_DIRS)
 VLIB    = find_tool(["vlib"], QUESTA_SEARCH_DIRS)
 
-# Reference test suite (riscv-arch-tests from ibex vendor)
-# Override with ARCH_TEST_DIR=<riscv-arch-test checkout> (the folder that contains riscv-test-suite/)
-_ARCH_REF = os.environ.get("ARCH_TEST_DIR",
-                           "/home/23EC01043/Desktop/RiscV_Core_verification/IbexDV/ibex/vendor/riscv-arch-tests")
+# Reference test suite (riscv-arch-test sources, 3.x layout: riscv-test-suite/rv32i_m/I/src).
+# The first readable candidate wins: $ARCH_TEST_DIR, the repo submodule tools/riscv-arch-test
+# (git submodule update --init tools/riscv-arch-test), a copy in the user's home, then the
+# original teammate checkout (ibex vendor copy).
+_ARCH_CANDIDATES = [
+    os.environ.get("ARCH_TEST_DIR", ""),
+    os.path.join(os.path.dirname(REPO_ROOT), "tools", "riscv-arch-test"),
+    os.path.expanduser("~/riscv-arch-test"),
+    "/home/23EC01043/Desktop/RiscV_Core_verification/IbexDV/ibex/vendor/riscv-arch-tests",
+]
+_ARCH_REF = next((d for d in _ARCH_CANDIDATES
+                  if d and os.access(os.path.join(d, "riscv-test-suite/rv32i_m/I/src"), os.R_OK | os.X_OK)),
+                 _ARCH_CANDIDATES[-1])
 RV32I_SUITE_DIR = os.path.join(_ARCH_REF, "riscv-test-suite/rv32i_m/I/src")
 PRIV_SUITE_DIR  = os.path.join(_ARCH_REF, "riscv-test-suite/rv32i_m/privilege/src")
 ZICSR_SUITE_DIR = os.path.join(SCRIPT_DIR, "zicsr_env")  # local fallback if no external
@@ -89,8 +114,12 @@ TEST_GROUPS = {
     "priv": [
         "ecall", "ebreak"
     ],
-    # Zicsr tests require external test suite not present locally; skip in default 'all' run.
-    "zicsr": []
+    # Zicsr tests: ACT4-format tests from the cvw copy of riscv-arch-test (tests/rv32i/Zicsr),
+    # kept with their framework headers in zicsr_env/ and run in signature mode against Spike.
+    "zicsr": [
+        "Zicsr-csrrw-00", "Zicsr-csrrs-00", "Zicsr-csrrc-00",
+        "Zicsr-csrrwi-00", "Zicsr-csrrsi-00", "Zicsr-csrrci-00"
+    ]
 }
 
 # Tests whose source contains 'la x0, ...' (dead code after jalr x0) which newer GAS rejects.
@@ -237,7 +266,7 @@ def run_test(test_name, build_dir):
     vsim_cmd = (
         f"{VSIM} -c -do \"run -all; quit -f\" work.tb_core_arch "
         f"\"+HEX={hex_file}\" \"+SIG={dut_sig}\" \"+TOHOST={tohost:x}\" "
-        f"\"+BEGIN_SIG={begin_sig:x}\" \"+END_SIG={end_sig:x}\" \"+MAX_CYCLES=200000\""
+        f"\"+BEGIN_SIG={begin_sig:x}\" \"+END_SIG={end_sig:x}\" \"+MAX_CYCLES=200000\" {EXTRA_PLUSARGS}"
     )
     ok, out = run_cmd(vsim_cmd, cwd=SCRIPT_DIR)
     if not ok or not os.path.exists(dut_sig):
@@ -266,11 +295,25 @@ def main():
     parser.add_argument("--group", choices=["alu", "branch", "memory", "priv", "zicsr", "all"], default="all")
     parser.add_argument("--test", type=str, help="Specific test to execute")
     parser.add_argument("--recompile-rtl", action="store_true", default=True, help="Recompile core RTL fresh")
+    add_wait_args(parser)
     args = parser.parse_args()
+    apply_wait_args(args)
 
     print("==================================================================")
     print(" RISC-V International Architecture Tests (CPU Core Only vs Spike)")
     print("==================================================================")
+    print(f"[*] gcc:        {GCC}")
+    print(f"[*] spike:      {SPIKE}")
+    print(f"[*] vsim:       {VSIM}")
+    print(f"[*] arch tests: {_ARCH_REF}")
+
+    # Without the reference model no test can be judged: stop here with one clear message
+    # (scripts/regress.sh reports this as "not run (environment)", not as 39 failures).
+    if not (os.path.isfile(SPIKE) and os.access(SPIKE, os.X_OK)):
+        print("[-] Spike (reference model) not found!")
+        print(f"    searched: {' '.join(d for d in SPIKE_SEARCH_DIRS if d)} and PATH")
+        print("    set SPIKE_BIN=<folder containing the spike binary>")
+        sys.exit(3)
 
     if args.recompile_rtl:
         print("[*] Compiling riscv_cpu RTL and testbench fresh in QuestaSim...")

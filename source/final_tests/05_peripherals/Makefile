@@ -10,7 +10,10 @@ VSIM ?= vsim
 SOC_DIR := $(CURDIR)/soc_level
 SIM_DIR := $(CURDIR)/sim
 
-.PHONY: all test_all test_multiplier test_gpio test_uart test_clint test_plic clean
+# Pass/fail is judged from the simulation log (no false PASS from grep's exit code)
+CHECK := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../../../scripts/check_sim_log.sh)
+
+.PHONY: all test_all test_gpio test_uart test_clint test_plic clean
 
 all: test_all
 
@@ -33,16 +36,6 @@ compile_soc:
 		$(ROOT_DIR)/debugger/*.sv \
 		$(SIM_DIR)/tb.sv >/dev/null
 
-# 1. Hardware Multiplier Accelerator Test
-test_multiplier:
-	@echo "================================================================"
-	@echo " Running Test: AHB Hardware Multiplier Accelerator             "
-	@echo "================================================================"
-	rm -rf work transcript vsim.wlf
-	$(VLIB) work >/dev/null
-	$(VLOG) -sv -work work $(ROOT_DIR)/main/soc/multiplier_ahb.v tb/tb_multiplier_ahb.sv >/dev/null
-	$(VSIM) -c -do "run -all; quit -f" work.tb_multiplier_ahb
-
 # 2. GPIO Peripheral Test
 test_gpio: compile_soc
 	@echo "================================================================"
@@ -50,7 +43,7 @@ test_gpio: compile_soc
 	@echo "================================================================"
 	@$(MAKE) -C $(SOC_DIR) prep_tops_soc_gpio_01 >/dev/null
 	@cp $(SOC_DIR)/test_instr.mem $(SIM_DIR)/ && cp $(SOC_DIR)/test_data.mem $(SIM_DIR)/
-	@cd $(SIM_DIR) && $(VSIM) -c -voptargs="+acc" -do "run -all; quit -f" work.tb | grep -E "Test Result|PASSED|FAILED|signature"
+	@cd $(SIM_DIR) && $(VSIM) -c -voptargs="+acc" -do "run -all; quit -f" work.tb > test_gpio.log 2>&1; $(CHECK) test_gpio.log "Test Result: PASSED"
 
 # 3. UART Peripheral Test
 test_uart: compile_soc
@@ -59,7 +52,7 @@ test_uart: compile_soc
 	@echo "================================================================"
 	@$(MAKE) -C $(SOC_DIR) prep_tops_soc_uart_01 >/dev/null
 	@cp $(SOC_DIR)/test_instr.mem $(SIM_DIR)/ && cp $(SOC_DIR)/test_data.mem $(SIM_DIR)/
-	@cd $(SIM_DIR) && $(VSIM) -c -voptargs="+acc" -do "run -all; quit -f" work.tb | grep -E "Test Result|PASSED|FAILED|signature"
+	@cd $(SIM_DIR) && $(VSIM) -c -voptargs="+acc" -do "run -all; quit -f" work.tb > test_uart.log 2>&1; $(CHECK) test_uart.log "Test Result: PASSED"
 
 # 4. CLINT Peripheral Test
 test_clint: compile_soc
@@ -68,7 +61,7 @@ test_clint: compile_soc
 	@echo "================================================================"
 	@$(MAKE) -C $(SOC_DIR) prep_tops_soc_clint_01 >/dev/null
 	@cp $(SOC_DIR)/test_instr.mem $(SIM_DIR)/ && cp $(SOC_DIR)/test_data.mem $(SIM_DIR)/
-	@cd $(SIM_DIR) && $(VSIM) -c -voptargs="+acc" -do "run -all; quit -f" work.tb | grep -E "Test Result|PASSED|FAILED|signature"
+	@cd $(SIM_DIR) && $(VSIM) -c -voptargs="+acc" -do "run -all; quit -f" work.tb > test_clint.log 2>&1; $(CHECK) test_clint.log "Test Result: PASSED"
 
 # 5. PLIC Peripheral Test
 test_plic: compile_soc
@@ -77,7 +70,7 @@ test_plic: compile_soc
 	@echo "================================================================"
 	@$(MAKE) -C $(SOC_DIR) prep_tops_soc_plic_01 >/dev/null
 	@cp $(SOC_DIR)/test_instr.mem $(SIM_DIR)/ && cp $(SOC_DIR)/test_data.mem $(SIM_DIR)/
-	@cd $(SIM_DIR) && $(VSIM) -c -voptargs="+acc" -do "run -all; quit -f" work.tb | grep -E "Test Result|PASSED|FAILED|signature"
+	@cd $(SIM_DIR) && $(VSIM) -c -voptargs="+acc" -do "run -all; quit -f" work.tb > test_plic.log 2>&1; $(CHECK) test_plic.log "Test Result: PASSED"
 
 # 6. System Control & Dual-Mode Booting Test (Internal ROM & SPI Flash)
 test_boot_sysctrl:
@@ -98,8 +91,9 @@ test_boot_sysctrl:
 		$(ROOT_DIR)/uncore/*.sv \
 		$(ROOT_DIR)/debugger/*.v \
 		$(ROOT_DIR)/debugger/*.sv \
+		$(ROOT_DIR)/final_tests/09_spi_boot_e2e/tb/spi_partner_model.sv \
 		tb/tb_sysctrl_boot.sv >/dev/null
-	$(VSIM) -c -voptargs="+acc" -do "run -all; quit -f" work.tb_sysctrl_boot | grep -E "PASS|FAIL|REGRESSION|TEST"
+	$(VSIM) -c -voptargs="+acc" -do "run -all; quit -f" work.tb_sysctrl_boot > test_boot_sysctrl.log 2>&1; $(CHECK) test_boot_sysctrl.log "ALL TESTS PASSED SUCCESSFULLY"
 
 test_boot_sysctrl_vcs:
 	@echo "================================================================"
@@ -117,10 +111,11 @@ test_boot_sysctrl_vcs:
 		$(ROOT_DIR)/uncore/*.sv \
 		$(ROOT_DIR)/debugger/*.v \
 		$(ROOT_DIR)/debugger/*.sv \
+		$(ROOT_DIR)/final_tests/09_spi_boot_e2e/tb/spi_partner_model.sv \
 		tb/tb_sysctrl_boot.sv -o simv_boot >/dev/null
 	./simv_boot
 
-test_all: test_multiplier test_gpio test_uart test_clint test_plic test_boot_sysctrl
+test_all: test_gpio test_uart test_clint test_plic test_boot_sysctrl
 	@echo ""
 	@echo "================================================================"
 	@echo " ALL PERIPHERAL & ACCELERATOR TESTS PASSED SUCCESSFULLY!        "

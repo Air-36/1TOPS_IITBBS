@@ -159,44 +159,18 @@ class gpio_reg_block extends uvm_reg_block;
 endclass : gpio_reg_block
 
 // -----------------------------------------------------------------------------
-// 5. Multiplier Accelerator Register Block
+// 5. (No block for 0x3000_0000: the accelerator socket is empty. All peripheral
+//    registers are covered by soc_reg_all_test and soc_reg_field_cov.)
 // -----------------------------------------------------------------------------
-class multiplier_reg_block extends uvm_reg_block;
-    `uvm_object_utils(multiplier_reg_block)
-
-    rand soc_standard_reg operand_a;
-    rand soc_standard_reg operand_b;
-    rand soc_standard_reg product;
-
-    function new(string name = "multiplier_reg_block");
-        super.new(name, UVM_NO_COVERAGE);
-    endfunction
-
-    virtual function void build();
-        operand_a = soc_standard_reg::type_id::create("operand_a");
-        operand_b = soc_standard_reg::type_id::create("operand_b");
-        product   = soc_standard_reg::type_id::create("product");
-
-        operand_a.configure(this, null, ""); operand_a.build();
-        operand_b.configure(this, null, ""); operand_b.build();
-        product.configure(this, null, "");   product.build();
-
-        default_map = create_map("multiplier_map", 'h0, 4, UVM_LITTLE_ENDIAN);
-        default_map.add_reg(operand_a, 32'h00, "RW");
-        default_map.add_reg(operand_b, 32'h04, "RW");
-        default_map.add_reg(product,   32'h08, "RO");
-    endfunction
-endclass : multiplier_reg_block
 
 // -----------------------------------------------------------------------------
-// 6. Top SoC RAL Model
+// 6. Top SoC RAL Model (SYSCTRL, GPIO)
 // -----------------------------------------------------------------------------
 class soc_ral_model extends uvm_reg_block;
     `uvm_object_utils(soc_ral_model)
 
     rand sysctrl_reg_block    sysctrl;
     rand gpio_reg_block       gpio;
-    rand multiplier_reg_block multiplier;
 
     function new(string name = "soc_ral_model");
         super.new(name, UVM_NO_COVERAGE);
@@ -214,11 +188,6 @@ class soc_ral_model extends uvm_reg_block;
         gpio.configure(this);
         gpio.build();
         default_map.add_submap(gpio.default_map, 32'h1006_0000);
-
-        multiplier = multiplier_reg_block::type_id::create("multiplier");
-        multiplier.configure(this);
-        multiplier.build();
-        default_map.add_submap(multiplier.default_map, 32'h3000_0000);
 
         lock_model();
     endfunction

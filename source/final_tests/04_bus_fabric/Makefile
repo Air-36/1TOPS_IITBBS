@@ -11,6 +11,9 @@ VSIM ?= vsim
 
 all: test_all
 
+# Pass/fail is judged from the simulation log
+CHECK := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../../../scripts/check_sim_log.sh)
+
 test_ahb_mux:
 	@echo "================================================================"
 	@echo " Running Constrained-Random Test: 2-Master AHB-Lite Arbiter/Mux "
@@ -19,7 +22,7 @@ test_ahb_mux:
 	$(VLIB) work
 	$(VLOG) -sv -work work $(ROOT_DIR)/debugger/ahb_mux.sv
 	$(VLOG) -sv -work work tb/tb_ahb_mux_crv.sv
-	$(VSIM) -c -do "run -all; quit -f" work.tb_ahb_mux_crv
+	$(VSIM) -c -do "run -all; quit -f" work.tb_ahb_mux_crv > test_ahb_mux.log 2>&1; $(CHECK) test_ahb_mux.log "\[TB Result\] PASSED"
 
 test_apb_bridge:
 	@echo "================================================================"
@@ -29,7 +32,7 @@ test_apb_bridge:
 	$(VLIB) work
 	$(VLOG) -sv -work work $(ROOT_DIR)/uncore/ahbapbbridge.sv
 	$(VLOG) -sv -work work tb/tb_ahb_apb_bridge_crv.sv
-	$(VSIM) -c -do "run -all; quit -f" work.tb_ahb_apb_bridge_crv
+	$(VSIM) -c -do "run -all; quit -f" work.tb_ahb_apb_bridge_crv > test_apb_bridge.log 2>&1; $(CHECK) test_apb_bridge.log "ALL AMBA AHB-TO-APB BRIDGE TESTS PASSED"
 
 test_all: test_ahb_mux test_apb_bridge
 	@echo ""

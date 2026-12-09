@@ -16,6 +16,7 @@ class hazard_scoreboard extends uvm_scoreboard;
         bit [1:0] exp_ForwardBE;
         bit exp_StallF;
         bit exp_StallD;
+        bit exp_StallIFU;
         bit exp_StallE;
         bit exp_StallM;
         bit exp_StallW;
@@ -44,12 +45,14 @@ class hazard_scoreboard extends uvm_scoreboard;
         else
             exp_ForwardBE = 2'b00;
 
-        lwStall = (tr.ResultSrcE == 3'b001) && ((tr.Rs1D == tr.RdE) || (tr.Rs2D == tr.RdE)) && (tr.RdE != 5'd0);
+        // Load-use (ResultSrcE = 001) and CSR-use (ResultSrcE = 100) both stall one cycle (source/components/hazard.v)
+        lwStall = ((tr.ResultSrcE == 3'b001) || (tr.ResultSrcE == 3'b100)) && ((tr.Rs1D == tr.RdE) || (tr.Rs2D == tr.RdE)) && (tr.RdE != 5'd0);
         FlushCause = tr.PCSrcE || tr.TrapM || tr.mretM;
         exp_StallW = tr.LSUStallM | tr.ExternalStall;
         exp_StallM = tr.LSUStallM | tr.ExternalStall;
         exp_StallE = tr.LSUStallM | tr.ExternalStall;
         exp_StallD = tr.LSUStallM | (lwStall & ~FlushCause) | tr.ExternalStall;
+        exp_StallIFU = tr.LSUStallM | lwStall | tr.ExternalStall;
         exp_StallF = tr.LSUStallM | ((tr.IFUStallF | lwStall) & ~FlushCause) | tr.ExternalStall;
         exp_FlushD = (!tr.LSUStallM) && (!tr.ExternalStall) && FlushCause;
         exp_FlushE = (!tr.LSUStallM) && (!tr.ExternalStall) && (lwStall || FlushCause);
@@ -77,6 +80,12 @@ class hazard_scoreboard extends uvm_scoreboard;
         if (tr.StallD !== exp_StallD) begin
             `uvm_error("SCOREBOARD",
                 $sformatf("StallD mismatch: Expected=%b Actual=%b", exp_StallD, tr.StallD))
+            transaction_pass = 1'b0;
+        end
+
+        if (tr.StallIFU !== exp_StallIFU) begin
+            `uvm_error("SCOREBOARD",
+                $sformatf("StallIFU mismatch: Expected=%b Actual=%b", exp_StallIFU, tr.StallIFU))
             transaction_pass = 1'b0;
         end
 

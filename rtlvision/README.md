@@ -41,7 +41,7 @@ When the GUI opens:
    - **`u_step_controller` (`core_step_controller`):** Single-step execution and hardware auto-halt on trap freeze controller.
    - **`u_ahb_mux` (`ahb_mux`):** 2-to-1 AHB bus arbiter granting priority to debugger.
    - **`u_uncore` (`uncore`):** Memory map decoder with `HSELCOREDBG` (`0x0B00_0000`), AHB-APB bridge, UART, GPIO, SPI, PLIC, CLINT, System Control (`sysctrl_apb`), Boot ROM, and SRAMs.
-   - **`u_accel` (`multiplier_ahb`):** Accelerator IP socket on the AHB bus (part of uncore).
+   - **Accelerator socket (0x3000_0000):** decoded by the uncore, empty today (tied off in `riscv_soc_ahb.v`).
 3. **Signal Tracing:**
    - Right-click any signal or bus -> **Trace Fan-in (Cone of Logic)** or **Trace Fan-out** to see data paths.
    - Right-click submodules to generate FSM transition bubble diagrams (e.g. `core_step_controller` or `socdebug_adp_control`).

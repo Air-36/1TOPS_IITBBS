@@ -37,7 +37,7 @@ class soc_all_suite_test extends soc_base_test;
         ahb_seq.read_check(32'h1008_0018, 32'h1709_50C1, 32'hFFFF_FFFF, "SysCtrl SYS_ID");
         ahb_seq.read_check(32'h1008_0004, 32'h0000_1000, 32'hFFFF_FFFF, "Reset Vector");
         ahb_seq.read_check(32'h1006_0008, 32'h0, 32'hFFFF_FFFF, "GPIO Output Enable");
-        ahb_seq.read_check(32'h3000_0008, 32'h0, 32'hFFFF_FFFF, "Multiplier Product");
+        ahb_seq.read_check(32'h3000_0008, 32'h0, 32'hFFFF_FFFF, "Accelerator socket reads 0");
 
         // ---------------------------------------------------------------------
         // STEP 2: Address Decoding across all Slaves
@@ -62,12 +62,11 @@ class soc_all_suite_test extends soc_base_test;
         ahb_seq.read_check(32'h8000_0000, 32'h1234_5678, 32'hFFFF_FFFF, "IRAM Base R/W");
 
         // ---------------------------------------------------------------------
-        // STEP 4: Hardware Multiplier Accelerator Socket
+        // STEP 4: Empty accelerator socket (decoded, OKAY, writes ignored, reads 0)
         // ---------------------------------------------------------------------
-        `uvm_info("MASTER_TEST", ">>> STEP 4: Hardware Multiplier Accelerator <<<", UVM_LOW)
+        `uvm_info("MASTER_TEST", ">>> STEP 4: Empty accelerator socket <<<", UVM_LOW)
         ahb_seq.write_word(32'h3000_0000, 32'd25);
-        ahb_seq.write_word(32'h3000_0004, 32'd4);
-        ahb_seq.read_check(32'h3000_0008, 32'd100, 32'hFFFF_FFFF, "Multiplier Product (25 * 4 = 100)");
+        ahb_seq.read_check(32'h3000_0000, 32'd0, 32'hFFFF_FFFF, "Accelerator socket: write ignored, reads 0");
 
         // ---------------------------------------------------------------------
         // STEP 5: GPIO VIP Integration (Output & Input)

@@ -12,7 +12,6 @@
 
 read_file -type verilog ../source/main/riscv_cpu.v
 #BackRefFile:/home/23EC01009/1TOPS_IITBBS/spyglass/spyglass-1.prj #LineNumber:13
-read_file -type verilog ../source/main/soc/multiplier_ahb.v
 #BackRefFile:/home/23EC01009/1TOPS_IITBBS/spyglass/spyglass-1.prj #LineNumber:15
 read_file -type verilog ../source/main/soc/riscv_soc_ahb.v
 #BackRefFile:/home/23EC01009/1TOPS_IITBBS/spyglass/spyglass-1.prj #LineNumber:17

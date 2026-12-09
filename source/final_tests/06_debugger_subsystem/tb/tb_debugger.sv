@@ -10,7 +10,6 @@
 //      * Instruction Memory (IRAM @ 0x8000_0000)
 //      * Data Memory (DRAM @ 0x8001_0000)
 //      * Uncore APB Peripherals (0x1000_0000)
-//      * 1TOPS Accelerator & Multiplier (0x3000_0000)
 //      * Bulk Memory Fill ('F') & Raw Binary Upload ('U')
 //      * Hardware Polling ('P', 'M', 'V') with match & timeout
 //      * Unmapped / Illegal Address AHB Bus Error (HRESP = 1 -> '!')
@@ -286,33 +285,11 @@ module tb_debugger;
     // DOWNSTREAM SLAVE SUBSYSTEM & BEHAVIORAL MEMORY MODELS
     //=========================================================================
 
-    wire accel_hsel   = (s_haddr >= 32'h3000_0000 && s_haddr <= 32'h30FF_FFFF);
     wire iram_hsel    = (s_haddr >= 32'h8000_0000 && s_haddr <= 32'h8000_7FFF);
     wire dram_hsel    = (s_haddr >= 32'h8001_0000 && s_haddr <= 32'h8001_7FFF);
     wire bootrom_hsel = (s_haddr >= 32'h0001_0000 && s_haddr <= 32'h0001_FFFF);
     wire apb_hsel     = (s_haddr >= 32'h1000_0000 && s_haddr <= 32'h1000_0FFF);
     wire error_hsel   = (s_haddr >= 32'h5000_0000 && s_haddr <= 32'h5FFF_FFFF);
-
-    // 1) 1TOPS Hardware Accelerator / Multiplier
-    wire accel_hreadyout;
-    wire accel_hresp;
-    wire [31:0] accel_hrdata;
-
-    multiplier_ahb #(
-        .XLEN(32)
-    ) u_accel (
-        .clk       (clk),
-        .reset     (~rst_n),
-        .HSEL      (accel_hsel),
-        .HADDR     (s_haddr),
-        .HWDATA    (s_hwdata),
-        .HWRITE    (s_hwrite),
-        .HTRANS    (s_htrans),
-        .HREADY    (s_hready),
-        .HREADYOUT (accel_hreadyout),
-        .HRESP     (accel_hresp),
-        .HRDATA    (accel_hrdata)
-    );
 
     // 2) Memory Arrays
     reg [31:0] iram [0:8191];
@@ -324,7 +301,7 @@ module tb_debugger;
     reg [31:0] apb_gpio_dir;
     localparam APB_PERIPH_ID = 32'hCAFE_2026;
 
-    reg        iram_active_d, dram_active_d, bootrom_active_d, apb_active_d, error_active_d, accel_active_d;
+    reg        iram_active_d, dram_active_d, bootrom_active_d, apb_active_d, error_active_d;
     reg [31:0] s_haddr_d;
     reg [ 2:0] s_hsize_d;
     reg        s_hwrite_d;
@@ -339,7 +316,6 @@ module tb_debugger;
             bootrom_active_d <= 1'b0;
             apb_active_d     <= 1'b0;
             error_active_d   <= 1'b0;
-            accel_active_d   <= 1'b0;
             s_haddr_d        <= 32'h0;
             s_hsize_d        <= 3'b010;
             s_hwrite_d       <= 1'b0;
@@ -350,7 +326,6 @@ module tb_debugger;
             bootrom_active_d <= bootrom_hsel && s_htrans[1];
             apb_active_d     <= apb_hsel     && s_htrans[1];
             error_active_d   <= error_hsel   && s_htrans[1];
-            accel_active_d   <= accel_hsel   && s_htrans[1];
             s_haddr_d        <= s_haddr;
             s_hsize_d        <= s_hsize;
             s_hwrite_d       <= s_hwrite;
@@ -418,18 +393,9 @@ module tb_debugger;
         end
     end
 
-    // Data-phase select for the accelerator (AHB: response belongs to the data phase,
-    // decoded from the address that was accepted in the previous cycle) - same as uncore.sv
-    always @(posedge clk or negedge rst_n)
-        if (!rst_n) accel_active_d <= 1'b0;
-        else if (s_hready) accel_active_d <= accel_hsel && s_htrans[1];
-    assign s_hready = accel_active_d ? accel_hreadyout :
-                      apb_wait_stall ? 1'b0 : 1'b1;
-
-    assign s_hresp  = accel_active_d ? accel_hresp :
-                      error_active_d ? 1'b1 : 1'b0;
-
-    assign s_hrdata = accel_active_d ? accel_hrdata : mem_hrdata;
+    assign s_hready = apb_wait_stall ? 1'b0 : 1'b1;
+    assign s_hresp  = error_active_d ? 1'b1 : 1'b0;
+    assign s_hrdata = mem_hrdata;
 
     // Track AHB read transfers
     reg        ahb_read_addr_phase;
@@ -693,20 +659,6 @@ module tb_debugger;
         wait_for_prompt();
         verify_read_word(32'hdeadbeef, "UART DRAM 32-bit Word");
 
-        // 1.4 Accelerator Multiplier Computation
-        $display("\n>>> [UART] 1.4: 1TOPS Accelerator Multiplier <<<");
-        send_uart_string("A 30000000\n");
-        wait_for_prompt();
-        send_uart_string("W 00000008\n"); // OpA = 8
-        wait_for_prompt();
-        send_uart_string("A 30000004\n");
-        wait_for_prompt();
-        send_uart_string("W 00000009\n"); // OpB = 9
-        wait_for_prompt();
-        send_uart_string("A 30000008\n");
-        wait_for_prompt();
-        verify_read_word(32'd72, "UART Multiplier Product (8 * 9 = 72)");
-
         // 1.5 Bus Error on Illegal Address (0x50000000)
         $display("\n>>> [UART] 1.5: Illegal Address Bus Error <<<");
         send_uart_string("A 50000000\n");
@@ -771,31 +723,17 @@ module tb_debugger;
         wait_for_prompt();
         verify_read_word(32'h55aa55aa, "FT1248 DRAM [0x80010000]");
 
-        // 2.3 1TOPS Accelerator Computation over FT1248
-        $display("\n>>> [FT1248] 2.3: Accelerator Multiplier Computation over FT1248 <<<");
-        send_ft1248_string("A 30000000\n");
-        wait_for_prompt();
-        send_ft1248_string("W 0000000f\n"); // OpA = 15
-        wait_for_prompt();
-        send_ft1248_string("A 30000004\n");
-        wait_for_prompt();
-        send_ft1248_string("W 00000003\n"); // OpB = 3
-        wait_for_prompt();
-        send_ft1248_string("A 30000008\n");
-        wait_for_prompt();
-        verify_read_word(32'd45, "FT1248 Multiplier Product (15 * 3 = 45)");
-
         // 2.4 Hardware Polling over FT1248
         $display("\n>>> [FT1248] 2.4: Hardware Polling ('P') over FT1248 <<<");
-        send_ft1248_string("A 30000008\n");
+        send_ft1248_string("A 80010000\n");   // DRAM word written in 2.2 (0x55aa55aa)
         wait_for_prompt();
         send_ft1248_string("M 000000ff\n");
         wait_for_prompt();
-        send_ft1248_string("V 0000002d\n"); // Match 45 (0x2D)
+        send_ft1248_string("V 000000aa\n"); // Match low byte 0xAA
         wait_for_prompt();
         send_ft1248_string("P 000000ff\n");
         wait_for_prompt();
-        $display("    [PASS] Hardware Poll succeeded over FT1248 on exact match (45 = 0x2D).");
+        $display("    [PASS] Hardware Poll succeeded over FT1248 on exact match (0xAA).");
         pass_count = pass_count + 1;
 
         // 2.5 Core Resume over FT1248

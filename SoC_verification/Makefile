@@ -7,7 +7,7 @@
 SHELL := /bin/bash
 
 .PHONY: all help regression unit_all soc_all full_all clean \
-        unit_gpio unit_clint unit_plic unit_sysctrl unit_multiplier unit_uart unit_spi \
+        unit_gpio unit_clint unit_plic unit_sysctrl unit_uart unit_spi \
         soc_reset soc_single_rw soc_addr_decode soc_gpio_vip soc_clint_irq soc_plic_irq soc_remap soc_stress \
         full_bringup full_gpio full_uart full_spi full_clint_timer full_clint_sw full_plic full_stress full_boot_mode0 full_boot_mode1 full_suite
 
@@ -26,7 +26,6 @@ help:
 	@echo "  make unit_clint         : CLINT APB + IRQ VIP (Timer & SW IRQs)"
 	@echo "  make unit_plic          : PLIC APB + IRQ VIP (Priorities, Claim/Complete)"
 	@echo "  make unit_sysctrl       : SysCtrl APB (Reset, Vectors, Remap, SYS_ID)"
-	@echo "  make unit_multiplier    : Hardware Multiplier AHB Slave unit test"
 	@echo "  make unit_uart          : 16550 UART APB unit testbench"
 	@echo "  make unit_spi           : SPI Controller APB unit testbench"
 	@echo ""
@@ -38,10 +37,10 @@ help:
 	@echo "  make soc_clint_irq      : End-to-end CLINT MTimerInt & MSwInt via AHB"
 	@echo "  make soc_plic_irq       : End-to-end Peripheral -> PLIC -> MExtInt routing & claim"
 	@echo "  make soc_remap          : SysCtrl Boot ROM to IRAM address remapping test"
-	@echo "  make soc_stress         : Concurrent stress traffic (IRAM, DRAM, Multiplier, GPIO)"
+	@echo "  make soc_stress         : Concurrent stress traffic (IRAM, DRAM, GPIO)"
 	@echo ""
 	@echo "Level 3: Full SoC with RISC-V CPU Core Verification (Firmware + VIPs):"
-	@echo "  make full_bringup       : Memory march, walking ones, scratchpad, HW multiplier"
+	@echo "  make full_bringup       : Memory march, walking ones, scratchpad"
 	@echo "  make full_gpio          : Core GPIO output driving + VIP input polling"
 	@echo "  make full_uart          : 16550 UART string transmission to UART VIP Monitor"
 	@echo "  make full_spi           : SPI Flash behavioral model command 0x03 byte read"
@@ -68,7 +67,7 @@ regression: unit_all soc_all full_all
 # -----------------------------------------------------------------------------
 # Unit Test Targets (IP Level)
 # -----------------------------------------------------------------------------
-unit_all: unit_gpio unit_clint unit_plic unit_sysctrl unit_multiplier unit_uart unit_spi
+unit_all: unit_gpio unit_clint unit_plic unit_sysctrl unit_uart unit_spi
 	@echo "============================================================================="
 	@echo " [PASS] ALL 7 IP UNIT TESTS COMPLETED SUCCESSFULLY!                         "
 	@echo "============================================================================="
@@ -88,10 +87,6 @@ unit_plic:
 unit_sysctrl:
 	@echo "[RUNNING] Unit Test: System Controller Peripheral..."
 	$(MAKE) -C unit_tests/sysctrl run
-
-unit_multiplier:
-	@echo "[RUNNING] Unit Test: Multiplier AHB Slave..."
-	$(MAKE) -C unit_tests/multiplier run
 
 unit_uart:
 	@echo "[RUNNING] Unit Test: 16550 UART Peripheral..."
@@ -193,7 +188,6 @@ clean:
 	$(MAKE) -C unit_tests/clint clean
 	$(MAKE) -C unit_tests/plic clean
 	$(MAKE) -C unit_tests/sysctrl clean
-	$(MAKE) -C unit_tests/multiplier clean
 	$(MAKE) -C unit_tests/uart clean
 	$(MAKE) -C unit_tests/spi clean
 	$(MAKE) -C soc_coreless clean
