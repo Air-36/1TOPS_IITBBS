@@ -171,10 +171,10 @@ spyglass/**/NomSavedStatus
 !spyglass/**/consolidated_reports/**/*.rpt
 !spyglass/**/consolidated_reports/**/README
 !spyglass/**/consolidated_reports/**/ReportPortInfo
-!spyglass/**/consolidated_reports/**/*.log
 
-# STRICT: Machine-specific environment files must NEVER be tracked (contain paths & user IDs)
+# STRICT: Machine-specific environment files and SpyGlass logs must NEVER be tracked (contain paths, licenses & user IDs)
 spyglass/**/*.env
+spyglass/**/*.log
 
 # 9. Python Cache, Editors & OS Files
 __pycache__/
