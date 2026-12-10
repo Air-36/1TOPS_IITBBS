@@ -42,11 +42,11 @@ RUN_TAG   = $(if $(filter-out 0,$(RAM_LATENCY) $(EXT_STALL_PCT)),_lat$(RAM_LATEN
 
 TESTS := hazard_forwarding_stress branch_collision_stress interrupt_trap_stress \
          interrupt_bubble_stress exception_trap_stress subword_access_stress apb_bus_stress \
-         illegal_instr_stress misaligned_jump_stress
+         illegal_instr_stress misaligned_jump_stress access_fault_stress misaligned_ldst_stress
 
 .PHONY: all help clean compile_tb sim_one run_one test_random \
-        test_hazards test_branch_collision test_interrupts test_irq_bubble test_illegal test_misaligned \
-        test_exceptions test_subwords test_apb_stress test_all
+        test_hazards test_branch_collision test_interrupts test_irq_bubble test_illegal test_misaligned test_misaligned_ldst \
+        test_exceptions test_subwords test_apb_stress test_access_fault test_access_fault_soc test_all
 
 all: test_all
 
@@ -58,10 +58,14 @@ help:
 	@echo "  make test_irq_bubble       - Interrupts landing on bubbles/stalls, mepc/resume (4.12, N8)"
 	@echo "  make test_illegal          - 44 illegal encodings trap with no side effect; wrong-path ones do not (N2)"
 	@echo "  make test_misaligned       - Misaligned branch/jump targets trap (cause 0, mtval = target); JALR clears bit 0 (N9)"
+	@echo "  make test_misaligned_ldst  - Misaligned loads/stores trap (cause 4 / 6, mtval = address), never reach the bus (R14)"
 	@echo "  make test_exceptions       - ecall, ebreak, and illegal instruction trap tests"
 	@echo "  make test_subwords         - Byte strobes (HWSTRB) & memory alignment tests"
 	@echo "  make test_apb_stress       - Rapid back-to-back APB bus transfers"
-	@echo "  make test_all              - Run all 9 pipeline stress tests"
+	@echo "  make test_access_fault     - AHB ERROR -> access faults (cause 1/5/7), core-only bench (R10)"
+	@echo "                               (AF_CONFIGS='waits:stall%:seed ...')"
+	@echo "  make test_access_fault_soc - Same program on the full SoC: holes answer ERROR (uncore default slave, R11)"
+	@echo "  make test_all              - Run all 11 pipeline stress tests + test_access_fault"
 	@echo "  make test_random           - 5.6 sweep: every test x RAM latency x ExternalStall x seeds"
 	@echo "                               (CONFIGS='lat:stall ...' SEEDS='1 2 3')"
 	@echo "  Knobs: RAM_LATENCY=n EXT_STALL_PCT=n SEED=n XFAIL_N3=0|1"
@@ -127,9 +131,39 @@ test_illegal:
 test_misaligned:
 	$(call run_stress_test,misaligned_jump_stress)
 
-test_all: test_hazards test_branch_collision test_interrupts test_irq_bubble test_exceptions test_subwords test_apb_stress test_illegal test_misaligned
+test_misaligned_ldst:
+	$(call run_stress_test,misaligned_ldst_stress)
+
+# ------------------------------------------------------------------------------
+# R10: AHB ERROR response -> instruction / load / store access fault (cause 1 / 5 / 7).
+# test_access_fault runs riscv_cpu alone on tb_access_fault.sv, whose memory model has ERROR
+# windows (random waits and stalls, retire-order checks). Each AF_CONFIG is
+# max-wait-states:debugger-stall-%:seed. test_access_fault_soc (R11) runs the same program on
+# the full SoC, where both windows (0x8000_8000 gap, 0xE000_0000) are holes that the uncore
+# default slave answers with ERROR; it is also part of TESTS, so the 5.6 sweep runs it.
+# ------------------------------------------------------------------------------
+AF_CONFIGS ?= 0:0:1 1:25:2 3:50:3
+
+test_access_fault:
+	@echo "\n=== [02_PIPELINE_STRESS] Running access_fault_stress (R10) ==="
+	$(call build_prog,access_fault_stress)
+	@cd $(TB_DIR) && rm -rf work_af && $(VLIB) work_af >/dev/null && \
+	 $(VLOG) -sv -timescale 1ns/1ps -work work_af +incdir+$(ROOT_DIR)/main +incdir+$(ROOT_DIR)/components \
+		$(ROOT_DIR)/components/*.v $(ROOT_DIR)/main/riscv_cpu.v $(TB_DIR)/tb_access_fault.sv \
+		> compile_af.log 2>&1 || { cat compile_af.log; exit 1; }
+	@mkdir -p $(TB_DIR)/logs; fail=0; \
+	for cfg in $(AF_CONFIGS); do w=$${cfg%%:*}; r=$${cfg#*:}; st=$${r%%:*}; sd=$${r##*:}; \
+	  log=logs/access_fault_w$${w}_st$${st}_s$$sd.log; echo "--- access_fault  waits 0..$$w  stall $$st%  seed $$sd"; \
+	  ( cd $(TB_DIR) && $(VSIM) -c -lib work_af +WAITS=$$w +STALL_PCT=$$st +SEED=$$sd -do "run -all; quit" tb_access_fault > $$log 2>&1 ); \
+	  ( cd $(TB_DIR) && $(CHECK) $$log "\[ACCESS FAULT\] Result: PASSED" ) || fail=$$((fail+1)); \
+	done; test $$fail -eq 0
+
+test_access_fault_soc:
+	$(call run_stress_test,access_fault_stress)
+
+test_all: test_hazards test_branch_collision test_interrupts test_irq_bubble test_exceptions test_subwords test_apb_stress test_illegal test_misaligned test_misaligned_ldst test_access_fault test_access_fault_soc
 	@echo "\n======================================================="
-	@echo " ALL 9 PIPELINE HAZARD STRESS TESTS PASSED!"
+	@echo " ALL 12 PIPELINE HAZARD STRESS TESTS PASSED!"
 	@echo "======================================================="
 
 # ------------------------------------------------------------------------------
@@ -159,5 +193,5 @@ test_random:
 	echo "\n5.6 sweep: $$runs runs, $$fail failing (logs: testbench/logs/)"; test $$fail -eq 0
 
 clean:
-	@rm -rf $(SRC_DIR)/build $(TB_DIR)/work $(TB_DIR)/transcript $(TB_DIR)/vsim.wlf $(TB_DIR)/*.mem $(TB_DIR)/logs $(TB_DIR)/compile.log
+	@rm -rf $(SRC_DIR)/build $(TB_DIR)/work $(TB_DIR)/work_af $(TB_DIR)/compile_af.log $(TB_DIR)/transcript $(TB_DIR)/vsim.wlf $(TB_DIR)/*.mem $(TB_DIR)/logs $(TB_DIR)/compile.log
 	@echo "Cleaned all pipeline stress test artifacts."

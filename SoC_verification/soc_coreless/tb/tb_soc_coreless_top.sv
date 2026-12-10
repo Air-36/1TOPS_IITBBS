@@ -46,12 +46,21 @@ module tb_soc_coreless_top;
     end
 
     // Test-controlled system reset (6.14 reset-during-traffic tests): tests drive
-    // rst_ctl_vif.test_reset; the DUT reset is power-on OR test reset. The AHB master VIP keeps
+    // rst_ctl_vif.test_reset; the pad reset is power-on OR test reset. The AHB master VIP keeps
     // issuing transfers while the SoC is in reset, which is exactly "reset while traffic is there".
+    // R12: the pad reset goes into SYSCTRL, which releases the system reset (sys_rst_n) 2 + 16
+    // clocks later. dut_reset is the reset the fabric really sees: pad reset OR not yet released.
     soc_rst_if rst_ctl_vif (.clk(clk));
-    wire  dut_reset = ~rst_n | rst_ctl_vif.test_reset;
-    wire  reset     = dut_reset;
+    wire  pad_reset = ~rst_n | rst_ctl_vif.test_reset;
+    wire  reset     = pad_reset;
+    wire  sys_rst_n;                       // from the DUT's SYSCTRL
+    wire  dut_reset = ~sys_rst_n;
     assign rst_ctl_vif.dut_reset = dut_reset;
+
+    // VIP reset: power-on only (the VIPs synchronise to it once), released when the SoC's
+    // system reset is released for the first time, so no transfer is issued into a bus in reset.
+    logic vip_rst_n = 1'b0;
+    always @(posedge clk) if (rst_n && sys_rst_n) vip_rst_n <= 1'b1;
 
 `ifdef SOC_RAM_LATENCY
     // Wait-state build variant (6.14): both on-chip RAMs insert SOC_RAM_LATENCY wait cycles per
@@ -65,9 +74,9 @@ module tb_soc_coreless_top;
     // -------------------------------------------------------------------------
     // VIP Interfaces Instantiation
     // -------------------------------------------------------------------------
-    ahb_lite_if #(32, 32) ahb_vif  (clk, rst_n);
-    gpio_if               gpio_vif (clk, rst_n);
-    irq_if                irq_vif  (clk, rst_n);
+    ahb_lite_if #(32, 32) ahb_vif  (clk, vip_rst_n);
+    gpio_if               gpio_vif (clk, vip_rst_n);
+    irq_if                irq_vif  (clk, vip_rst_n);
 
     // Peripheral Wire Connections
     wire        uart_sout;
@@ -104,9 +113,6 @@ module tb_soc_coreless_top;
         .test_HREADY(ahb_vif.HREADY),
         .test_HRESP(ahb_vif.HRESP),
 
-        // Boot Mode Pin Strap
-        .boot_mode(1'b0),
-
         // GPIO
         .GPIOIN(gpio_vif.gpio_in),
         .GPIOOUT(gpio_vif.gpio_out),
@@ -131,10 +137,11 @@ module tb_soc_coreless_top;
         .SPIIntr(irq_vif.spi_intr),
 
         // Telemetry
-        .boot_mode_latched(),
+        .sys_rst_n(sys_rst_n),
+        .core_rst_n(),
+        .periph_rst_n(),
         .remap_en(),
-        .reset_vector(),
-        .soft_core_rst_n()
+        .reset_vector()
     );
 
     // Feed GPIOIntr also to gpio_vif

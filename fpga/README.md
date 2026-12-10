@@ -78,15 +78,14 @@ fpga/
 - **16-Entry Circular Micro-Trace Buffer**: Records the last 16 committed instruction PCs leading up to the crash.
 - **Scan-Chain Friendly**: Single clock domain (`HCLK`), standard active-low reset (`HRESETn`), pure synchronous D-FFs with zero latches and zero gated clocks.
 
-### G. System Control Block & Dual-Mode Bootloader (`boot_mode` Strap Pin)
-- **External Boot Mode Strap (`boot_mode` on SW1 / Pin V16)**:
-  - Synchronously sampled and debounced with a 16-cycle hold window on system reset deassertion by `sysctrl_apb.sv` (Base: `0x1008_0000`).
-  - **Mode 0 (`SW1 = 0`) — Boot from Internal ROM**:
-    - The CPU vectors to `0x0000_1000`, runs internal ROM self-test and executes `main()` directly in ROM, reporting completion status via scratchpad register `0x1008_0014`.
-  - **Mode 1 (`SW1 = 1`) — Boot from External SPI Flash**:
-    - The Boot ROM First-Stage Bootloader (FSBL) activates the uncore SPI master (`0x1004_0000`), asserts chip select `SPICS[0] = 0`, sends READ command `0x03` with 24-bit address `0x000000`, sequentially copies firmware code into Instruction SRAM (`0x8000_0000`), deasserts CS, and executes `jr 0x8000_0000` to start execution from RAM.
+### G. System Control Block (reset controller) & SPI Boot ROM
+- **No boot pin (R12, 2026-12-10).** `boot_mode` (SW1 / V16) was removed. After every system reset the boot ROM at `0x0000_1000` initialises the SPI master (`0x1004_0000`), reads a "BOOT" stream from the SPI partner on PMOD JC, copies it into RAM and jumps to the entry. The stream content ([test] or [ext boot ROM][test]) decides the flow.
+- **Reset controller (`sysctrl_apb.sv`, Base `0x1008_0000`, instantiated at the SoC top).** The pad reset (`reset_btn` OR MMCM not locked) goes only into SYSCTRL. SYSCTRL then drives three resets:
+  - the system reset: asynchronous assert, release 2 + 16 clocks after the pad;
+  - the core reset: system reset, debugger core reset or soft core reset pulse;
+  - the peripheral reset: system reset or `RESET_CTRL[1]`.
 - **Dynamic Reset Vector & ROM Remapping**:
-  - `SYSCTRL_RESET_VEC` (`0x1008_0004`): Register only, **not connected to the core**. The reset PC is fixed: a system or SYSCTRL soft reset starts at `0x0000_1000` (boot ROM), and a debugger core reset (`C 0201` / `C 0101`) always starts at `0x8000_0000` (IRAM).
+  - `SYSCTRL_RESET_VEC` (`0x1008_0004`): wired to the core. It is the first fetch after a system reset (default `0x0000_1000`, boot ROM) or a SYSCTRL soft core reset (`RESET_CTRL[0]` = 1, a 16-cycle pulse). A debugger core reset (`C 0201` / `C 0101`) always starts at `0x8000_0000` (IRAM).
   - `SYSCTRL_REMAP_CTRL` (`0x1008_000C`): Aliases `0x0000_0000 - 0x0000_7FFF` to Instruction SRAM, allowing legacy 0x0-based vectors without modifying core datapath.
 
 ---
@@ -98,7 +97,6 @@ fpga/
 | `clk` | **Pin W5** | Input | 100 MHz on-board oscillator (MMCM produces 50 MHz `clk_soc`) |
 | `reset_btn` | **Pin U18 (btnC)** | Input | Center pushbutton (active-high system reset; OR'd with MMCM lock) |
 | `dbg_sel` | **Pin V17 (SW0)** | Input | Slide switch: `0` (Down) = UART, `1` (Up) = FT1248 |
-| `boot_mode` | **Pin V16 (SW1)** | Input | Slide switch: `0` (Down) = Boot Internal ROM, `1` (Up) = Boot SPI Flash |
 | `uart_rx` | **Pin B18 (on-board micro-USB)** | Input | Debugger UART RX (from host PC via the Basys 3 USB-UART) |
 | `uart_tx` | **Pin A18 (on-board micro-USB)** | Output | Debugger UART TX (to host PC via the Basys 3 USB-UART) |
 | `ft1248_clk` | **PMOD JB Pin 1 (A14)** | Output | FT1248 Serial Clock (SCLK to FT232H) |
@@ -107,8 +105,16 @@ fpga/
 | `ft1248_miosio` | **PMOD JB Pin 4 (B16)** | Inout | FT1248 Bidirectional Serial Data Bus |
 | `UARTSin` | **PMOD JA Pin 1 (J1)** | Input | Application UART RX (connect to USB-UART dongle TXD) |
 | `UARTSout` | **PMOD JA Pin 2 (L2)** | Output | Application UART TX (connect to USB-UART dongle RXD) |
+| `UARTRTSb` | **PMOD JA Pin 3 (J2)** | Output | 16550 RTS# (`MCR[1]`), R13 |
+| `UARTCTSb` | **PMOD JA Pin 4 (G2)** | Input | 16550 CTS# (`MSR[4]`), pull-down (asserted when open), R13 |
+| `UARTDTRb` | **PMOD JA Pin 7 (H1)** | Output | 16550 DTR# (`MCR[0]`), R13 |
+| `UARTDSRb` | **PMOD JA Pin 8 (K2)** | Input | 16550 DSR# (`MSR[5]`), pull-up, R13 |
+| `UARTDCDb` | **PMOD JA Pin 9 (H2)** | Input | 16550 DCD# (`MSR[7]`), pull-up, R13 |
+| `UARTRIb` | **PMOD JA Pin 10 (G3)** | Input | 16550 RI# (`MSR[6]`), pull-up, R13 |
 | `led_core_halted` | **Pin U16 (LED 0)** | Output | Status LED (lit when CPU core is halted by debugger) |
 | `led_dbg_sel` | **Pin E19 (LED 1)** | Output | Status LED (lit when FT1248 mode is selected) |
+| `led_uart_out1` | **Pin U19 (LED 2)** | Output | Lit while 16550 OUT1# is asserted (`MCR[2]`), R13 |
+| `led_uart_out2` | **Pin V19 (LED 3)** | Output | Lit while 16550 OUT2# is asserted (`MCR[3]`), R13 |
 | `led_rx_detect` | **Pin L1 (LED 15)** | Output | UART RX Activity / Prompt `]` Detector (Blinks ~200ms on any byte, latches ON upon detecting `]`) |
 
 ---

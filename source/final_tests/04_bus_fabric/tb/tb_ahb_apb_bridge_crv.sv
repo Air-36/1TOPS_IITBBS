@@ -25,7 +25,6 @@ module tb_ahb_apb_bridge_crv;
     wire                HREADYOUT;
 
     wire                PCLK;
-    wire                PRESETn;
     wire [PERIPHS-1:0]  PSEL;
     wire                PWRITE;
     wire                PENABLE;
@@ -61,7 +60,6 @@ module tb_ahb_apb_bridge_crv;
         .HREADYOUT(HREADYOUT),
 
         .PCLK(PCLK),
-        .PRESETn(PRESETn),
         .PSEL(PSEL),
         .PWRITE(PWRITE),
         .PENABLE(PENABLE),

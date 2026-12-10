@@ -19,12 +19,13 @@ module controller_top;
         .CSRRead      (intf.CSRRead),
         .CSRWrite     (intf.CSRWrite),
         .mretD        (intf.mretD),
-        .wfiD         (intf.wfiD),
         .ecallD       (intf.ecallD),
         .ebreakD      (intf.ebreakD),
         .IllegalInstrD(intf.IllegalInstrD),
         .FenceID      (intf.FenceID)
     );
+    // R12: wfiD is internal to the privileged decoder now; tap it for the scoreboard
+    assign intf.wfiD = dut.pd.wfiD;
 
     initial begin
         uvm_config_db#(virtual controller_if)::set(null, "*", "vif", intf);

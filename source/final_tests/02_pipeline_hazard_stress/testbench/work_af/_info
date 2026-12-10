@@ -1,0 +1,702 @@
+m255
+K4
+z2
+!s12c _opt
+Z0 !s99 nomlopt
+!s11f vlog 2023.4_5 2025.06, Jun 12 2025
+13
+!s112 1.1
+!i10d 8192
+!i10e 25
+!i10f 100
+cModel Technology
+Z1 d/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/final_tests/02_pipeline_hazard_stress/testbench
+T_opt
+!s110 1796884172
+VE^;HAQUH[5WC8EB6d5ZSd2
+04 15 4 work tb_access_fault fast 0
+=1-000ae431a4f1-6b1a46cc-404d7-16b133
+R0
+!s12f OEM100
+!s12b OEM100
+!s124 OEM100
+o-quiet -auto_acc_if_foreign -work work_af
+Z2 tCvgOpt 0
+n@_opt
+OL;O;2023.4_5;77
+vadder
+Z3 2/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/adder.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/ahbinterface.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/alu_decoder.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/alu.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/branching_unit.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/controller.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/csr_file.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/datapath.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/ebu.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/hazard.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/imm_extend.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/main_decoder.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/mux2.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/mux3.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/mux5.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/pl_reg_de.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/pl_reg_em.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/pl_reg_fd.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/pl_reg_mw.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/priv_decoder.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/reg_file.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/reset_ff.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/subword_unit.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/trap_unit.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/main/riscv_cpu.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/final_tests/02_pipeline_hazard_stress/testbench/tb_access_fault.sv
+Z4 DXx6 sv_std 3 std 0 22 9oUSJO;AeEaW`l:M@^WG92
+Z5 !s110 1796884171
+!i10b 1
+!s100 h@`SaC:4MfK:ID?dzj0`_1
+IkOeg3360OOezVjfMJnke80
+S1
+R1
+Z6 w1794315190
+8/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/adder.v
+F/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/adder.v
+!i122 0
+Z7 L0 1 9
+Z8 VDg1SIo80bB@j0V0VzS_@n1
+Z9 OL;L;2023.4_5;77
+r1
+!s85 0
+31
+Z10 !s108 1796884171.000000
+Z11 !s107 /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/final_tests/02_pipeline_hazard_stress/testbench/tb_access_fault.sv|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/main/riscv_cpu.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/trap_unit.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/subword_unit.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/reset_ff.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/reg_file.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/priv_decoder.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/pl_reg_mw.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/pl_reg_fd.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/pl_reg_em.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/pl_reg_de.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/mux5.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/mux3.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/mux2.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/main_decoder.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/imm_extend.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/hazard.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/ebu.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/datapath.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/csr_file.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/controller.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/branching_unit.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/alu.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/alu_decoder.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/ahbinterface.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/adder.v|
+Z12 !s90 -sv|-timescale|1ns/1ps|-work|work_af|+incdir+/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/main|+incdir+/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/adder.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/ahbinterface.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/alu_decoder.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/alu.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/branching_unit.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/controller.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/csr_file.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/datapath.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/ebu.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/hazard.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/imm_extend.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/main_decoder.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/mux2.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/mux3.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/mux5.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/pl_reg_de.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/pl_reg_em.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/pl_reg_fd.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/pl_reg_mw.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/priv_decoder.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/reg_file.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/reset_ff.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/subword_unit.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/trap_unit.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/main/riscv_cpu.v|/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/final_tests/02_pipeline_hazard_stress/testbench/tb_access_fault.sv|
+!i113 0
+Z13 o-sv -timescale 1ns/1ps -work work_af -L mtiAvm -L mtiRnm -L mtiOvm -L mtiUvm -L mtiUPF -L infact
+Z14 !s92 -sv -timescale 1ns/1ps -work work_af +incdir+/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/main +incdir+/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components -L mtiAvm -L mtiRnm -L mtiOvm -L mtiUvm -L mtiUPF -L infact
+R2
+vahbinterface
+R3
+R4
+R5
+!i10b 1
+!s100 e:7fOR4SYX1l3zaOXY7R[2
+InKPTg<bYWlzmVF[0iFGVZ3
+S1
+R1
+w1796827161
+8/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/ahbinterface.v
+F/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/ahbinterface.v
+!i122 0
+L0 7 167
+R8
+R9
+r1
+!s85 0
+31
+R10
+R11
+R12
+!i113 0
+R13
+R14
+R2
+valu
+R3
+R4
+R5
+!i10b 1
+!s100 >ZB3h887ml`RFAP>gDSl22
+Ih3^F8?mY^5h53dLiZLN]o2
+S1
+R1
+R6
+8/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/alu.v
+F/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/alu.v
+!i122 0
+L0 1 36
+R8
+R9
+r1
+!s85 0
+31
+R10
+R11
+R12
+!i113 0
+R13
+R14
+R2
+valu_decoder
+R3
+R4
+R5
+!i10b 1
+!s100 7QT_zm77hYBn4@c4hGbXh3
+I39cRCc3LBXVN8C:j^Vf<f2
+S1
+R1
+R6
+8/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/alu_decoder.v
+F/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/alu_decoder.v
+!i122 0
+L0 1 33
+R8
+R9
+r1
+!s85 0
+31
+R10
+R11
+R12
+!i113 0
+R13
+R14
+R2
+vbranching_unit
+R3
+R4
+R5
+!i10b 1
+!s100 FOPFQ4N?XH:N2n`3QWazA2
+I0RmLj?h5bbIZCF=ENfgTE3
+S1
+R1
+R6
+8/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/branching_unit.v
+F/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/branching_unit.v
+!i122 0
+Z15 L0 1 21
+R8
+R9
+r1
+!s85 0
+31
+R10
+R11
+R12
+!i113 0
+R13
+R14
+R2
+vcontroller
+R3
+R4
+R5
+!i10b 1
+!s100 4fB>H=N^8B<QFS87@Gkc_0
+IQ5j5b<LkCjYmhAHQOTiUm1
+S1
+R1
+Z16 w1796845441
+8/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/controller.v
+F/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/controller.v
+!i122 0
+L0 7 121
+R8
+R9
+r1
+!s85 0
+31
+R10
+R11
+R12
+!i113 0
+R13
+R14
+R2
+vcsr_file
+R3
+R4
+R5
+!i10b 1
+!s100 jd`;Az@9Mk=kD[zQER6iM3
+IZDd7m?zD=f@gkk^0WR=5@2
+S1
+R1
+w1796845561
+8/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/csr_file.v
+F/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/csr_file.v
+!i122 0
+L0 7 216
+R8
+R9
+r1
+!s85 0
+31
+R10
+R11
+R12
+!i113 0
+R13
+R14
+R2
+vdatapath
+R3
+R4
+R5
+!i10b 1
+!s100 ^=Z1fB8FGGS?Z==95]a7g3
+IHT1U7Xb5`K<7PKlYM^E_71
+S1
+R1
+Z17 w1796883024
+8/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/datapath.v
+F/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/datapath.v
+!i122 0
+L0 6 618
+R8
+R9
+r1
+!s85 0
+31
+R10
+R11
+R12
+!i113 0
+R13
+R14
+R2
+vebu
+R3
+R4
+R5
+!i10b 1
+!s100 0Y_]KJoP<TTXTV7Z1ibO^3
+Id5aB=87^ZnBa3Vg:b;RLE2
+S1
+R1
+w1796786279
+8/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/ebu.v
+F/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/ebu.v
+!i122 0
+L0 23 142
+R8
+R9
+r1
+!s85 0
+31
+R10
+R11
+R12
+!i113 0
+R13
+R14
+R2
+vhazard
+R3
+R4
+R5
+!i10b 1
+!s100 mV9PQI?>M2:AYeLh2VC8b2
+Im8DDfnYT7<X3[gcgK[hKT3
+S1
+R1
+w1796786278
+8/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/hazard.v
+F/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/hazard.v
+!i122 0
+L0 7 79
+R8
+R9
+r1
+!s85 0
+31
+R10
+R11
+R12
+!i113 0
+R13
+R14
+R2
+vimm_extend
+R3
+R4
+R5
+!i10b 1
+!s100 KHC2@mNKH^64_]0B;OeZ52
+IkYiijJBNDY2cACN@nmBJD1
+S1
+R1
+R6
+8/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/imm_extend.v
+F/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/imm_extend.v
+!i122 0
+R15
+R8
+R9
+r1
+!s85 0
+31
+R10
+R11
+R12
+!i113 0
+R13
+R14
+R2
+vmain_decoder
+R3
+R4
+R5
+!i10b 1
+!s100 j>1^1K750bfS;Dj:g:6L51
+I1S^ZFJ20<NUeJFhP^<Hgj2
+S1
+R1
+R6
+8/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/main_decoder.v
+F/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/main_decoder.v
+!i122 0
+L0 7 44
+R8
+R9
+r1
+!s85 0
+31
+R10
+R11
+R12
+!i113 0
+R13
+R14
+R2
+vmux2
+R3
+R4
+R5
+!i10b 1
+!s100 ]OXn7B@MPX78cLIbG46Jn2
+IL>Am;ZFHWgcNzdKT;EWkn0
+S1
+R1
+R6
+8/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/mux2.v
+F/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/mux2.v
+!i122 0
+R7
+R8
+R9
+r1
+!s85 0
+31
+R10
+R11
+R12
+!i113 0
+R13
+R14
+R2
+vmux3
+R3
+R4
+R5
+!i10b 1
+!s100 lIH8C[GcFL]o:G:FOZ?802
+Iz[<U4QcV0IDza^Z@3L9dQ0
+S1
+R1
+R6
+8/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/mux3.v
+F/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/mux3.v
+!i122 0
+R7
+R8
+R9
+r1
+!s85 0
+31
+R10
+R11
+R12
+!i113 0
+R13
+R14
+R2
+vmux5
+R3
+R4
+R5
+!i10b 1
+!s100 gITB?LhIzX@E5C;eTSOW@0
+I22<Of77iYY?4QbKBU56FE0
+S1
+R1
+R6
+8/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/mux5.v
+F/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/mux5.v
+!i122 0
+L0 1 18
+R8
+R9
+r1
+!s85 0
+31
+R10
+R11
+R12
+!i113 0
+R13
+R14
+R2
+vpl_reg_de
+R3
+R4
+R5
+!i10b 1
+!s100 P`Im]oH_K62=jN9G;OB461
+Io4?<HMf:UCKdK8bQYhEC83
+S1
+R1
+Z18 w1796845442
+8/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/pl_reg_de.v
+F/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/pl_reg_de.v
+!i122 0
+L0 6 127
+R8
+R9
+r1
+!s85 0
+31
+R10
+R11
+R12
+!i113 0
+R13
+R14
+R2
+vpl_reg_em
+R3
+R4
+R5
+!i10b 1
+!s100 gaS;QJS0EhV5H:TAbA`d33
+IJij`MLm[QX`a7mIh:ZG3e2
+S1
+R1
+R18
+8/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/pl_reg_em.v
+F/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/pl_reg_em.v
+!i122 0
+L0 6 105
+R8
+R9
+r1
+!s85 0
+31
+R10
+R11
+R12
+!i113 0
+R13
+R14
+R2
+vpl_reg_fd
+R3
+R4
+R5
+!i10b 1
+!s100 Zo?;4WHVDWQTd@Q=2G4zS3
+IFS?6i<@`oUXkamDi5K9E33
+S1
+R1
+w1796827172
+8/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/pl_reg_fd.v
+F/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/pl_reg_fd.v
+!i122 0
+L0 1 52
+R8
+R9
+r1
+!s85 0
+31
+R10
+R11
+R12
+!i113 0
+R13
+R14
+R2
+vpl_reg_mw
+R3
+R4
+R5
+!i10b 1
+!s100 XD7D6JP=kE3k7[LRl?V061
+I5eQ2:W^R?2BE_^J6_ZCeQ1
+S1
+R1
+w1796845449
+8/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/pl_reg_mw.v
+F/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/pl_reg_mw.v
+!i122 0
+L0 6 43
+R8
+R9
+r1
+!s85 0
+31
+R10
+R11
+R12
+!i113 0
+R13
+R14
+R2
+vpriv_decoder
+R3
+R4
+R5
+!i10b 1
+!s100 B3V=TdSjdAb1;GU@<ZKVm2
+I6n2]manYWcHhc1UV6l@f00
+S1
+R1
+R16
+8/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/priv_decoder.v
+F/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/priv_decoder.v
+!i122 0
+L0 7 39
+R8
+R9
+r1
+!s85 0
+31
+R10
+R11
+R12
+!i113 0
+R13
+R14
+R2
+vreg_file
+R3
+R4
+R5
+!i10b 1
+!s100 Tck8B2[><nQ]hCaT?ekLh0
+ICN_e`T@`kfU8P3gdDh52]1
+S1
+R1
+w1796845536
+8/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/reg_file.v
+F/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/reg_file.v
+!i122 0
+L0 1 46
+R8
+R9
+r1
+!s85 0
+31
+R10
+R11
+R12
+!i113 0
+R13
+R14
+R2
+vreset_ff
+R3
+R4
+R5
+!i10b 1
+!s100 jYLBY[bm8Nj;c@1ffeFk92
+IP0GTaNY1VMk7>>916mjQ;2
+S1
+R1
+w1796845479
+8/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/reset_ff.v
+F/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/reset_ff.v
+!i122 0
+L0 1 20
+R8
+R9
+r1
+!s85 0
+31
+R10
+R11
+R12
+!i113 0
+R13
+R14
+R2
+vriscv_cpu
+R3
+R4
+R5
+!i10b 1
+!s100 f7CaK>LAJQK;D0oA@lYnI2
+IhUZ<ZVmJGW?1aO=Mf]J_X1
+S1
+R1
+w1796845480
+8/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/main/riscv_cpu.v
+F/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/main/riscv_cpu.v
+!i122 0
+L0 6 170
+R8
+R9
+r1
+!s85 0
+31
+R10
+R11
+R12
+!i113 0
+R13
+R14
+R2
+vsubword_unit
+R3
+R4
+R5
+!i10b 1
+!s100 dhYDo:?>g`b<Y4_?bGOeV1
+I<`6g8CnjJmC^6NA1UcZ[m1
+S1
+R1
+R6
+8/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/subword_unit.v
+F/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/subword_unit.v
+!i122 0
+L0 10 66
+R8
+R9
+r1
+!s85 0
+31
+R10
+R11
+R12
+!i113 0
+R13
+R14
+R2
+vtb_access_fault
+R3
+R4
+R5
+!i10b 1
+!s100 KKWV]jN@U7lkEAa8Hj6HU2
+I;meg_OczB11=6CVXceoP63
+S1
+R1
+w1796845636
+8/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/final_tests/02_pipeline_hazard_stress/testbench/tb_access_fault.sv
+F/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/final_tests/02_pipeline_hazard_stress/testbench/tb_access_fault.sv
+!i122 0
+L0 30 202
+R8
+R9
+r1
+!s85 0
+31
+R10
+R11
+R12
+!i113 0
+R13
+R14
+R2
+vtrap_unit
+R3
+R4
+R5
+!i10b 1
+!s100 nANgo9P]>9dzclh@E^<kB0
+IcWcNWBCHT^14F3HFnzoa=0
+S1
+R1
+R17
+8/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/trap_unit.v
+F/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/trap_unit.v
+!i122 0
+L0 8 146
+R8
+R9
+r1
+!s85 0
+31
+R10
+R11
+R12
+!i113 0
+R13
+R14
+R2

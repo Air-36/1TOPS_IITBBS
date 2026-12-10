@@ -12,11 +12,7 @@ module csr_file #(parameter WIDTH = 32) (
     input  [2:0]              Funct3M,       // funct3 field from InstrM[14:12]
     input  [WIDTH-1:0]        SrcAM,         // Forwarded register operand rs1
     input  [4:0]              uimmM,         // 5-bit immediate from InstrM[19:15]
-    // spyglass disable_block W240
-    // SMD: Input declared but not read
-    // SJ: Lower address bits PCM[1:0] unused due to 32-bit instruction word alignment
     input  [WIDTH-1:0]        PCM,           // Program counter in Memory stage
-    // spyglass enable_block W240
     input                     CSRReadM,      // Active when reading CSR
     input                     CSRWriteM,     // Qualified write enable from controller
     output reg [WIDTH-1:0]    CSRReadValM,   // Old CSR value read out
@@ -47,7 +43,9 @@ module csr_file #(parameter WIDTH = 32) (
 
     // spyglass disable_block W528
     // SMD: Variable set but not read
-    // SJ: Explicitly consume unread port bits to prevent W240 SignalUsageReport warning
+    // SJ: Reads, on purpose, input bits this module does not need, so they are not reported
+    //     as unused (W240); this wire itself is never read (W528, waived here). Unused bits:
+    //     PCM[1:0]: always 0, instructions are 4-byte aligned (no C extension).
     wire unused_ok = &{1'b0, PCM[1:0], 1'b0};
     // spyglass enable_block W528
 

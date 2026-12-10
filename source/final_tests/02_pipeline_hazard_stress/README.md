@@ -19,9 +19,11 @@ This subsystem exercises the microarchitectural behavior and corner cases of the
 4. **`exception_trap_stress.S`**:
    * Tests synchronous exception handling for `ecall`, `ebreak`, and invalid/illegal opcodes.
 5. **`subword_access_stress.S`**:
-   * Stresses AHB byte write strobes (`HWSTRB`) and subword load alignments (`lb`, `lbu`, `lh`, `lhu`, `sw`, `sh`, `sb`) across unaligned byte addresses.
+   * Stresses AHB byte write strobes (`HWSTRB`) and subword load alignments (`lb`, `lbu`, `lh`, `lhu`, `sw`, `sh`, `sb`) at every legal byte and halfword offset (misaligned accesses trap since R14, see 7).
 6. **`apb_bus_stress.S`**:
    * Fires continuous, back-to-back non-idle transfers across the AHB-to-APB bridge into GPIO, UART, and CLINT registers to verify wait-state insertion and protocol compliance.
+7. **`misaligned_ldst_stress.S`** (R14, `make test_misaligned_ldst`):
+   * Misaligned `lw`/`lh`/`lhu` trap with cause 4 and `sw`/`sh` with cause 6 (`mepc` = the access, `mtval` = the address). Checks that rd is not written, memory is unchanged, the next instruction runs once, an older store still lands, a misaligned access to an unmapped address is never issued (cause 4/6, not 5/7), and that aligned subword accesses still work. Fail codes 901–911.
 
 ---
 

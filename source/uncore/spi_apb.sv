@@ -7,11 +7,7 @@ module spi_apb #(
 )(
   input  logic                PCLK, PRESETn,
   input  logic                PSEL,
-  // spyglass disable_block W240
-  // SMD: Input declared but not read
-  // SJ: PADDR[1:0] unused due to word-aligned register offsets
   input  logic [7:0]          PADDR,
-  // spyglass enable_block W240
   input  logic [XLEN-1:0]     PWDATA,
   input  logic                PWRITE,
   input  logic                PENABLE,
@@ -26,7 +22,9 @@ module spi_apb #(
 
   // spyglass disable_block W528
   // SMD: Variable set but not read
-  // SJ: Explicitly consume unread port bits to prevent W240 SignalUsageReport warning
+  // SJ: Reads, on purpose, input bits this module does not need, so they are not reported
+  //     as unused (W240); this wire itself is never read (W528, waived here). Unused bits:
+  //     PADDR[1:0]: all SPI registers are word registers.
   wire unused_ok = &{1'b0, PADDR[1:0], 1'b0};
   // spyglass enable_block W528
 
@@ -280,7 +278,8 @@ module spi_apb #(
     .rempty(TransmitFIFOEmpty),
     // spyglass disable_block W287b
     // SMD: Instance output port is not connected
-    // SJ: TX write watermark unused; only read watermark triggers interrupt
+    // SJ: spi_fifo is used twice; the TX FIFO uses rwatermark (TX interrupt) but not wwatermark,
+    //     the RX FIFO uses wwatermark. The port cannot be removed from the shared module.
     .wwatermark(),
     // spyglass enable_block W287b
     .rwatermark(TransmitReadMark)
@@ -314,14 +313,15 @@ module spi_apb #(
     .rdata(ReceiveData[7:0]),
     // spyglass disable_block W287b
     // SMD: Instance output port is not connected
-    // SJ: RX FIFO full status and read watermark unused by SPI peripheral
+    // SJ: spi_fifo is used twice; wfull is used by the TX FIFO (TXDATA full flag) but not by the
+    //     RX FIFO (a full RX FIFO drops nothing: the master only clocks when TX has data).
     .wfull(),
     // spyglass enable_block W287b
     .rempty(ReceiveFIFOEmpty),
     .wwatermark(ReceiveWriteMark),
     // spyglass disable_block W287b
     // SMD: Instance output port is not connected
-    // SJ: RX read watermark unused
+    // SJ: rwatermark is used by the TX FIFO only; the RX interrupt uses wwatermark.
     .rwatermark()
     // spyglass enable_block W287b
   );

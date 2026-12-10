@@ -110,9 +110,8 @@ module spi_controller (
   assign EndTransmission = TransmitFIFOEmpty & EndOfFrame;
   assign Phase = SckMode[0];
 
-  // spyglass disable_block Reset_check07
-  // SMD: Preset/Clear pin of sequential element is driven by combinational logic
-  // SJ: SPICLK reset value depends on CPOL polarity mode (SckMode[1]), which is static during reset
+  // R12: the Reset_check07 waiver that was here is removed. SPICLK's reset value is the constant 0
+  // since 2026-11-14 (it used to be SckMode[1]), so no flop has a signal-dependent reset any more.
   always_ff @(posedge PCLK or negedge PRESETn) begin
     if (~PRESETn) begin
       DivCounter <= 12'b0;
@@ -162,7 +161,6 @@ module spi_controller (
       end
     end
   end
-  // spyglass enable_block Reset_check07
 
   // The very last bit in a frame of any length.
   assign LastBit = (BitNum == FrameLength - 4'b1);

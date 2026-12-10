@@ -137,7 +137,7 @@ module tb_signal_level;
     // APB Bus Protocol Assertion Checker
     apb_protocol_checker apb_chk (
         .PCLK(soc.uncore.bridge.PCLK),
-        .PRESETn(soc.uncore.bridge.PRESETn),
+        .PRESETn(soc.HRESETn),          // R12: the bridge has no PRESETn output; APB runs on the system reset
         .PSEL(soc.uncore.bridge.PSEL != 4'b0000),
         .PENABLE(soc.uncore.bridge.PENABLE),
         .PADDR(soc.uncore.bridge.PADDR),

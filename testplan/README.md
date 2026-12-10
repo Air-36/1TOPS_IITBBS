@@ -92,14 +92,14 @@ Status column: the state of the evidence in this plan, not the checklist cell. *
 |---|---|---|---|---|
 | 5.1 | ISS comparison, clear fail on mismatch | S-ARCH-1..7 (Spike signatures) | `std01` 45/45 | Met |
 | 5.2 | official ISA tests 100 % (rv32ui) | S-ARCH-1..3, S-BRK-1 | `std01`, `std02` 22/22 | **Partial** (G3-3: Berkeley tests are local re-implementations, 17 rv32ui tests missing) |
-| 5.3 | machine-mode trap and interrupt tests | S-ARCH-4/5, C-IRQ-1/2, C-EXC-1..3 | `std01`, `suite02` | Met |
+| 5.3 | machine-mode trap and interrupt tests | S-ARCH-4/5, C-IRQ-1/2, C-EXC-1..4 (C-EXC-4: access faults, R10) | `std01`, `suite02` | Met |
 | 5.4 | riscv-dv integrated | S-RND-1 | `std06` 5/5 | **Partial** (G3-1: not riscv-dv) |
 | 5.5 | riscv-dv regression, N seeds agreed with coach | — | one fixed seed | **Open** (G3-1) |
 | 5.6 | memory latency randomisation, flush/back-pressure | S-LAT-1, S-ARCH-7, S-BRK-2, S-RND-2 | sweep 135/135, waitrand steps | Met (Questa; VCS re-run needed) |
 | 5.7 | Dhrystone/CoreMark with score | S-BM-1..3 | 0.71 DMIPS/MHz; CoreMark ≈ 0.75/MHz (1 iteration) | Met (G3-6 note) |
 | 5.8 | instruction, hazard, delay-bucket coverage | coverage_plan §2.2 | — | **Open** (G3-7) |
 | 5.9 | core code coverage ≥ 95 % | coverage_plan §3 | — | **Open** |
-| 5.10 | P0/P1 bugs fixed and re-verified | N2, N3, N8, N9, N10, N11 regression checks | all pass | Partial: team approval pending; **new candidate G3-5** (misaligned load/store) |
+| 5.10 | P0/P1 bugs fixed and re-verified | N2, N3, N8, N9, N10, N11 regression checks | all pass | Partial: team approval pending; **G3-5** (misaligned load/store) fixed by R14, verification pending |
 
 ### G6 (Phases 4–5)
 
@@ -111,7 +111,7 @@ Status column: the state of the evidence in this plan, not the checklist cell. *
 | 6.4 | TX and RX per peripheral against its VIP | X-IP-1/5/6, X-SOC-4, F-GPIO-1, F-UART-1, F-SPI-1, F-P05-1/2 | UVM, suite 05 | **Partial** (G4-1 UART RX, G4-2 SPI VIP) |
 | 6.5 | every interrupt source end to end, masking, priority | X-IP-1..3, X-SOC-4..6, F-IRQ-1..3, F-P05-3/4 | UVM, suite 05 | Met |
 | 6.6 | bus bridge: ordering, responses, alignment, byte enables | X-FAB-1..5, X-SOC-2, X-SOC-10 | suite 04, UVM 8, 27 | Met |
-| 6.7 | every range hit, unmapped returns the defined error | X-SOC-3, D-SOC-11 | UVM 9, suite 08 S11.1 | Partial: depends on §10.4.3 decision (G4-3) |
+| 6.7 | every range hit, unmapped returns the defined error | X-SOC-3, D-SOC-11, C-AF-SOC (core faults via the real uncore) | UVM 9, suite 08 S11.1, suite 02 | Met after R11 (AHB ERROR); pending G1 1.8 text and the server re-run |
 | 6.8 | long random peripheral traffic + interrupts | X-SOC-8, X-SOC-15 | UVM 14, 32 | Met |
 | 6.9 | boot from internal ROM | B-E2E-1/3/4, B-SYS-1, B-SOC-1 | suite 09, suite 05, UVM 24 | Met (wording G6-1) |
 | 6.10 | boot from external SPI | B-E2E-2/8/9, B-SYS-2, B-SOC-2 | suite 09, suite 05, UVM 25 | Met (wording G6-1) |
@@ -131,8 +131,9 @@ Ordered by impact on sign-off. Nothing here has been changed in the testbenches 
 
 | # | Gap | Affects | Plan |
 |---|---|---|---|
+| 0a | **Suite 05 `test_plic` reads its test table from the unmapped gap** (program larger than IRAM): a false PASS before R11, a timeout FAIL since R11 (correct). | 6.5 | G5-9 |
 | 0 | **Testbench bug: suite 07 can never fail** (a failing or timed-out C program still gives PASS). Current results were checked by hand and are real passes. | 0.7, 6.12 | G5-8 |
-| 1 | **Possible RTL bug (new):** misaligned loads/stores are neither supported nor trapped (no cause 4/6; wrong data and unaligned AHB transfers). Found by code reading; the arch tests `misalign-{lh,lhu,lw,sh,sw}-01` would confirm it. | 5.10, 5.3 | G3-5 |
+| 1 | **Fixed by R14 (2026-12-10), to be verified:** misaligned loads/stores now trap (cause 4/6, `mtval` = address) and are never issued on the bus. Directed test `test_misaligned_ldst` (suite 02, C-EXC-4); the privilege arch tests `misalign-{lh,lhu,lw,sh,sw}-01` can confirm it against Spike. | 5.10, 5.3 | G3-5 |
 | 2 | Simulation results come from Questa; only VCS is accepted. | every G4–G6 item | G3-8, G5-7 |
 | 3 | No core-level functional coverage; no coverage numbers archived anywhere. | 4.9, 4.14, 5.8, 5.9, 6.3, 6.15, 6.16 | G2-1, G3-7, G4-4, coverage_plan |
 | 4 | "riscv-dv" step is a local generator with one fixed seed; no seed sweep. | 5.4, 5.5 | G3-1 |
@@ -140,7 +141,7 @@ Ordered by impact on sign-off. Nothing here has been changed in the testbenches 
 | 6 | Berkeley tests are local re-implementations; 17 official rv32ui tests missing. | 5.2 | G3-3 |
 | 7 | No unit bench for the PC unit. | 4.1 | G1-1 |
 | 8 | UART RX not driven by a VIP; SPI has no VIP. | 6.4 | G4-1, G4-2 |
-| 9 | Unmapped access returns OKAY + `0xDEADC0DE`, the checklist asks for an error. | 1.8, 6.7 | G4-3 |
+| 9 | ~~Unmapped access returns OKAY~~ Closed by R11 (AHB ERROR); only the G1 1.8 text is left. | 1.8, 6.7 | G4-3 |
 | 10 | Applicable arch tests not run (`fence-01` in std01, `misalign1-jalr`, `Fencei`, privilege misalign branch/jump tests). | 5.2, 5.3 | G3-4 |
 | 11 | Unit bench depth: ALU mixed corners, shifts > 31 not counted, immediates, sub-word offsets. | 4.4, 4.7 | G1-2..G1-5 |
 | 12 | Dead or unrun checks: suite 06 assertions not bound; `tb_hwstrb_regression.sv` and `tops_soc_periph_01.S` never run; debugger block SVA only in Verilator. | quality | GD-2, GD-3, GD-4, G5-3 |

@@ -42,7 +42,7 @@ module tb_spi_boot_e2e;
   wire SPICLK, SPIOut, SPIIn;
 
   riscv_soc_ahb #(.CLK_FREQ(CLK_FREQ), .BAUD_RATE(BAUD)) soc (
-    .clk(clk), .reset(reset), .boot_mode(1'b0),
+    .clk(clk), .reset(reset),
     .MExtInt(1'b0), .TrapM(), .mretM(), .PCW(), .ResultW(),
     .GPIOIN(32'd0), .GPIOOUT(), .GPIOEN(), .UARTSin(1'b1), .UARTSout(),
     .SPIIn(SPIIn), .SPIOut(SPIOut), .SPICS(SPICS), .SPICLK(SPICLK),
@@ -452,14 +452,18 @@ module tb_spi_boot_e2e;
     // ---- S6: boot, then SYSCTRL soft core reset -> back through the boot ROM, boots again
     else if (scen == "s6") begin
       boot_and_check(1'b0, "mode-0 boot");
-      $display("  -- partner reloaded, SYSCTRL soft core reset: 0x1008_0000 <= 2, then 3");
+      // R12: RESET_CTRL[0] is a self-clearing 16-cycle pulse (write 1); the core restarts at
+      // RESET_VEC (0x1000) by itself. The core is halted first so boot 1's image can be wiped
+      // before it restarts, then resumed.
+      $display("  -- partner reloaded, halt, SYSCTRL soft core reset: 0x1008_0000 <= 1, resume");
       partner.reload();
       dmem_wr(RESULT_ADDR, 32'd0);
       cr0 = core_resets;
-      adp_hex("A", 32'h1008_0000); adp_hex("W", 32'h0000_0002);   // core reset on, peripherals running
-      scrub_rams(); clear_marks();                   // core held in reset: wipe boot 1's image
+      adp_text("C 0202", 6);                         // halt the core
+      scrub_rams(); clear_marks();                   // wipe boot 1's image
       begin_boot();
-      adp_hex("A", 32'h1008_0000); adp_hex("W", 32'h0000_0003);   // release (W auto-increments A)
+      adp_hex("A", 32'h1008_0000); adp_hex("W", 32'h0000_0001);   // soft core reset pulse
+      adp_text("C 0102", 6);                         // resume: the core starts at RESET_VEC
       boot_and_check(1'b0, "boot after soft reset");
       check(core_resets == cr0 + 1,            "the core went through one reset");
     end

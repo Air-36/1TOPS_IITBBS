@@ -13,7 +13,7 @@ interface soc_ctrl_if (
     logic        test_failed;
     logic        plic_armed;
     logic [31:0] error_code;
-    logic        boot_mode_pin;
+    logic        boot_ext_rom;      // stream is [ext boot ROM][test] (+BOOT_EXT_ROM); was boot_mode_pin
 
     // Test-controlled system reset (6.14): the testbench resets the SoC with
     // power-on reset OR test_reset, and reloads the RAM images during each test reset.

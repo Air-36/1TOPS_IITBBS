@@ -7,12 +7,8 @@ module plic_apb #(
     input  logic              PCLK,
     input  logic              PRESETn,
     input  logic              PSEL,
-    // spyglass disable_block W240
-    // SMD: Input declared but not read
-    // SJ: PADDR[27:24] upper decode bits and PWDATA[31:5] unused by 5-bit interrupt controller
     input  logic [27:0]       PADDR,
     input  logic [31:0]       PWDATA,
-    // spyglass enable_block W240
     input  logic              PWRITE,
     input  logic              PENABLE,
     output logic [31:0]       PRDATA,
@@ -21,13 +17,14 @@ module plic_apb #(
     input  logic              GPIOIntr,
     input  logic              SPIIntr,
     input  logic              SDCIntr,
-    output logic              MExtInt,
-    output logic              SExtInt
+    output logic              MExtInt
 );
 
     // spyglass disable_block W528
     // SMD: Variable set but not read
-    // SJ: Explicitly consume unread port bits to prevent W240 SignalUsageReport warning
+    // SJ: Reads, on purpose, input bits this module does not need, so they are not reported
+    //     as unused (W240); this wire itself is never read (W528, waived here). Unused bits:
+    //     PADDR[27:24] and PWDATA[31:5]. Not decoding PADDR[27:24] makes the 64 MB PLIC window repeat every 16 MB (harmless: nothing else is mapped there, documented); the 5 interrupt sources need only PWDATA[4:0].
     wire unused_ok = &{1'b0, PADDR[27:24], PWDATA[31:5], 1'b0};
     // spyglass enable_block W528
 
@@ -50,7 +47,7 @@ module plic_apb #(
 
     wire memwrite = PWRITE & PENABLE & PSEL;
     assign PREADY  = 1'b1;
-    assign SExtInt = 1'b0; // Single hart M-mode default
+    // R12: no SExtInt output (machine mode only, no supervisor context)
 
     wire [4:0] pending = {SDCIntr, SPIIntr, GPIOIntr, UARTIntr, 1'b0};
 

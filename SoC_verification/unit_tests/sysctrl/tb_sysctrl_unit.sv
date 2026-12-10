@@ -19,7 +19,8 @@ module tb_sysctrl_unit;
     import apb_pkg::*;
 
     logic clk;
-    logic rst_n;
+    logic rst_n;        // pad reset into sysctrl_apb (ext_rst_n)
+    logic sys_rst_n;    // synchronised system reset out of sysctrl_apb: resets the APB agent
 
     initial clk = 0;
     always #10 clk = ~clk;
@@ -30,13 +31,13 @@ module tb_sysctrl_unit;
         rst_n = 1;
     end
 
-    apb_if #(32, 32) apb_vif (clk, rst_n);
+    apb_if #(32, 32) apb_vif (clk, sys_rst_n);
 
     sysctrl_apb #(
         .XLEN(32)
     ) dut (
         .PCLK(clk),
-        .PRESETn(rst_n),
+        .ext_rst_n(rst_n),
         .PSEL(apb_vif.PSEL),
         .PADDR(apb_vif.PADDR[7:0]),
         .PWDATA(apb_vif.PWDATA),
@@ -45,15 +46,13 @@ module tb_sysctrl_unit;
         .PENABLE(apb_vif.PENABLE),
         .PREADY(apb_vif.PREADY),
         .PRDATA(apb_vif.PRDATA),
-        .boot_mode_pin(1'b0),
         .dbg_core_reset_i(1'b0),
-        .soft_core_rst_n_o(),
-        .soft_periph_rst_n_o(),
-        .boot_mode_latched_o(),
-        .boot_mode_live_o(),
+        .sys_rst_n_o(sys_rst_n),
+        .core_rst_n_o(),
+        .periph_rst_n_o(),
+        .core_boot_dbg_o(),
         .remap_en_o(),
-        .reset_vector_o(),
-        .clk_gate_mask_o()
+        .reset_vector_o()
     );
 
     initial begin

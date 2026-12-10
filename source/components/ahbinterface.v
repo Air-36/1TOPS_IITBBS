@@ -24,6 +24,7 @@ module ahbinterface #(
     output     [31:0] Addr_DataPhase, // Address corresponding to active Data Phase
     output            DataPhase,    // 1 when in Data Phase
     output            Busy,         // 1 while an own transfer is in its data phase (registered state)
+    output            BusErr,       // R10: own transfer completed with an AHB ERROR response (see below)
 
     // AHB-Lite Interface to EBU / Arbiter
     output     [ 1:0] HTRANS,       // 00=IDLE, 10=NONSEQ
@@ -33,7 +34,8 @@ module ahbinterface #(
     output reg [31:0] HWDATA,       // Data phase write data
     output reg [ 3:0] HWSTRB,       // Data phase byte strobe
     input      [31:0] HRDATA,       // Read data from bus
-    input             HREADY        // Transfer complete handshake
+    input             HREADY,       // Transfer complete handshake
+    input             HRESP         // R10: 1 = ERROR response (two cycles: HREADY low, then high)
 );
 
     localparam STATE_IDLE = 1'b0;
@@ -57,6 +59,7 @@ module ahbinterface #(
     reg [31:0] fetch_buf;
     reg [31:0] addr_buf;
     reg        fetch_buf_valid;
+    reg        fetch_buf_err;   // R10: the buffered fetch completed with ERROR
 
     // Latched address corresponding to the current Data Phase
     always @(posedge HCLK or negedge HRESETn) begin
@@ -114,16 +117,19 @@ module ahbinterface #(
             fetch_buf       <= 32'd0;
             addr_buf        <= 32'd0;
             fetch_buf_valid <= 1'b0;
+            fetch_buf_err   <= 1'b0;
         end else if (Flush) begin
             fetch_buf       <= 32'd0;
             addr_buf        <= 32'd0;
             fetch_buf_valid <= 1'b0;
+            fetch_buf_err   <= 1'b0;
         end else if (!IS_LSU) begin
             if (state == STATE_DATA && HREADY) begin
                 if (Stall) begin
                     fetch_buf       <= HRDATA;
                     addr_buf        <= live_addr_data_phase;
                     fetch_buf_valid <= 1'b1;
+                    fetch_buf_err   <= HRESP;
                 end else if (fetch_buf_valid) begin
                     fetch_buf_valid <= 1'b0;
                 end
@@ -144,8 +150,24 @@ module ahbinterface #(
     // Busy: registered, so a pipeline decision (the trap gate) can use it without a combinational loop
     assign Busy = (state == STATE_DATA);
 
+    // R10: AHB ERROR response. The slave answers ERROR in two cycles (HREADY low + HRESP high,
+    // then HREADY high + HRESP high); the first cycle is an ordinary wait state for this FSM.
+    // XferErr marks the cycle in which this unit's own transfer completes with ERROR. It is
+    // qualified exactly like the use of HRDATA (own data phase + own HREADY), so an error on
+    // another unit's transfer, or on a stale fetch the EBU drops, is never taken for ours.
+    wire XferErr = (state == STATE_DATA) && HREADY && HRESP;
+
+    // BusErr is aligned with FetchBuffer:
+    //   IFU: error flag of the instruction word now on FetchBuffer (live or buffered)
+    //   LSU: 1 in the completion cycle of an errored load/store
+    assign BusErr = (!IS_LSU && fetch_buf_valid) ? fetch_buf_err : XferErr;
+
     // Bus Stall: Pipeline must stall while waiting for Address -> Data Phase completion
-    assign BusStall = (IS_LSU) ? ((Req && state == STATE_IDLE) || (state == STATE_DATA && !HREADY))
+    // R10: the LSU also holds the pipeline in the completion cycle of an errored transfer, so
+    // the faulting load/store stays in M (no register write, no retire) and takes its access
+    // fault in the next cycle from a registered flag (datapath LSUFaultM). HRESP enters the stall
+    // the same way HREADY already does; nothing on this path depends on TrapM (no loop).
+    assign BusStall = (IS_LSU) ? ((Req && state == STATE_IDLE) || (state == STATE_DATA && !HREADY) || XferErr)
                                : (!HREADY);
 
 endmodule

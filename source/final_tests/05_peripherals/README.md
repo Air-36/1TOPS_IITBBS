@@ -21,8 +21,8 @@ The peripheral subsystem connects to the CPU core via the Uncore subsystem and c
    - Routes, prioritizes, and arbitrates external peripheral interrupts (UART, GPIO, SPI) to the CPU core's `MEIP` external interrupt input with priority thresholds and claim/complete handshaking.
 5. **System Control Block ([sysctrl_apb.sv](file:///home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/uncore/sysctrl_apb.sv)) & Boot ROM ([rom_ahb.sv](file:///home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/uncore/rom_ahb.sv))**:
    - Base Address: `0x1008_0000` (APB Slot 5).
-   - Implements synchronous reset control, boot mode pin strap sampling, programmable reset vector (`0x1008_0004`), address remapping (`0x1008_000C`), peripheral clock gating (`0x1008_0010`), and scratchpad diagnostics (`0x1008_0014`).
-   - The Boot ROM is the unified SPI stream loader (`software/bootrom_int/bootrom_int.S` + `software/common/loader.S`): it ignores the boot_mode strap, reads a "BOOT" stream from an SPI mode-3 partner, copies it into RAM and jumps to the entry; on error it writes 0xE1 (bad magic) or 0xE2 (bad chunk address) to `0x8001_7FFC`.
+   - Instantiated at the SoC top (R12): it is the SoC reset controller. It synchronises the pad reset (asynchronous assert, release 2 + 16 clocks later) and drives the system, core and peripheral resets from flops. Registers: `RESET_CTRL` (`0x1008_0000`: [0] soft core reset pulse, [1] peripheral reset, [4] POR / [5] DBG cause flags), programmable reset vector `RESET_VEC` (`0x1008_0004`, wired to the core), address remapping `REMAP_CTRL` (`0x1008_000C`) and `SYS_ID` (`0x1008_0018`). There is no boot pin, no clock gating and no scratchpad.
+   - The Boot ROM is the unified SPI stream loader (`software/bootrom_int/bootrom_int.S` + `software/common/loader.S`): it reads a "BOOT" stream from an SPI mode-3 partner, copies it into RAM and jumps to the entry; on error it writes 0xE1 (bad magic) or 0xE2 (bad chunk address) to `0x8001_7FFC`.
 
 ---
 
@@ -34,7 +34,7 @@ The peripheral subsystem connects to the CPU core via the Uncore subsystem and c
 | `test_uart` | APB 16550 UART | `src/1TOPS_SOC-uart-01.S` | Full SoC execution: Divisor latch programming, loopback character transmit, FIFO status check, and receive buffer drain. |
 | `test_clint` | APB CLINT Timer | `src/1TOPS_SOC-clint-01.S` | Full SoC execution: `mtime` increments, timer interrupt arming via `mtimecmp`, and trap handler dispatch. |
 | `test_plic` | APB PLIC Interrupts | `src/1TOPS_SOC-plic-01.S` | Full SoC execution: Priority configuration, interrupt enablement, priority threshold masking, and atomic claim/complete cycle. |
-| `test_boot_sysctrl` | System Control & SPI Boot ROM | `tb/tb_sysctrl_boot.sv` | Full SoC execution: strap latching, Boot ROM entry and loader error 0xE1 with no SPI partner, SYSCTRL registers and ROM remap, SPI boot of a program into IMEM that then runs (uses the suite 09 `spi_partner_model.sv`). |
+| `test_boot_sysctrl` | System Control & SPI Boot ROM | `tb/tb_sysctrl_boot.sv` | Full SoC execution: synchronised reset release and Boot ROM entry, loader error 0xE1 with no SPI partner, SYSCTRL registers, soft core reset to `RESET_VEC`, peripheral reset and ROM remap, SPI boot of a program into IMEM that then runs (uses the suite 09 `spi_partner_model.sv`). |
 
 ---
 

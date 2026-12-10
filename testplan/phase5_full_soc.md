@@ -16,7 +16,7 @@ The boot flow and the debugger have their own plans: [boot](boot_flow.md) (suite
 |---|---|---|
 | Top | `soc_full_core/tb/tb_soc_full_top.sv` | `riscv_soc_ahb` with firmware images in the RAMs, `+define+SOC_RAM_LATENCY` for wait states |
 | Firmware | `soc_full_core/firmware/fw_*.c`, BSP `soc_full_core/bsp/` (`soc_regs.h`) | one C program per test; built with the RISC-V gcc (`make -C SoC_verification/soc_full_core firmware`) |
-| `cpu_exec_monitor` | `tb/cpu_exec_monitor.sv` | watches the bus for the PASS/FAIL mailbox (`0xDEADBEEF` = fail, then a fail code in the SYSCTRL scratchpad) and the boot program's PASS word |
+| `cpu_exec_monitor` | `tb/cpu_exec_monitor.sv` | watches the bus for the PASS/FAIL mailbox (`0xDEADBEEF` = fail, then a fail code in TOHOST; the SYSCTRL scratchpad was removed in R12) and the boot program's PASS word |
 | VIPs and models | GPIO VIP (driver + monitor), UART VIP (TX monitor), IRQ VIP, `spi_flash_model.sv` (0x03-read flash), suite 09 `spi_partner_model.sv` (boot stream) | pin-level stimulus and checks |
 | Checkers | `tb/ahb_protocol_checker.sv`, `tb/apb_protocol_checker.sv`, `common/soc_liveness_checker.sv` | AHB/APB rules (incl. N3 stability); liveness: bus never hangs, an instruction retires at least every `MAX_NO_RETIRE` cycles while the core runs, a pending enabled interrupt is taken within `MAX_IRQ_WAIT` |
 | Scoreboard, coverage | `env/soc_full_scoreboard.sv`, `env/soc_full_coverage.sv` | see §4 |
@@ -29,7 +29,7 @@ Pass criteria: test PASS line / mailbox PASS; `UVM_ERROR : 0`, `UVM_FATAL : 0`; 
 
 | ID | Feature | Test (UVM number) / firmware | Check | Checklist |
 |---|---|---|---|---|
-| F-BR-1 | Bare-metal start-up: arithmetic sanity, SYSCTRL scratchpad, empty accelerator socket, **walking ones and march test on DRAM**, incremental pattern march | `soc_full_bringup_test` (16) / `fw_boot_bringup.c` | firmware self-check + mailbox | 6.12 |
+| F-BR-1 | Bare-metal start-up: arithmetic sanity, SYSCTRL RESET_VEC read/write and SYS_ID, empty accelerator socket, **walking ones and march test on DRAM**, incremental pattern march | `soc_full_bringup_test` (16) / `fw_boot_bringup.c` | firmware self-check + mailbox | 6.12 |
 | F-GPIO-1 | Core drives GPIO outputs (0xA5A5 on [15:0]); GPIO VIP answers on [31:16]; two-way handshake | `soc_full_gpio_test` (17) / `fw_gpio_vip.c` | VIP monitor + firmware polling | 6.4, 6.12 |
 | F-UART-1 | 16550 setup (DLAB, 8N1, FIFO), string transmission, received by the UART VIP | `soc_full_uart_test` (18) / `fw_uart_stream.c` | VIP character buffer = expected string | 6.4, 6.12 |
 | F-SPI-1 | SPI controller reads a flash model: 0x03 command, 24-bit address, data bytes | `soc_full_spi_test` (19) / `fw_spi_loopback.c` | read data = model content | 6.4, 6.12 |
@@ -47,7 +47,7 @@ Pass criteria: test PASS line / mailbox PASS; `UVM_ERROR : 0`, `UVM_FATAL : 0`; 
 | F-P05-2 | 16550: divisor latch, internal loopback TX → RX, FIFO status, RX drain | `test_uart` / `tops_soc_uart_01.S` | `tohost` | 6.4 |
 | F-P05-3 | CLINT `mtime`, `mtimecmp`, timer trap | `test_clint` / `tops_soc_clint_01.S` | `tohost` | 6.5 |
 | F-P05-4 | PLIC priorities, enables, threshold, claim/complete | `test_plic` / `tops_soc_plic_01.S` | `tohost` | 6.5 |
-| F-SYS-1 | SYSCTRL on the SoC: strap latch, ID, clock mask, reset vector defaults, remap on/off | suite 05 `test_boot_sysctrl` test 2 | `[TB ERROR]`-free, 18 checks | 6.2, 6.11 |
+| F-SYS-1 | SYSCTRL on the SoC (R12 reset controller): synchronised reset release, ID, reset vector default, POR flag, soft core reset to RESET_VEC, peripheral reset, remap on/off | suite 05 `test_boot_sysctrl` tests 1-2 | `REGRESSION SUMMARY: 26 PASSED, 0 FAILED` (whole bench) | 6.2, 6.11 |
 | F-C-1 | C program: loop arithmetic, UART print | suite 07 `test_hello` | printed result | 6.12 |
 | F-C-2 | C program: 8 × 8 matrix multiply | `test_matmul` | verification vs reference | 6.12 |
 | F-C-3 | C program: quicksort of 64 integers | `test_qsort` | sorted-order check | 6.12 |
@@ -72,7 +72,7 @@ LONG=1 make regress                                         # everything, all ph
 
 | Covergroup | Items |
 |---|---|
-| `cg_boot_modes` | boot mode: internal ROM (0), SPI flash (1), direct IRAM (2) |
+| `cg_boot_modes` | boot flow: stream [test] (0), stream [ext ROM][test] (1), direct IRAM (2); no boot pin since R12 |
 | `cg_interrupts` | timer, software, PLIC external, GPIO interrupt: inactive/active |
 | `cg_gpio` | GPIO output pattern classes ([15:0]) and input classes ([31:16]) |
 | `cg_uart` | UART characters received by the VIP |
@@ -96,4 +96,5 @@ Address-map coverage comes from Phase 4 (`soc_bus_cg`).
 | G5-5 | The firmware uses the empty accelerator socket only as "reads 0"; no test writes then reads it under traffic. | Minor. | Accept (the socket is a tie-off, R9). |
 | G5-6 | 6.16 (code coverage ≥ 95 %) has never been measured. | 6.16 open. | See [coverage plan](coverage_plan.md) §3. |
 | G5-8 | **Suite 07 cannot fail.** `run_c_bench.py` returns the simulator's exit code, which is 0 after `$finish` whether the program passed, failed (`tohost` odd) or hit the cycle limit (`[TB ERROR]`); the Makefile does not run `check_sim_log.sh`. A failing C program would show as PASS in `make regress`. | Checklist 0.7 (no false PASS); 6.12 evidence. Today's log shows real `[SUCCESS]` / `Exit Code: 0` lines for all 3 programs, so the current results stand. | Judge the log as the other suites do: pipe through `scripts/check_sim_log.sh` with the pass marker `Exit Code: 0 \(SUCCESS\)`, or make the runner return non-zero unless that line is seen. |
+| G5-9 | **Suite 05 `test_plic` is a false PASS before R11 and a FAIL after it.** The program (34,196 bytes) is larger than IRAM (32 KB); `soc_level/link.ld` links its test table into the unmapped gap at `0x8000_8000+`. Before R11 those reads returned `0xDEADC0DE` and ended the table walk early (PASS after 13 entries, `urgent_fix.md` V1); with R11 they fault and the run times out. | 6.5 evidence for the PLIC is not real; `suite05_peripherals` now FAILs. | Link `.data` into DRAM in `soc_level/link.ld` and make the suite 05 programs self-checking (`urgent_fix.md` Phase 2); `changes_s3.md` §13.4 item 6. |
 | G5-7 | All results are Questa; the EDA tool list accepts VCS only. | Every G6 item needs a VCS re-run. | VCS port (`changes_s3.md` §10.5.5). |

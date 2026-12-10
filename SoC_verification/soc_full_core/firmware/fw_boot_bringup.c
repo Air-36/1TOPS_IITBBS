@@ -14,14 +14,21 @@ int main(void) {
         fail_test(1);
     }
 
-    // 2. SysCtrl Scratchpad Register R/W Test
-    SYSCTRL_SCRATCHPAD = 0xA55A1234;
-    if (SYSCTRL_SCRATCHPAD != 0xA55A1234) {
+    // 2. SysCtrl register R/W through the APB bridge (R12: the scratchpad was removed;
+    //    RESET_VEC is a plain RW register that only matters at the next soft core reset,
+    //    so it is restored afterwards). SYS_ID is read-only.
+    uint32_t rv = SYSCTRL_RESET_VEC;
+    SYSCTRL_RESET_VEC = 0xA55A1234;
+    if (SYSCTRL_RESET_VEC != 0xA55A1234) {
         fail_test(2);
     }
-    SYSCTRL_SCRATCHPAD = 0x5AA54321;
-    if (SYSCTRL_SCRATCHPAD != 0x5AA54321) {
+    SYSCTRL_RESET_VEC = 0x5AA54321;
+    if (SYSCTRL_RESET_VEC != 0x5AA54321) {
         fail_test(3);
+    }
+    SYSCTRL_RESET_VEC = rv;
+    if (SYSCTRL_SYS_ID != 0x170950C1) {
+        fail_test(6);
     }
 
     // 3. Empty accelerator socket (0x3000_0000): decoded, writes ignored, reads 0

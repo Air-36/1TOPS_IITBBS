@@ -17,9 +17,13 @@
 //                                            CLK_SRC=SI570 in the Makefile)
 //   reset_btn  btnC (U18)                   CPU_RESET  SW20 (AM13)
 //   dbg_sel    SW0  (V17)                   GPIO_DIP_SW0  SW13.1 (AN14)
-//   boot_mode  SW1  (V16)                   GPIO_DIP_SW1  SW13.2 (AP14)
+//   (boot_mode removed 2026-12-10, R12: no boot pins; SW13.2 / AP14 unused)
 //   uart_rx/tx USB-UART (B18/A18)           CP2108 ch.2 on micro-USB J83 (E13 rx / F13 tx)
 //   UARTSin/out PMOD JA 1/2                 PMOD1_0 / PMOD1_1  (J87.1 / J87.3)
+//   UART RTS#/CTS# JA 3/4                   PMOD1_2 / PMOD1_3  (J87.5 / J87.7)   (R13)
+//   UART DTR#/DSR# JA 7/8                   PMOD1_4 / PMOD1_5  (J87.2 / J87.4)   (R13)
+//   UART DCD#/RI#  JA 9/10                  PMOD1_6 / PMOD1_7  (J87.6 / J87.8)   (R13)
+//   UART OUT1#/OUT2# LED2/LED3              GPIO_LED_3 / ILA probe2 bit 5        (R13)
 //   SPI         PMOD JC 1-4                 PMOD0_0..3         (J55.1/.3/.5/.7)
 //   FT1248      PMOD JB 1-4                 PMOD0_4..7         (J55.2/.4/.6/.8)
 //   LED0/1/15                               GPIO_LED_0..7 (DS37..DS44), see below
@@ -45,7 +49,6 @@ module tops_soc_zcu102_top #(
   // 2. Reset and configuration switches (all active high)
   input  logic        CPU_RESET,        // SW20 pushbutton (btnC equivalent)
   input  logic        GPIO_DIP_SW0,     // SW13 position 1: dbg_sel (0 = UART, 1 = FT1248)
-  input  logic        GPIO_DIP_SW1,     // SW13 position 2: boot_mode strap
 
   // 3. Debugger UART: CP2108 channel 2 (PL-side), micro-USB J83 -> HTerm on the PC
   input  logic        UART2_TXD_O_FPGA_RXD, // E13: CP2108 TX -> FPGA RX (uart_rx)
@@ -66,12 +69,19 @@ module tops_soc_zcu102_top #(
   // 6. Application 16550 UART on PMOD1 (J87.1 / J87.3) -> external USB-UART dongle
   input  logic        PMOD1_0,          // UARTSin  (from dongle TXD)
   output logic        PMOD1_1,          // UARTSout (to dongle RXD)
+  // 6.1 16550 modem pins on the rest of PMOD1 (R13), active low   (Basys: PMOD JA 3/4/7/8/9/10)
+  output logic        PMOD1_2,          // J87.5: RTS#  (MCR[1])
+  input  logic        PMOD1_3,          // J87.7: CTS#  (pull-down: asserted when open)
+  output logic        PMOD1_4,          // J87.2: DTR#  (MCR[0])
+  input  logic        PMOD1_5,          // J87.4: DSR#  (pull-up)
+  input  logic        PMOD1_6,          // J87.6: DCD#  (pull-up)
+  input  logic        PMOD1_7,          // J87.8: RI#   (pull-up)
 
   // 7. Status LEDs (DS37..DS44)
   output logic        GPIO_LED_0,       // core halted            (Basys LED0)
   output logic        GPIO_LED_1,       // dbg_sel = SW13.1       (Basys LED1)
   output logic        GPIO_LED_2,       // UART RX activity / ']' (Basys LED15)
-  output logic        GPIO_LED_3,       // boot_mode = SW13.2
+  output logic        GPIO_LED_3,       // 16550 OUT1# asserted (MCR[2], R13; Basys LED2). OUT2# is on the ILA only
   output logic        GPIO_LED_4,       // MMCM locked (clock OK)
   output logic        GPIO_LED_5,       // trap seen since the last reset
   output logic        GPIO_LED_6,       // SPI activity (CS asserted, ~200 ms blink)
@@ -81,7 +91,6 @@ module tops_soc_zcu102_top #(
   // Basys 3 signal names used by the shared logic below
   wire reset_btn = CPU_RESET;
   wire dbg_sel   = GPIO_DIP_SW0;
-  wire boot_mode = GPIO_DIP_SW1;
   wire uart_rx   = UART2_TXD_O_FPGA_RXD;
   wire uart_tx;
   assign UART2_RXD_I_FPGA_TXD = uart_tx;
@@ -298,9 +307,10 @@ module tops_soc_zcu102_top #(
   // <<< end of Basys 3 block
 
   // -------------------------------------------------------------------------
-  // Extra ZCU102 LEDs (the board has 8): boot_mode, clock, trap, SPI, heartbeat
+  // Extra ZCU102 LEDs (the board has 8): clock, trap, SPI, heartbeat (LED3 unused)
   // -------------------------------------------------------------------------
   wire TrapM;
+  wire uart_out1_b, uart_out2_b;              // 16550 OUT1# / OUT2# (R13)
   logic       trap_seen;
   logic [25:0] heartbeat = '0;                // free-running; FPGA registers power up at 0
   logic [PULSE_CNT_W-1:0] spi_pulse;
@@ -315,7 +325,7 @@ module tops_soc_zcu102_top #(
       else if (spi_pulse != '0)  spi_pulse <= spi_pulse - 1'b1;
     end
   end
-  assign GPIO_LED_3 = boot_mode;
+  assign GPIO_LED_3 = ~uart_out1_b;            // R13: lit while OUT1# is asserted
   assign GPIO_LED_4 = mmcm_locked;
   assign GPIO_LED_5 = trap_seen;
   assign GPIO_LED_6 = (spi_pulse != '0);
@@ -352,7 +362,6 @@ module tops_soc_zcu102_top #(
   ) soc (
     .clk              (clk_soc),
     .reset            (reset_ext),
-    .boot_mode        (boot_mode),
     .MExtInt          (1'b0),
     .TrapM            (TrapM),
     .mretM            (),
@@ -363,6 +372,14 @@ module tops_soc_zcu102_top #(
     .GPIOEN           (),
     .UARTSin          (PMOD1_0),
     .UARTSout         (PMOD1_1),
+    .UARTRTSb         (PMOD1_2),
+    .UARTCTSb         (PMOD1_3),
+    .UARTDTRb         (PMOD1_4),
+    .UARTDSRb         (PMOD1_5),
+    .UARTDCDb         (PMOD1_6),
+    .UARTRIb          (PMOD1_7),
+    .UARTOUT1b        (uart_out1_b),
+    .UARTOUT2b        (uart_out2_b),
     .SPIIn            (PMOD0_2),
     .SPIOut           (SPIOut),
     .SPICS            (SPICS),
@@ -390,7 +407,7 @@ module tops_soc_zcu102_top #(
               uart_rx, uart_tx,                            // debugger UART
               PMOD1_0, PMOD1_1}),                          // application UART
     .probe1 (PCW),                                         // write-back PC
-    .probe2 ({reset_ext, mmcm_locked, boot_mode, dbg_sel,
+    .probe2 ({reset_ext, mmcm_locked, uart_out2_b, dbg_sel, // bit 5: 16550 OUT2# (R13; was boot_mode)
               trap_seen, led_core_halted, TrapM, 1'b0})    // status
   );
 `endif

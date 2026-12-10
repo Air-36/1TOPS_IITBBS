@@ -13,11 +13,9 @@ class sysctrl_unit_test extends uvm_test;
 
     localparam [7:0] REG_RESET_CTRL  = 8'h00;
     localparam [7:0] REG_RESET_VEC   = 8'h04;
-    localparam [7:0] REG_BOOT_STATUS = 8'h08;
     localparam [7:0] REG_REMAP_CTRL  = 8'h0C;
-    localparam [7:0] REG_CLK_CTRL    = 8'h10;
-    localparam [7:0] REG_SCRATCHPAD  = 8'h14;
     localparam [7:0] REG_SYS_ID      = 8'h18;
+    // R12: 0x08 BOOT_STATUS, 0x10 CLK_CTRL, 0x14 SCRATCHPAD removed -> read 0xDEAD_BEEF
 
     localparam [31:0] SYS_ID_VAL     = 32'h1709_50C1;
 
@@ -50,13 +48,11 @@ class sysctrl_unit_test extends uvm_test;
         apb_seq.write(REG_SYS_ID, 32'hDEAD_BEEF);
         apb_seq.read_check(REG_SYS_ID, SYS_ID_VAL, 32'hFFFF_FFFF, "SYS_ID should remain unchanged");
 
-        // Phase 2: Scratchpad Read/Write
-        `uvm_info("TEST", "--- Phase 2: Scratchpad Read/Write Test ---", UVM_LOW)
-        apb_seq.write(REG_SCRATCHPAD, 32'hCAFE_BABE);
-        apb_seq.read_check(REG_SCRATCHPAD, 32'hCAFE_BABE, 32'hFFFF_FFFF, "Scratchpad pattern 1");
-
-        apb_seq.write(REG_SCRATCHPAD, 32'h1234_5678);
-        apb_seq.read_check(REG_SCRATCHPAD, 32'h1234_5678, 32'hFFFF_FFFF, "Scratchpad pattern 2");
+        // Phase 2: RESET_CTRL reset value and W1C cause flag
+        `uvm_info("TEST", "--- Phase 2: RESET_CTRL reset value / POR flag ---", UVM_LOW)
+        apb_seq.read_check(REG_RESET_CTRL, 32'h0000_0010, 32'hFFFF_FFFF, "RESET_CTRL reset value (POR=1)");
+        apb_seq.write(REG_RESET_CTRL, 32'h0000_0010);   // W1C the POR flag
+        apb_seq.read_check(REG_RESET_CTRL, 32'h0000_0000, 32'hFFFF_FFFF, "POR flag cleared");
 
         // Phase 3: Programmable Reset Vector
         `uvm_info("TEST", "--- Phase 3: Programmable Reset Vector Test ---", UVM_LOW)
@@ -70,10 +66,23 @@ class sysctrl_unit_test extends uvm_test;
         apb_seq.write(REG_REMAP_CTRL, 32'h1);
         apb_seq.read_check(REG_REMAP_CTRL, 32'h1, 32'h1, "Remap Enabled");
 
-        // Phase 5: Clock Gating Mask
-        `uvm_info("TEST", "--- Phase 5: Clock Gating Control Test ---", UVM_LOW)
-        apb_seq.write(REG_CLK_CTRL, 32'h5A);
-        apb_seq.read_check(REG_CLK_CTRL, 32'h5A, 32'hFF, "Clock Gate Mask");
+        // Phase 5: peripheral reset (RW) and soft core reset (self-clearing 16-cycle pulse)
+        `uvm_info("TEST", "--- Phase 5: Peripheral / soft core reset ---", UVM_LOW)
+        apb_seq.write(REG_RESET_CTRL, 32'h0000_0002);
+        apb_seq.read_check(REG_RESET_CTRL, 32'h0000_0002, 32'h0000_0003, "PERIPH_RST held");
+        apb_seq.write(REG_RESET_CTRL, 32'h0000_0000);
+        apb_seq.read_check(REG_RESET_CTRL, 32'h0000_0000, 32'h0000_0003, "PERIPH_RST released");
+        apb_seq.write(REG_RESET_CTRL, 32'h0000_0001);
+        apb_seq.read_check(REG_RESET_CTRL, 32'h0000_0001, 32'h0000_0001, "CORE_RST pulse running");
+        #400;                                            // > 16 PCLK cycles (20 ns period)
+        apb_seq.read_check(REG_RESET_CTRL, 32'h0000_0000, 32'h0000_0001, "CORE_RST pulse self-cleared");
+
+        // Phase 6: removed registers decode as unmapped
+        `uvm_info("TEST", "--- Phase 6: Removed offsets read 0xDEAD_BEEF ---", UVM_LOW)
+        apb_seq.write(8'h14, 32'hCAFE_BABE);
+        apb_seq.read_check(8'h08, 32'hDEAD_BEEF, 32'hFFFF_FFFF, "0x08 (was BOOT_STATUS)");
+        apb_seq.read_check(8'h10, 32'hDEAD_BEEF, 32'hFFFF_FFFF, "0x10 (was CLK_CTRL)");
+        apb_seq.read_check(8'h14, 32'hDEAD_BEEF, 32'hFFFF_FFFF, "0x14 (was SCRATCHPAD)");
 
         `uvm_info("TEST", "==================================================", UVM_NONE)
         `uvm_info("TEST", " SYSCTRL IP UNIT VERIFICATION PASSED SUCCESSFULLY!", UVM_NONE)

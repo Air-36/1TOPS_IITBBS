@@ -70,8 +70,11 @@ module tb_debugger_features;
     // 0x00: addi x1, x0, 10    -> 0x00a00093
     // 0x04: addi x2, x0, 20    -> 0x01400113
     // 0x08: add  x3, x1, x2    -> 0x002081b3 (x3 = 30)
-    // 0x0C: sw   x3, 0(x0)     -> 0x00302023 (write 30 to DRAM)
-    // 0x10: lw   x4, 0(x0)     -> 0x00002203 (read 30 into x4)
+    // 0x0C: lui  x4, 0x80010   -> 0x80010237 (x4 = DRAM base 0x8001_0000)
+    // 0x10: sw   x3, 16(x4)    -> 0x00322823 (write 30 to DRAM 0x8001_0010; word 0 is kept for TEST 5)
+    // (Until 2026-12-09 this was "sw x3, 0(x0)" / "lw x4, 0(x0)": address 0 is unmapped, the
+    //  store was silently dropped. Since R11 the bus answers ERROR there and the core takes a
+    //  store access fault, so the program now uses a real DRAM address.)
     // 0x14: beq  x0, x0, 0     -> 0x00000063 (self loop)
     task load_test_program;
         integer i;
@@ -83,8 +86,8 @@ module tb_debugger_features;
             soc.uncore.ram_i.mem[0] = 32'h00a0_0093; // addi x1, x0, 10
             soc.uncore.ram_i.mem[1] = 32'h0140_0113; // addi x2, x0, 20
             soc.uncore.ram_i.mem[2] = 32'h0020_81b3; // add  x3, x1, x2
-            soc.uncore.ram_i.mem[3] = 32'h0030_2023; // sw   x3, 0(x0)
-            soc.uncore.ram_i.mem[4] = 32'h0000_2203; // lw   x4, 0(x0)
+            soc.uncore.ram_i.mem[3] = 32'h8001_0237; // lui  x4, 0x80010
+            soc.uncore.ram_i.mem[4] = 32'h0032_2823; // sw   x3, 16(x4)  -> DRAM 0x8001_0010
             soc.uncore.ram_i.mem[5] = 32'h0000_0063; // beq  x0, x0, 0
         end
     endtask

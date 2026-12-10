@@ -59,7 +59,7 @@ No G4–G6 checklist item names the debugger. Its tests support 4.12 (reset PC),
 | D-SOC-8 | S8 | external interrupt with auto-halt armed does not freeze the core; after `mret` the program continues; **`mepc` never 0 (N8)** | S8.1–S8.4 |
 | D-SOC-9 | S9 | debugger core reset: `INSTRET` 0 in reset, trace cleared, reset released while halted waits at 0x8000_0000, runs after resume | S9.1–S9.5 |
 | D-SOC-10 | S10 | `U` upload of a program into IRAM, run after core reset; `P` polls a live counter | S10.1–S10.5 |
-| D-SOC-11 | S11 | **unmapped read returns OKAY + `0xDEADC0DE`** (6.7); debugger responsive afterwards; baud divider changed by the debugger and by firmware, link follows | S11.1–S11.7 |
+| D-SOC-11 | S11 | **unmapped read returns an AHB ERROR: reply `R!0xdeadc0de`** (6.7, R11); debugger responsive afterwards; baud divider changed by the debugger and by firmware, link follows | S11.1–S11.7 |
 | D-SOC-12 | S12 | FT1248 link: status, IRAM burst, register readback, resume, every byte fully defined (no Z on bit 7), back to UART | S12.1–S12.7 |
 | D-SOC-13 | S13 | global: every command got its prompt; **core never changed a waited AHB request (N3)**; shared bus stable in wait states | S13.1–S13.3 |
 

@@ -103,7 +103,7 @@ The SPI boot flow was developed in phase 1 and then merged and adapted (new memo
 
 ```
                          External pins / board I/O
-   clock, reset, boot-mode strap, debugger UART / FT1248, SPI, UART, GPIO, status LEDs
+   clock, reset, debugger UART / FT1248, SPI, UART, GPIO, status LEDs
           |                    |                                   |
           v                    v                                   |
   +---------------+   +----------------------------+               |
@@ -188,7 +188,7 @@ The SPI boot flow was developed in phase 1 and then merged and adapted (new memo
 | 0x1000_0000 | 0x1000_0FFF | 4 KB window | APB | UART | Application serial port (16550-style registers) |
 | 0x1004_0000 | 0x1004_0FFF | 4 KB | APB | SPI master | SiFive-style SPI controller (boot channel) |
 | 0x1006_0000 | 0x1006_0FFF | 4 KB window | APB | GPIO | 32-bit general-purpose I/O |
-| 0x1008_0000 | 0x1008_0FFF | 4 KB window | APB | System Control | Boot strap, resets, remap, scratchpad, chip ID |
+| 0x1008_0000 | 0x1008_0FFF | 4 KB window | APB | System Control | Reset controller (resets, reset vector), remap, chip ID |
 | 0x3000_0000 | 0x30FF_FFFF | 16 MB | AHB | Accelerator socket | Accelerator registers and buffers |
 | 0x8000_0000 | 0x8000_7FFF | 32 KB | AHB | Instruction RAM | Program code |
 | 0x8001_0000 | 0x8001_7FFF | 32 KB | AHB | Data RAM | Data, heap, stack (stack top 0x8001_8000) |
@@ -201,7 +201,7 @@ Notes:
 - **Two-phase timing.** An AHB transfer has an address phase and a following data phase. The decoder compares the address with each window during the address phase and registers the result. In the data phase it uses that registered result to choose which slave's read data and ready/response signals go back to the master. This lets one transfer's data phase overlap the next transfer's address phase, as AHB requires.
 - **APB peripherals** are all reached through one AHB slave, the AHB-to-APB bridge. The bridge has one select line per peripheral.
 - **Remap.** When the System Control block's remap bit is set, the boot ROM window disappears and addresses 0x0000_0000–0x0000_7FFF become an alias of the instruction RAM, so code can run from address zero. Remap is off after reset.
-- **Unmapped addresses** return 0xDEADC0DE with an "OK" response (writes are dropped); there is no error-responding default slave. This is by design (G1 1.8, item A3).
+- **Unmapped addresses** get an AHB **ERROR** response from a default slave in the uncore (two cycles: wait, then error; reads return 0xDEADC0DE, writes are dropped). An IDLE transfer to a hole still gets a normal OKAY. The core turns the error into an access fault (cause 1 for a fetch, 5 for a load, 7 for a store, `mtval` = the address); the debugger prints `!` in its reply (`R!0xdeadc0de`). (G1 1.8; R10/R11 in `changes_s3.md`.)
 
 ---
 
@@ -242,7 +242,7 @@ The core is an in-order, single-issue, 5-stage pipelined implementation of **RV3
   - counter-enable and counter-inhibit;
   - read-only vendor/architecture/implementation/hart IDs and ISA register.
 - **Counters:** 64-bit cycle and retired-instruction counters, readable as the user counters and as the machine counters. The "time" CSR reads the CLINT's real-time counter.
-- **Exceptions:** environment call, breakpoint, illegal instruction.
+- **Exceptions:** instruction address misaligned (0), instruction access fault (1), illegal instruction (2), breakpoint (3), load address misaligned (4, R14), load access fault (5), store address misaligned (6, R14), store access fault (7), environment call (11). Misaligned loads/stores are not supported in hardware: they trap and are never put on the bus.
 - **Interrupts:** machine external (from the PLIC), machine software and machine timer (both from the CLINT). Priority: external > software > timer.
 - **Trap behaviour:**
   - Traps are taken in the Memory stage, so they are precise: older instructions complete, younger ones are flushed.
@@ -265,10 +265,10 @@ The core is an in-order, single-issue, 5-stage pipelined implementation of **RV3
   The core post-mortem debug slave makes this readable over the bus (section 10.5).
 
 ### 5.7 Boot address selection
-- **System reset** (power-on, board reset button, or the System Control block's software reset): the first instruction is fetched from the boot ROM at 0x0000_1000.
+- **System reset** (power-on or board reset button) and **System Control soft core reset:** the first instruction is fetched from the address in the System Control `RESET_VEC` register. Its reset value is 0x0000_1000 (the boot ROM), so after power-on the core always starts in the boot ROM. Firmware can program another address before a soft core reset.
 - **Reset from the debugger:** the first fetch is from the instruction RAM at 0x8000_0000.
 
-This keeps the debugger's load-and-run testing flow completely separate from the boot flow. The selection uses a constant reset value plus a one-cycle "boot address" override, which suits ASIC synthesis (no flip-flop with a signal-dependent reset value). A flag outside the core's reset domain remembers which source caused the last reset.
+This keeps the debugger's load-and-run testing flow completely separate from the boot flow. The selection uses a constant reset value plus a one-cycle "boot address" override, which suits ASIC synthesis (no flip-flop with a signal-dependent reset value). A flag in the System Control block (outside the core's reset domain) remembers which source caused the last core reset (R12).
 
 ### 5.8 Performance (recorded results)
 Measured in core-only simulation, with the core connected straight to single-cycle RAM:
@@ -334,10 +334,10 @@ All peripherals sit on the APB bus behind the bridge and use 32-bit registers.
 
 ### 8.3 UART: application serial port (0x1000_0000)
 - Programmed like a standard 16550: data, interrupt-enable, interrupt-ID/FIFO-control, line-control (with divisor latch), modem-control, line-status, modem-status and scratch registers.
-- **Important: the SoC currently builds a lightweight register model, not the full serial engine.**
-  - The repository also contains a full 16550 UART core (baud generator, transmit/receive serializers, 16-byte FIFOs), but the SoC is configured to use the simplified model.
-  - The simplified model reports "always ready to transmit" and records written characters (printed to the console in simulation).
-  - **It does not serialise data onto the transmit pin and does not receive.** So program output over this UART is visible in simulation, not on hardware. Selecting the full core is a one-parameter change, not yet made (section 18).
+- **Full PC16550D-compatible UART (R12):** baud generator, transmit/receive serializers, 16-byte FIFOs, line status and interrupts. It is synthesizable and drives the transmit pin on hardware. The earlier register-only simulation model was removed.
+  - Baud rate = system clock / (16 × divisor). The divisor resets to 1 (50 MHz / 16 = 3.125 Mbaud at 50 MHz), so software must program the divisor latch for a standard rate; 115200 baud at 50 MHz needs divisor 27.
+  - Characters written to the transmit register are also printed to the console in simulation.
+  - **Modem pins (R13):** the SoC brings out CTS#, DSR#, DCD#, RI# (inputs, synchronised inside the UART) and RTS#, DTR#, OUT1#, OUT2# (outputs, from `MCR[1:0]`, `MCR[3:2]`). Software reads the inputs in `MSR` and can enable the modem-status interrupt (`IER[3]`). There is no automatic flow control: CTS# does not stop the transmitter. Unconnected inputs read as before R13 (CTS# asserted, the others inactive). The DMA ready lines TXRDY#/RXRDY# are not brought out (no DMA controller).
 
 ### 8.4 SPI master (0x1004_0000)
 - **Register-compatible with the SiFive FU540 SPI controller.**
@@ -367,18 +367,22 @@ All peripherals sit on the APB bus behind the bridge and use 32-bit registers.
 
 ### 8.6 System Control block, SYSCTRL (0x1008_0000)
 
-| Register | Function |
-|---|---|
-| Reset control | Software-controlled **core reset** and peripheral reset bits; sticky "power-on reset happened" and "debugger reset happened" flags (cleared by writing 1) |
-| Reset vector | A programmable reset address (default 0x0000_1000). Present as a register but **not yet connected to the core**: the core's reset address is fixed by design parameters (section 5.7) |
-| Boot status | The **boot-mode strap** latched at reset, plus the live pin level |
-| Remap control | Remaps addresses 0x0000_0000–0x0000_7FFF to the instruction RAM (and hides the boot ROM) |
-| Clock control | An 8-bit peripheral clock-gating mask (register present; not yet connected to clock gates) |
-| Scratchpad | A free 32-bit register for firmware/debugger handshakes |
-| System ID | Read-only chip identifier 0x1709_50C1 |
+The System Control block is the **SoC reset controller** (R12, 2026-12-10). It is instantiated at the SoC top, not inside the uncore, because it generates the resets of every block, the uncore included. It handles reset control only: there are no boot pins and no clock gating in the SoC.
 
-- **Internal reset sequencer:** after reset is released, a two-stage synchroniser plus a 16-cycle hold counter. The boot-mode strap is sampled during this hold window.
-- **About the boot-mode strap:** in the current SPI boot flow the boot ROM does **not** read it. The boot mode is defined by what is loaded into the SPI partner device (section 12), so the strap is informational. It is kept as a hook for future use or a mismatch check.
+| Offset | Register | Function |
+|---|---|---|
+| 0x00 | RESET_CTRL | [0] CORE_RST: write 1 for a 16-cycle soft core reset pulse; the core then restarts at RESET_VEC. Reads 1 while the pulse runs. [1] PERIPH_RST: 1 holds CLINT, PLIC, UART, SPI and GPIO in reset, 0 releases them. [4] POR and [5] DBG: sticky "system reset happened" / "debugger core reset happened" flags, cleared by writing 1. Reset value 0x10 |
+| 0x04 | RESET_VEC | First fetch after a system reset or a soft core reset (default 0x0000_1000, the boot ROM). Reset only by the system reset, so a soft core reset uses the programmed value. Wired to the core |
+| 0x0C | REMAP_CTRL | [0] remaps addresses 0x0000_0000–0x0000_7FFF to the instruction RAM (and hides the boot ROM) |
+| 0x18 | SYS_ID | Read-only chip identifier 0x1709_50C1 |
+
+Other offsets (including the removed 0x08 boot status, 0x10 clock control and 0x14 scratchpad) read 0xDEAD_BEEF; writes to them are ignored.
+
+- **Reset network:** every reset output comes straight from a flip-flop; there is no logic on any reset net.
+  - **System reset:** asserted asynchronously with the pad reset, released synchronously 2 + 16 clocks after the pad releases (two-flop synchroniser plus a 16-cycle hold). It resets the debugger, the bus fabric, the memories' control logic, the core debug window and the System Control registers.
+  - **Core reset:** system reset, or a debugger core reset (C 0201 / C 0101), or a soft core reset pulse.
+  - **Peripheral reset:** system reset, or RESET_CTRL[1].
+- The core's first-fetch address comes from RESET_VEC, or from 0x8000_0000 if the last core reset came from the debugger (section 5.7).
 
 ---
 
@@ -401,7 +405,7 @@ No accelerator is fitted (an earlier demonstration slave was removed on 2026-12-
 - every transfer gets OKAY with no wait state;
 - reads return 0, writes are ignored.
 
-A hole in the memory map reads `0xDEADC0DE` instead, so software and the debugger can tell the empty socket from an unmapped address.
+A hole in the memory map answers with an AHB ERROR response instead (an access fault for the core, `!` for the debugger), so software and the debugger can tell the empty socket from an unmapped address.
 
 ### 9.3 Integrating a real accelerator
 1. Give the accelerator an AHB-Lite slave interface: select, address, write data, write enable, transfer type and ready in; read data, ready-out and response out.
@@ -525,15 +529,16 @@ The reference example is a 76-byte factorial program: with n = 5, it leaves 120 
 | Reset source | Resets | Core restarts at |
 |---|---|---|
 | **Power-on / board reset button** (also held while the clock manager is not locked) | Everything: core, bus, memories' control, peripherals, debugger (banner reprinted) | **Boot ROM, 0x0000_1000** |
-| **System Control software core reset** (written by firmware or by the debugger) | The core | **Boot ROM, 0x0000_1000** |
+| **System Control soft core reset** (RESET_CTRL[0], written by firmware or by the debugger) | The core (16-cycle pulse) | **RESET_VEC** (default boot ROM, 0x0000_1000) |
+| **System Control peripheral reset** (RESET_CTRL[1]) | CLINT, PLIC, UART, SPI, GPIO, held while the bit is 1 | Core not reset |
 | **Debugger core reset** (C 0201 / C 0101) | The core, plus the debugger's crash latches and trace | **Instruction RAM, 0x8000_0000** |
 
-- **Reset synchroniser:** the System Control block synchronises reset release with a two-stage synchroniser and holds reset for 16 more cycles. The boot-mode strap is sampled in this window.
+- **Reset synchroniser:** the pad reset goes only into the System Control block. It asserts the system reset asynchronously and releases it synchronously, through a two-stage synchroniser plus a 16-cycle hold. The core and peripheral resets are registered outputs of the same block (section 8.6).
 - **Debug versus boot separation (design decision):**
   - The debugger flow (upload a program, reset the core, run it) must never be disturbed by the boot ROM, which would otherwise try to load a program over SPI and overwrite RAM.
   - A flag that survives the core reset therefore records whether the last core reset came from the debugger. The core then starts at 0x8000_0000 for debugger resets and at the boot ROM for every other reset.
   - This change was documented for the team as an RTL change.
-- **Documentation note:** some older guides tell the user to program the System Control reset-vector register before a debugger reset. This step is now unnecessary (debugger resets always go to 0x8000_0000) and has no effect (that register is not connected to the core).
+- **Documentation note:** some older guides tell the user to program the System Control reset-vector register before a debugger reset. This step is unnecessary and has no effect on a debugger reset (debugger resets always go to 0x8000_0000). Since R12 the register is connected to the core, but it only sets the first fetch after a system reset or a soft core reset.
 
 ---
 
@@ -798,7 +803,7 @@ Verification is layered from individual blocks up to full-system benchmarks, wit
 | N3 | The core could change an AHB request while the bus was holding it in a wait state. **Fixed 2026-12-06** (the bus unit holds the address phase until accepted) |
 | N8 | After returning from an interrupt the program does not always resume exactly where it was interrupted. **Fixed 2026-12-06** (trap only on a valid, non-stalled M-stage instruction; changes_s3.md) |
 | N9 | A misaligned branch/jump target was not trapped. **Fixed 2026-12-06** (cause 0, mtval = target; JALR clears bit 0) |
-| A3 | No default slave: unmapped addresses do not return a bus error (by design; reads return 0xDEADC0DE) |
+| A3 | Closed 2026-12-09 (R11): unmapped addresses return an AHB ERROR response from the uncore default slave |
 | C11 | Minor mismatches between the debugger command reference and the RTL. **Fixed 2026-12-06** (`COMMANDS.md` corrected) |
 
 Each is reproduced by a test marked "expected failure". When a bug is fixed, the test reports an unexpected pass and the tag is removed.
@@ -827,9 +832,8 @@ Each is reproduced by a test marked "expected failure". When a bug is fixed, the
 | Clock | 100 MHz oscillator → MMCM → 50 MHz |
 | System reset | Centre push-button |
 | Debugger link select | Slide switch 0 (UART / FT1248) |
-| Boot-mode strap | Slide switch 1 (informational, see 12.3) |
 | Debugger UART | On-board micro-USB J4 (the same cable carries power and JTAG) |
-| App UART | PMOD JA |
+| App UART | PMOD JA: RX/TX pins 1/2, RTS#/CTS# 3/4, DTR#/DSR# 7/8, DCD#/RI# 9/10; OUT1#/OUT2# on LED2/LED3 (R13) |
 | FT1248 | PMOD JB |
 | SPI boot | PMOD JC (CS, MOSI, MISO, SCLK) |
 | LEDs | Core halted; FT1248 selected; serial activity / prompt detected |
@@ -847,13 +851,13 @@ The debugger-driven flows (upload, run, step, post-mortem, baud changes) are dem
 |---|---|
 | Clock | 125 MHz fixed oscillator → MMCM → 50 MHz (fallback: the 300 MHz SI570 oscillator) |
 | System reset | CPU_RESET push-button (SW20) |
-| Link select / boot strap | DIP switch SW13 positions 1 and 2 |
+| Link select | DIP switch SW13 position 1 (position 2 unused since R12) |
 | Debugger UART | On-board CP2108 USB-UART, channel 2 (third of four serial ports on the micro-USB connector J83) |
 | SPI boot | PMOD0 (J55) odd pins |
 | FT1248 | PMOD0 even pins |
-| App UART | PMOD1 |
-| LEDs (8) | Halted, link select, serial activity, boot strap, clock OK, trap seen, SPI activity, heartbeat |
-| On-chip logic analyser | Optional ILA probes: SPI and UART pins, PC, and status (reset, lock, strap, link select, trap, halted) |
+| App UART | PMOD1 (J87): RX/TX .1/.3, RTS#/CTS# .5/.7, DTR#/DSR# .2/.4, DCD#/RI# .6/.8; OUT1# on LED3, OUT2# on the ILA (R13) |
+| LEDs (8) | Halted, link select, serial activity, (LED3 unused; was the boot strap), clock OK, trap seen, SPI activity, heartbeat |
+| On-chip logic analyser | Optional ILA probes: SPI and UART pins, PC, and status (reset, lock, link select, trap, halted) |
 
 - **Board setting:** the processing-system boot-mode switch must be set to JTAG.
 - **Build flow:** one make command builds the bitstream and stops on failed runs or negative timing slack; another programs the board through the hardware server.
@@ -862,7 +866,7 @@ The debugger-driven flows (upload, run, step, post-mortem, baud changes) are dem
   - debugger write/read-back;
   - halt/resume LED;
   - reset re-banner;
-  - strap latch and SPI activity;
+  - SPI activity after reset;
   - link-select LED;
   - app UART pin;
   - heartbeat.
@@ -938,15 +942,14 @@ Step-by-step commands for every stage: `Full-Guide.md`.
 
 | Area | Item | Impact / next step |
 |---|---|---|
-| Boot ROM | Regenerated (SPI loader, 250 kHz) and proven on hardware | One older system test (`tb_sysctrl_boot`, suite 05) still checks the previous ROM and reports 2 failures: rewrite it for the new ROM |
+| Boot ROM | Regenerated (SPI loader, 250 kHz) and proven on hardware | `tb_sysctrl_boot` (suite 05) rewritten for the new ROM and the R12 reset controller: 26/26 |
 | SPI clock | 250 kHz chosen for margin (12.8); 1 MHz not tried on hardware | Optional bench experiment (divider 24) if boot time ever matters |
 | SPI controller | Receive-data read race can lose a byte | Fixed in the boot loader; RTL fix recommended for all other software |
 | Boot stream | No CRC/checksum | A corrupted byte is copied silently; CRC proposed as a follow-up |
-| App UART | The SoC builds a register-only UART model (no serial output on hardware) | Switch to the full 16550 core (one parameter) and verify |
-| System Control | Reset-vector register and clock-gating mask not connected | Either connect them or document them as reserved; old guides mention the reset vector |
-| Boot strap | Not read by the boot ROM | Redundant on current boards; kept as a hook |
+| App UART | Full 16550 core since R12 (synthesizable, real TX/RX), modem pins on SoC pins since R13 | Software must program the divisor (resets to 1); check the UART and the modem pins on hardware |
+| System Control | R12: integrated as the reset controller; RESET_VEC wired to the core; clock gating, scratchpad and boot strap removed | Re-run lint/CDC/RDC on the new reset network |
 | GPIO documentation | README describes an XOR (polarity) register that the RTL does not have | Correct the documentation (or add the register) |
-| Bus | No default slave: unmapped addresses read 0xDEADC0DE without an error (A3) | By design (G1 1.8); the G1 1.8 wording "returns 0" must be updated to 0xDEADC0DE |
+| Bus | Unmapped addresses now return an AHB ERROR (R11) and the core takes access faults (R10) | G1 1.8 wording ("OKAY with 0 data") must be updated to "ERROR response" |
 | Core | N2, N3, N8, N9 fixed 2026-12-06 (section 15.5), plus N10 and N11 | Unimplemented CSR addresses read 0 instead of trapping (team decision) |
 | Verification | UVM environment used a diverged RTL copy | Fixed 2026-12-06: every flow compiles source/ in place; the unused copy SoC_verification/rtl is to be deleted |
 | Docs | Some documents still describe a 1 MHz boot SPI clock (`rpi4_spi_boot_options.txt` §1.2, `pico_fw.md`, the changes files), 8 KB RAMs, the reset-vector step, or a guaranteed chip-select-high gap between the two images in mode 1 | Update when the design is frozen |

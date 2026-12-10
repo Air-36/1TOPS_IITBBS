@@ -103,7 +103,7 @@ Inside the SoC:
 
 Notes:
 
-- Unmapped addresses read 0xDEADC0DE with an OKAY response (writes are dropped); there is no error-responding default slave.
+- Unmapped addresses get an AHB ERROR response from the uncore default slave (two cycles; reads return 0xDEADC0DE, writes are dropped). The core takes an access fault (cause 1 fetch, 5 load, 7 store); the debugger marks its reply with `!`.
 - Peripherals decode a 4 KB window but use only a few registers at its start, so the registers repeat inside the window.
 
 ---
@@ -134,7 +134,6 @@ Notes:
 ├── SoC_verification/           # Questa UVM environment (VIPs, IP, coreless and full-core SoC tests)
 ├── unit_verification/          # UVM unit benches: alu, branching_unit, hazard, regfile
 ├── spyglass/                   # Lint / CDC / RDC project and constraints
-├── schematics/                 # Vivado schematic export scripts
 ├── rtlvision/                  # RTLvision PRO viewing setup
 ├── filelist.f                  # RTL file list
 ├── Makefile                    # Top-level: software + test suites
@@ -318,7 +317,7 @@ XFAIL = a test that reproduces a known, tracked bug (see §10). When the bug is 
 
 | Board | Status | Notes |
 |---|---|---|
-| **Digilent Basys 3** (Artix-7 35T) | ✅ Running | 100 MHz → MMCM → 50 MHz; SW0 = debugger link (UART/FT1248); SW1 = boot strap; FT1248 on PMOD JB; SPI boot on PMOD JC |
+| **Digilent Basys 3** (Artix-7 35T) | ✅ Running | 100 MHz → MMCM → 50 MHz; SW0 = debugger link (UART/FT1248); FT1248 on PMOD JB; SPI boot on PMOD JC (no boot pin since R12) |
 | **AMD ZCU102** (Zynq US+) | 🟡 Sim-verified (17/17), board bring-up pending | PL-only port; 125 MHz → 50 MHz; debugger UART on CP2108 ch. 2; built remotely, programmed via `hw_server :3121` |
 
 Pin assignments: `fpga/constrs/basys3.xdc` and `fpga/zcu102/constrs/`.
@@ -338,10 +337,10 @@ Further guides:
 | Boot ROM | ROM table not yet regenerated from the SPI loader |
 | SPI | Polling `rxdata` can lose a byte (read pops the FIFO but reports empty). Wait on `ip[1]` first; an RTL fix is pending |
 | Boot stream | No CRC/checksum |
-| UART | The SoC builds a register-only model (`USE_REAL_UART = 0`): no real TX/RX on hardware |
-| SYSCTRL | Reset-vector, clock-gating and peripheral-reset outputs are not connected |
+| UART | Full 16550 core since R12 (real TX/RX); the divisor resets to 1, so software programs the baud rate (115200 at 50 MHz = divisor 27). Not yet checked on hardware |
+| SYSCTRL | R12: the SoC reset controller (synchronised system reset, soft core reset pulse to `RESET_VEC`, peripheral reset). No boot pin, no clock gating, no scratchpad |
 | PLIC | No gateway; claim/complete writes have no effect |
-| Bus | No default slave: unmapped accesses return OKAY + 0xDEADC0DE (**A3**, by design) |
+| Bus | Unmapped accesses: AHB ERROR from the uncore default slave (R11, 2026-12-09; read data 0xDEADC0DE) |
 | Core | **N2, N3, N8, N9, N10, N11 fixed 2026-12-06** (changes_s3.md). Unimplemented CSR addresses read 0 instead of trapping (see changes_s3.md) |
 | Debugger docs | **C11** fixed 2026-12-06 (`COMMANDS.md` corrected to the RTL) |
 | Verification | UVM compiles `source/` in place (the old `SoC_verification/rtl` copy is to be deleted) |

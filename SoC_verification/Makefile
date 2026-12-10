@@ -48,8 +48,8 @@ help:
 	@echo "  make full_clint_sw      : CLINT msip Software Interrupt delivered to Core ISR"
 	@echo "  make full_plic          : GPIO rising edge -> PLIC -> Core MExtInt -> Claim/Complete"
 	@echo "  make full_stress        : Robustness under nested timer & SW IRQs with memory/branch stress"
-	@echo "  make full_boot_mode0    : Boot Mode 0: Internal Boot ROM diagnostics execution"
-	@echo "  make full_boot_mode1    : Boot Mode 1: Boot ROM SPI Flash loader -> IMEM jump & exec"
+	@echo "  make full_boot_mode0    : SPI boot, stream [test] (boot ROM loader -> RAM -> test)"
+	@echo "  make full_boot_mode1    : SPI boot, stream [ext boot ROM][test] (second-stage ROM -> test)"
 	@echo "  make full_suite         : Comprehensive Master Suite (All peripherals + IRQs + Core)"
 	@echo ""
 	@echo "Cleanup:"
@@ -168,11 +168,11 @@ full_stress:
 	$(MAKE) -C soc_full_core test_stress
 
 full_boot_mode0:
-	@echo "[RUNNING] Full SoC: Boot Mode 0 (Internal ROM Diagnostics)..."
+	@echo "[RUNNING] Full SoC: SPI boot, stream [test]..."
 	$(MAKE) -C soc_full_core test_boot_mode0
 
 full_boot_mode1:
-	@echo "[RUNNING] Full SoC: Boot Mode 1 (SPI Flash Loader -> IMEM)..."
+	@echo "[RUNNING] Full SoC: SPI boot, stream [ext boot ROM][test]..."
 	$(MAKE) -C soc_full_core test_boot_mode1
 
 full_suite:

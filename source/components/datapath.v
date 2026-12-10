@@ -4,18 +4,19 @@
 // =============================================================================
 
 module datapath #(
-    parameter RESET_PC     = 32'h0000_0000,  // first fetch after a system / SYSCTRL soft reset
+    parameter RESET_PC     = 32'h0000_0000,  // pcreg's constant reset value (masked by BootCycle)
     parameter DBG_RESET_PC = RESET_PC        // first fetch after a debugger core reset
 ) (
     input         clk, reset,
     input         DbgBoot,       // 1 = the last core reset came from the debugger (held after release)
+    input  [31:0] ResetVector,   // first fetch after a system / soft core reset (SYSCTRL RESET_VEC, R12)
     input  [2:0]  ResultSrc,
     input         ALUSrc, RegWrite, MemWrite,
     input  [1:0]  ImmSrc,
     input  [3:0]  ALUControl,
     input         Branch, Jump, Jalr,
     input         CSRRead, CSRWrite,
-    input         mretD, wfiD, ecallD, ebreakD, IllegalInstrD,
+    input         mretD, ecallD, ebreakD, IllegalInstrD,
     input         FenceID,
 
     // Unified AHB-Lite Master Bus Interface
@@ -103,7 +104,7 @@ wire [4:0]  uimmM;
 wire [11:0] CSRAdrM;
 wire        CSRReadM, CSRWriteM;
 wire [31:0] CSRReadValM, CSRReadValW;
-wire        mretE, wfiE, ecallE, ebreakE, IllegalInstrE;
+wire        mretE, ecallE, ebreakE, IllegalInstrE;
 wire        mretM, ecallM, ebreakM, IllegalInstrM;
 wire [31:0] InstrE, InstrM;
 
@@ -141,24 +142,23 @@ always @(*) begin
 end
 
 // Boot address: the first fetch after a core reset depends on who reset the core.
-//   system reset / SYSCTRL soft reset -> RESET_PC      (boot ROM, natural boot)
-//   debugger core reset               -> DBG_RESET_PC  (instruction RAM, debugger flow)
+//   system reset / SYSCTRL soft core reset -> ResetVector  (SYSCTRL RESET_VEC; 0x1000 boot ROM
+//                                                             after power-on, R12)
+//   debugger core reset                    -> DBG_RESET_PC (instruction RAM, debugger flow)
 // pcreg keeps a constant asynchronous reset value. BootCycle (also a constant async reset)
 // substitutes the boot address for pcreg's output until the first fetch advances, so no flop
-// needs a signal-dependent reset value. When DbgBoot = 0, BootPC == RESET_PC == pcreg's reset
-// value, so a normal reset behaves exactly as before.
+// needs a signal-dependent reset value. ResetVector is a SYSCTRL register that is not reset by
+// the core reset, so it is stable while the core is held in reset.
+// R12: the core reset now comes straight from a SYSCTRL flop (core_rst_n), so the Reset_check07
+// waiver that used to be here (combinational reset logic) is no longer needed.
 wire [31:0] PCReg;
-wire [31:0] BootPC = DbgBoot ? DBG_RESET_PC : RESET_PC;
+wire [31:0] BootPC = DbgBoot ? DBG_RESET_PC : ResetVector;
 reg         BootCycle;
 
-// spyglass disable_block Reset_check07
-// SMD: Clear pin of sequential element is driven by combinational logic
-// SJ: CPU core reset combines chip pad reset, debugger reset, and sysctrl soft reset (as reset_ff)
 always @(posedge clk or posedge reset) begin
     if (reset)        BootCycle <= 1'b1;
     else if (!StallF) BootCycle <= 1'b0;
 end
-// spyglass enable_block Reset_check07
 
 reset_ff #(32, RESET_PC) pcreg(clk, reset, StallF, PCNextF, PCReg);
 assign PC = BootCycle ? BootPC : PCReg;
@@ -173,6 +173,7 @@ wire        IFUHREADY;
 wire        IFUStallF;
 wire [31:0] PC_IFU;
 wire        IFU_DataPhase;
+wire        IFU_FetchErr;     // R10: the word on IFU_Instr was fetched with an AHB ERROR response
 
 ahbinterface #(1'b0) ifu_bus (
     .HCLK(clk),
@@ -190,10 +191,12 @@ ahbinterface #(1'b0) ifu_bus (
     .Addr_DataPhase(PC_IFU),
     .DataPhase(IFU_DataPhase),
     .Busy(),
+    .BusErr(IFU_FetchErr),          // R10
     .HTRANS(IFUHTRANS),
     // spyglass disable_block W287b
     // SMD: Instance output port is not connected
-    // SJ: IFU bus is read-only; write signals unused
+    // SJ: ahbinterface is used twice (IFU and LSU). Instruction fetches never write, so the IFU
+    //     instance leaves the write-side outputs open; the LSU instance uses them. Shared module.
     .HWRITE(),
     .HADDR(IFUHADDR),
     .HSIZE(IFUHSIZE),
@@ -201,14 +204,22 @@ ahbinterface #(1'b0) ifu_bus (
     .HWSTRB(),
     // spyglass enable_block W287b
     .HRDATA(HRDATA),
-    .HREADY(IFUHREADY)
+    .HREADY(IFUHREADY),
+    .HRESP(HRESP)                   // R10: qualified inside by the IFU's own data phase
 );
 
 wire ValidD, ValidE, ValidM;
 wire [31:0] PCPlus4F = PC_IFU + 32'd4;
 
 // Pipeline Register: F -> D
-pl_reg_fd plfd(clk, reset, StallD, FlushD, IFU_DataPhase, IFU_Instr, PC_IFU, PCPlus4F, InstrD, PCD, PCPlus4D, ValidD);
+wire InstrAccessFaultD;   // R10: instruction access fault, carried with its slot to M
+pl_reg_fd plfd(
+    .clk(clk), .reset(reset), .StallD(StallD), .FlushD(FlushD),
+    .IFU_DataPhase(IFU_DataPhase), .FetchErrF(IFU_FetchErr),
+    .InstrF(IFU_Instr), .PCF(PC_IFU), .PCPlus4F(PCPlus4F),
+    .InstrD(InstrD), .PCD(PCD), .PCPlus4D(PCPlus4D), .ValidD(ValidD),
+    .InstrAccessFaultD(InstrAccessFaultD)
+);
 
 adder #(32) pcaddbranch(PCE, ImmExtE, PCTargetE);
 
@@ -234,7 +245,7 @@ pl_reg_de plde(
     .ImmExtD(ImmExtD), .funct3D(InstrD[14:12]),
     .InstrD_31_12(InstrD[31:12]), .InstrD_5(InstrD[5]),
     .CSRReadD(CSRRead), .CSRWriteD(CSRWrite),
-    .mretD(mretD), .wfiD(wfiD), .ecallD(ecallD), .ebreakD(ebreakD), .IllegalInstrD(IllegalInstrD),
+    .mretD(mretD), .ecallD(ecallD), .ebreakD(ebreakD), .IllegalInstrD(IllegalInstrD),
     .FenceID(FenceID),
     .ValidD(ValidD),
     .InstrD(InstrD),
@@ -246,7 +257,7 @@ pl_reg_de plde(
     .ImmExtE(ImmExtE), .funct3E(funct3E),
     .InstrE_31_12(InstrE_31_12), .InstrE_5(InstrE_5),
     .CSRReadE(CSRReadE), .CSRWriteE(CSRWriteE),
-    .mretE(mretE), .wfiE(wfiE), .ecallE(ecallE), .ebreakE(ebreakE), .IllegalInstrE(IllegalInstrE),
+    .mretE(mretE), .ecallE(ecallE), .ebreakE(ebreakE), .IllegalInstrE(IllegalInstrE),
     .FenceIE(FenceIE),
     .ValidE(ValidE),
     .InstrE(InstrE)
@@ -278,7 +289,7 @@ pl_reg_em plem(
     .RdE(RdE), .PCE(PCE), .lAuiPCE(lAuiPC), .funct3E(funct3E),
     .SrcAE(SrcAE), .uimmE(Rs1E), .CSRAdrE(InstrE_31_12[19:8]),
     .CSRReadE(CSRReadE), .CSRWriteE(CSRWriteE),
-    .mretE(mretE), .wfiE(wfiE), .ecallE(ecallE), .ebreakE(ebreakE), .IllegalInstrE(IllegalInstrE),
+    .mretE(mretE), .ecallE(ecallE), .ebreakE(ebreakE), .IllegalInstrE(IllegalInstrE),
     .ValidE(ValidE),
     .InstrE(InstrE),
     .RegWriteM(RegWriteM), .MemWriteM(MemWriteM_raw),
@@ -288,15 +299,24 @@ pl_reg_em plem(
     .SrcAM(SrcAM), .uimmM(uimmM), .CSRAdrM(CSRAdrM),
     .CSRReadM(CSRReadM), .CSRWriteM(CSRWriteM),
     .mretM(mretM),
-    // spyglass disable_block W287b
-    // SMD: Instance output port is not connected
-    // SJ: WFI instruction treated as NOP in core pipeline
-    .wfiM(),
-    // spyglass enable_block W287b
     .ecallM(ecallM), .ebreakM(ebreakM), .IllegalInstrM(IllegalInstrM),
     .ValidM(ValidM),
     .InstrM(InstrM)
 );
+
+// R10: instruction access fault flag, carried D -> E -> M with the same reset / flush / stall
+// behaviour as pl_reg_de and pl_reg_em. A flushed (wrong-path) faulted fetch never traps.
+reg InstrAccessFaultE, InstrAccessFaultM;
+always @(posedge clk or posedge reset) begin
+    if (reset)          InstrAccessFaultE <= 1'b0;
+    else if (FlushE)    InstrAccessFaultE <= 1'b0;
+    else if (!StallE)   InstrAccessFaultE <= InstrAccessFaultD;
+end
+always @(posedge clk or posedge reset) begin
+    if (reset)          InstrAccessFaultM <= 1'b0;
+    else if (FlushM)    InstrAccessFaultM <= 1'b0;
+    else if (!StallM)   InstrAccessFaultM <= InstrAccessFaultE;
+end
 
 // FIX N9: misaligned-target flag and target, carried to M next to pl_reg_em (same reset,
 // flush and stall behaviour as pl_reg_em)
@@ -332,7 +352,18 @@ wire LSUBusyM;              // LSU transfer in its data phase (registered)
 wire LSUCommitM;            // FIX N3: LSU address phase held on the bus during a wait (registered)
 wire LSUHREADY;
 reg  LSUDoneM;
-wire LSUReqM  = (MemWriteM_raw | MemReadM) & ~TrapM & ~LSUDoneM;
+// R14: misaligned load/store (cause 4 / 6). Without hardware support for misaligned accesses a
+// halfword access needs addr[0] = 0 and a word access addr[1:0] = 0. Decoded from M-stage
+// registers only, so TrapM gets no new combinational input from the bus. A misaligned access is
+// never requested on the bus (it would also be an illegal AHB transfer: HADDR not aligned to
+// HSIZE), also while the trap itself is held off (debugger halt): it simply waits in M and traps.
+wire MisalignedAddrM  = (funct3M[1:0] == 2'b01) ? ALUResultM[0]     :   // LH, LHU, SH
+                        (funct3M[1:0] == 2'b10) ? |ALUResultM[1:0]  :   // LW, SW
+                                                  1'b0;                 // LB, LBU, SB
+wire LoadMisalignedM  = MemReadM      & MisalignedAddrM;
+wire StoreMisalignedM = MemWriteM_raw & MisalignedAddrM;
+wire LSUReqM  = (MemWriteM_raw | MemReadM) & ~TrapM & ~LSUDoneM &
+                ~(LoadMisalignedM | StoreMisalignedM);                  // R14
 always @(posedge clk or posedge reset) begin
     if (reset)
         LSUDoneM <= 1'b0;
@@ -340,6 +371,26 @@ always @(posedge clk or posedge reset) begin
         LSUDoneM <= 1'b0;                       // the instruction leaves M (or is squashed)
     else if (LSUBusyM && LSUHREADY)
         LSUDoneM <= 1'b1;                       // its transfer completed, M is held
+end
+
+// R10: load/store access fault. The LSU holds M in the cycle its transfer completes with an
+// AHB ERROR (lsu_bus BusStall), so the instruction stays in M with LSUDoneM set; LSUFaultM
+// records the error in the same cycle and has the same lifetime as LSUDoneM. The trap is taken
+// in the next cycle (TrapM is not combinationally dependent on HRESP).
+wire LSUBusErrM;                // LSU transfer completing now with ERROR (lsu_bus)
+reg  LSUFaultM;                 // the completed transfer of the instruction in M got ERROR
+reg  LSUFaultStoreM;            // ... and it was a store (cause 7), else a load (cause 5)
+always @(posedge clk or posedge reset) begin
+    if (reset) begin
+        LSUFaultM      <= 1'b0;
+        LSUFaultStoreM <= 1'b0;
+    end else if (!StallM || FlushM) begin
+        LSUFaultM      <= 1'b0;
+        LSUFaultStoreM <= 1'b0;
+    end else if (LSUBusErrM) begin
+        LSUFaultM      <= 1'b1;
+        LSUFaultStoreM <= MemWriteM_raw;
+    end
 end
 
 // AHB Load/Store Interface (LSU)
@@ -385,11 +436,13 @@ ahbinterface #(1'b1) lsu_bus (
     .BusStall(LSUStallM),
     // spyglass disable_block W287b
     // SMD: Instance output port is not connected
-    // SJ: LSU bus data phase taps unused in load-store datapath
+    // SJ: ahbinterface is used twice; the IFU instance uses Addr_DataPhase / DataPhase (PC of the
+    //     fetched word), the LSU instance does not need them. Shared module.
     .Addr_DataPhase(),
     .DataPhase(),
     // spyglass enable_block W287b
     .Busy(LSUBusyM),
+    .BusErr(LSUBusErrM),            // R10
     .HTRANS(LSUHTRANS),
     .HWRITE(LSUHWRITE),
     .HADDR(LSUHADDR),
@@ -397,7 +450,8 @@ ahbinterface #(1'b1) lsu_bus (
     .HWDATA(LSUHWDATA),
     .HWSTRB(LSUHWSTRB),
     .HRDATA(HRDATA),
-    .HREADY(LSUHREADY)
+    .HREADY(LSUHREADY),
+    .HRESP(HRESP)                   // R10: qualified inside by the LSU's own data phase
 );
 
 // External Bus Unit: Arbitrates IFU and LSU onto Unified AHB Master Bus
@@ -476,17 +530,20 @@ trap_unit tu (
     // (TrapM -> LSUReqM -> LSUStallM -> StallM -> TrapM).
     // N3: nor while its address phase is held on the bus (withdrawing it would break AHB).
     .TrapAllowedM(ValidM & ~ExternalStall & ~LSUBusyM & ~LSUDoneM & ~LSUCommitM),
+    // R10: access faults. Cause 1 travels with its slot; 5/7 come from the registered LSUFaultM,
+    // which is only set while LSUDoneM holds the finished access in M.
+    .InstrAccessFaultM(InstrAccessFaultM),
+    .LoadAccessFaultM(LSUFaultM & ~LSUFaultStoreM),
+    .StoreAccessFaultM(LSUFaultM &  LSUFaultStoreM),
+    .LSUFaultAllowedM(ValidM & ~ExternalStall),
+    .DataAddrM(ALUResultM),
+    .LoadMisalignedM(LoadMisalignedM),          // R14: cause 4, mtval = address
+    .StoreMisalignedM(StoreMisalignedM),        // R14: cause 6, mtval = address
     .mstatus(mstatus),
     .mie(mie),
     .mip(mip),
     .mtvec(mtvec),
     .TrapM(TrapM),
-    // spyglass disable_block W287b
-    // SMD: Instance output port is not connected
-    // SJ: Trap unit interrupt status flags unused in memory stage datapath
-    .InterruptM(),
-    .IntPendingM(),
-    // spyglass enable_block W287b
     .TrapCauseM(TrapCauseM),
     .TrapValM(TrapValM),
     .TrapVectorM(TrapVectorM)
@@ -505,7 +562,6 @@ pl_reg_mw plmw(
     .WriteDataM(WriteDataM),
     .lAuiPCM(lAuiPCM),
     .CSRReadValM(CSRReadValM),
-    .ValidM(ValidM & ~TrapM),
     .RegWriteW(RegWriteW),
     .ResultSrcW(ResultSrcW),
     .ALUResultW(ALUResultW),
@@ -515,17 +571,16 @@ pl_reg_mw plmw(
     .PCW(PCW),
     .WriteDataW(WriteDataW),
     .lAuiPCW(lAuiPCW),
-    .CSRReadValW(CSRReadValW),
-    // spyglass disable_block W287b
-    // SMD: Instance output port is not connected
-    // SJ: ValidW unused because InstrRetired commits from memory stage
-    .ValidW()
-    // spyglass enable_block W287b
+    .CSRReadValW(CSRReadValW)
 );
 
 // Instruction Retired: 1-cycle active-high pulse asserted when an instruction cleanly commits to Writeback
 // Exactly matches OpenHW 1TOPS SoC: InstrValidM & ~StallW & ~FlushW (where FlushWCause = TrapM)
-assign InstrRetired = ValidM & ~StallW & ~TrapM & ~HRESP;
+// R10: depends only on the instruction in M and the M -> W move. The former ~HRESP term
+// suppressed the retire of whatever instruction left M in a cycle with HRESP = 1 on the shared
+// bus port, also when the error belonged to a fetch. A faulting instruction now never leaves M
+// (it traps, TrapM = 1), so it is not counted; all older instructions retire normally.
+assign InstrRetired = ValidM & ~StallW & ~TrapM;
 
 // =========================================================================
 // WRITEBACK STAGE (W)

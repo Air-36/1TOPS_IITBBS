@@ -52,7 +52,6 @@ RTL_SRCS      := $(RTL_DIR)/components/*.v \
                  $(RTL_DIR)/uncore/*.sv \
                  $(RTL_DIR)/debugger/*.v \
                  $(RTL_DIR)/debugger/*.sv \
-                 $(RTL_DIR)/main/pipelined/riscv_pipelined.v \
                  $(RTL_DIR)/main/riscv_cpu.v \
                  $(RTL_DIR)/main/soc/riscv_soc_ahb.v
 
@@ -157,7 +156,7 @@ test_boot_mode0: compile streams
 
 test_boot_mode1: compile streams
 	$(VSIM_CMD) $(VSIM_OPTS) -gUSE_BOOTROM=1 work.tb_soc_full_top \
-		+BOOT_MODE_1 +STREAM=$(BOOT_STREAM1) \
+		+BOOT_EXT_ROM +STREAM=$(BOOT_STREAM1) \
 		+UVM_TESTNAME=soc_full_boot_test
 
 # --- G6 sign-off tests ---------------------------------------------------------

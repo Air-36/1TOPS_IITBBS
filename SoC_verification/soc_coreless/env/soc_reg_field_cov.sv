@@ -22,8 +22,7 @@ class soc_reg_field_cov extends uvm_subscriber #(ahb_transfer#(32, 32));
     typedef enum {
         R_NONE,
         // SYSCTRL 0x1008_0000
-        R_SYS_RESET_CTRL, R_SYS_RESET_VEC, R_SYS_BOOT_STATUS, R_SYS_REMAP, R_SYS_CLK_CTRL,
-        R_SYS_SCRATCH, R_SYS_ID,
+        R_SYS_RESET_CTRL, R_SYS_RESET_VEC, R_SYS_REMAP, R_SYS_ID,     // R12: 0x08/0x10/0x14 removed
         // GPIO 0x1006_0000
         R_GPIO_IN_VAL, R_GPIO_IN_EN, R_GPIO_OUT_EN, R_GPIO_OUT_VAL,
         R_GPIO_RISE_IE, R_GPIO_RISE_IP, R_GPIO_FALL_IE, R_GPIO_FALL_IP,
@@ -61,7 +60,7 @@ class soc_reg_field_cov extends uvm_subscriber #(ahb_transfer#(32, 32));
         option.per_instance = 1;
         cp_write: coverpoint id {
             // read-only registers (writes are legal but ignored; checked by soc_reg_all_test)
-            ignore_bins ro = {R_NONE, R_SYS_BOOT_STATUS, R_SYS_ID, R_GPIO_IN_VAL, R_PLIC_PENDING,
+            ignore_bins ro = {R_NONE, R_SYS_ID, R_GPIO_IN_VAL, R_PLIC_PENDING,
                               R_PLIC_CLAIM, R_UART_LSR, R_UART_MSR, R_SPI_RXDATA, R_SPI_IP};
         }
     endgroup
@@ -71,8 +70,8 @@ class soc_reg_field_cov extends uvm_subscriber #(ahb_transfer#(32, 32));
     // -------------------------------------------------------------------------
     covergroup sysctrl_cg with function sample(reg_id_e id, bit [31:0] d);
         option.per_instance = 1;
-        cp_soft_core_rst_n  : coverpoint d[0] iff (id == R_SYS_RESET_CTRL);
-        cp_soft_periph_rst_n: coverpoint d[1] iff (id == R_SYS_RESET_CTRL);
+        cp_core_rst_pulse   : coverpoint d[0] iff (id == R_SYS_RESET_CTRL);   // W1: soft core reset
+        cp_periph_rst       : coverpoint d[1] iff (id == R_SYS_RESET_CTRL);   // 1 = held in reset
         cp_por_w1c          : coverpoint d[4] iff (id == R_SYS_RESET_CTRL);
         cp_dbg_w1c          : coverpoint d[5] iff (id == R_SYS_RESET_CTRL);
         cp_reset_vec        : coverpoint d iff (id == R_SYS_RESET_VEC) {
@@ -82,12 +81,6 @@ class soc_reg_field_cov extends uvm_subscriber #(ahb_transfer#(32, 32));
                              [32'h8000_0001 : 32'hFFFF_FFFF]};
         }
         cp_remap_en         : coverpoint d[0] iff (id == R_SYS_REMAP);
-        cp_clk_gate_mask    : coverpoint d[7:0] iff (id == R_SYS_CLK_CTRL) {
-            bins none = {8'h00}; bins all = {8'hFF}; bins some = {[8'h01 : 8'hFE]};
-        }
-        cp_scratchpad       : coverpoint d iff (id == R_SYS_SCRATCH) {
-            bins zero = {32'h0}; bins ones = {32'hFFFF_FFFF}; bins other = {[32'h1 : 32'hFFFF_FFFE]};
-        }
     endgroup
 
     // -------------------------------------------------------------------------
@@ -225,10 +218,7 @@ class soc_reg_field_cov extends uvm_subscriber #(ahb_transfer#(32, 32));
         case (a)
             32'h1008_0000: return R_SYS_RESET_CTRL;
             32'h1008_0004: return R_SYS_RESET_VEC;
-            32'h1008_0008: return R_SYS_BOOT_STATUS;
             32'h1008_000C: return R_SYS_REMAP;
-            32'h1008_0010: return R_SYS_CLK_CTRL;
-            32'h1008_0014: return R_SYS_SCRATCH;
             32'h1008_0018: return R_SYS_ID;
             32'h1006_0000: return R_GPIO_IN_VAL;
             32'h1006_0004: return R_GPIO_IN_EN;

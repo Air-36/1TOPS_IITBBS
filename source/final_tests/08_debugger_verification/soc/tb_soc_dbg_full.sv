@@ -20,7 +20,6 @@ module tb_soc_dbg_full;
   wire ft_clk, ft_ssn, ft_miso; wire [0:0] ft_miosio;
 
   riscv_soc_ahb #(.CLK_FREQ(CLK_FREQ), .BAUD_RATE(BAUD), .RESET_PC(32'h8000_0000)) soc (
-    .boot_mode(1'b0),
     .clk(clk), .reset(reset), .MExtInt(mext), .TrapM(), .mretM(), .PCW(), .ResultW(),
     .GPIOIN(32'h0), .GPIOOUT(), .GPIOEN(), .UARTSin(1'b1), .UARTSout(),
     .SPIIn(1'b0), .SPIOut(), .SPICS(), .SPICLK(),
@@ -353,8 +352,9 @@ module tb_soc_dbg_full;
 
     grp = "S11 bus edge"; $display("\n== %s ==", grp);
     rd(32'h5000_0000, rv);
-    // A3 closed by design (OKAY response, no default error slave); unmapped reads return 0xDEADC0DE
-    chk(last[32] == 0 && last[31:0] == 32'hDEAD_C0DE, "S11.1", "read of an unmapped address returns OKAY + 0xDEADC0DE", "", {"reply '", fl(), "'"});
+    // R11: the uncore default slave answers an unmapped address with the AHB ERROR response
+    // (read data 0xDEADC0DE); the debugger marks the reply with '!' ("R!0xdeadc0de")
+    chk(last[32] == 1 && last[31:0] == 32'hDEAD_C0DE, "S11.1", "read of an unmapped address returns ERROR ('!') + 0xDEADC0DE", "", {"reply '", fl(), "'"});
     adp("C"); chk(rl.size() == 1, "S11.2", "debugger still responsive after the unmapped access", "", "");
     rd(DBG + 32'h0E0, rv); wr(DBG + 32'h0E0, 32'h0000_0014);
     chk(rl.size() == 1, "S11.3", "debugger writes its own UART divider through AHB (reply arrives at old baud)", "", "");

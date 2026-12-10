@@ -27,13 +27,9 @@ module rom_ahb #(
     input  logic                 HCLK,
     input  logic                 HRESETn,
     input  logic                 HSELRom,
-    // spyglass disable_block W240
-    // SMD: Input declared but not read
-    // SJ: HTRANS[0] unused; HADDR[31:12] decoded by interconnect; HADDR[1:0] unused (word aligned)
     input  logic [PA_BITS-1:0]   HADDR,
     input  logic                 HREADY,
     input  logic [1:0]           HTRANS,
-    // spyglass enable_block W240
     output logic [XLEN-1:0]      HREADRom,
     output logic                 HRESPRom,
     output logic                 HREADYRom
@@ -49,7 +45,9 @@ module rom_ahb #(
 
     // spyglass disable_block W528
     // SMD: Variable set but not read
-    // SJ: Explicitly consume unread port bits to prevent W240 SignalUsageReport warning
+    // SJ: Reads, on purpose, input bits this module does not need, so they are not reported
+    //     as unused (W240); this wire itself is never read (W528, waived here). Unused bits:
+    //     HADDR[31:12] (decoded by the uncore), HADDR[1:0] (the ROM returns whole words; the master selects the byte lanes) and HTRANS[0].
     wire unused_ok = &{1'b0, HADDR[31:12], HADDR[1:0], HTRANS[0], 1'b0};
     // spyglass enable_block W528
 

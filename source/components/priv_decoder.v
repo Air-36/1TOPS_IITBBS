@@ -6,10 +6,7 @@
 
 module priv_decoder (
     input  [31:0] InstrD,
-    output        PrivilegedD,   // 1 if SYSTEM opcode (0x73) with funct3 == 000
-    output        CSRInstrD,     // 1 if SYSTEM opcode (0x73) with funct3 != 000
     output        mretD,         // Machine return from trap
-    output        wfiD,          // Wait for interrupt
     output        ecallD,        // Environment call
     output        ebreakD,       // Breakpoint
     output        IllegalPrivD,  // Illegal privileged instruction
@@ -23,6 +20,9 @@ module priv_decoder (
     wire [4:0]  rd     = InstrD[11:7];
 
     wire is_system = (op == 7'b1110011);
+    // R12: internal only (were unconnected outputs). WFI is a legal instruction that executes
+    // as a NOP, so its decode is only needed for the legality check below.
+    wire PrivilegedD, CSRInstrD, wfiD;
 
     // Privileged instructions have funct3 == 3'b000
     assign PrivilegedD = is_system && (funct3 == 3'b000);

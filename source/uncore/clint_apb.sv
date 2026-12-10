@@ -7,11 +7,7 @@ module clint_apb #(
     input  logic              PCLK,
     input  logic              PRESETn,
     input  logic              PSEL,
-    // spyglass disable_block W240
-    // SMD: Input declared but not read
-    // SJ: PADDR[1:0] unused due to word-aligned register offsets
     input  logic [15:0]       PADDR,
-    // spyglass enable_block W240
     input  logic [31:0]       PWDATA,
     input  logic [ 3:0]       PSTRB,
     input  logic              PWRITE,
@@ -25,7 +21,9 @@ module clint_apb #(
 
     // spyglass disable_block W528
     // SMD: Variable set but not read
-    // SJ: Explicitly consume unread port bits to prevent W240 SignalUsageReport warning
+    // SJ: Reads, on purpose, input bits this module does not need, so they are not reported
+    //     as unused (W240); this wire itself is never read (W528, waived here). Unused bits:
+    //     PADDR[1:0]: all CLINT registers are word registers.
     wire unused_ok = &{1'b0, PADDR[1:0], 1'b0};
     // spyglass enable_block W528
 

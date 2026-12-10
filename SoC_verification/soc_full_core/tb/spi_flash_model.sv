@@ -59,7 +59,8 @@ module spi_flash_model (
         memory[6]  = 8'h08;
         memory[7]  = 8'h10;
 
-        // 0x08: 0x00a2aa23 -> sw a0, 0x14(t0) (scratchpad = 42)
+        // 0x08: 0x00a2aa23 -> sw a0, 0x14(t0) (was the scratchpad; R12 removed it, the offset is
+        //       now undefined in SYSCTRL and the write is ignored; PASS is the mailbox write below)
         memory[8]  = 8'h23;
         memory[9]  = 8'haa;
         memory[10] = 8'ha2;

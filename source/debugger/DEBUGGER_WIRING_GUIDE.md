@@ -38,7 +38,6 @@ graph TD
 
     subgraph HardwarePads ["Dedicated External Physical Pins and Package Pads"]
         PAD_SEL["dbg_sel - Protocol Select Pin 0=UART 1=FT1248"]:::pin
-        PAD_BOOT["boot_mode - Boot Strap Pin 0=ROM 1=SPI Flash"]:::pin
         PAD_URX["uart_rx - Dedicated UART Input"]:::pin
         PAD_UTX["uart_tx - Dedicated UART Output"]:::pin
         PAD_FTCLK["ft1248_clk - FTDI Serial Clock"]:::pin

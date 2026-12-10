@@ -2,18 +2,20 @@
 // Testbench: tb_sysctrl_boot
 // Project: 1TOPS RISC-V System-on-Chip
 // Purpose: Verification of:
-//          1. Boot ROM entry (boot_mode = 0): the core starts in the ROM, the ROM's SPI stream
-//             loader runs, and with no boot partner answering (MISO idle high) it reports
-//             error 0xE1 (bad magic) at 0x8001_7FFC
-//          2. System Control Block integration (ID, clock mask, reset vector, remap)
-//          3. SPI boot (boot_mode = 1): the ROM loader pulls a "BOOT" stream from an SPI mode-3
-//             partner, copies the program into IMEM (0x8000_0000), jumps to it, and the
-//             program writes 42 to the SYSCTRL scratchpad
+//          1. Power-on: SYSCTRL releases the system reset synchronously (2 + 16 cycles after
+//             the pad), the core starts in the boot ROM, the ROM's SPI stream loader runs, and
+//             with no boot partner answering (MISO idle high) it reports error 0xE1 (bad magic)
+//             at 0x8001_7FFC
+//          2. SYSCTRL as the SoC reset controller (R12): ID, RESET_CTRL reset value (POR flag),
+//             RESET_VEC default and its effect on the core, the soft core reset pulse, the
+//             peripheral reset, and the ROM-to-RAM remap
+//          3. SPI boot: the ROM loader pulls a "BOOT" stream from an SPI mode-3 partner,
+//             copies the program into IMEM (0x8000_0000), jumps to it, and the program writes
+//             42 to DRAM 0x8001_4000
 //
 // The boot ROM is the unified SPI stream loader (software/bootrom_int/bootrom_int.S +
-// software/common/loader.S): it does not read the boot_mode strap, so both straps run the
-// same loader. Stream format: "BOOT" magic, then {addr, size, data} chunks, then
-// {entry, size = 0}; all words little-endian.
+// software/common/loader.S). The SoC has no boot-mode pin (R12). Stream format: "BOOT" magic,
+// then {addr, size, data} chunks, then {entry, size = 0}; all words little-endian.
 // The SPI partner is the suite 09 model (09_spi_boot_e2e/tb/spi_partner_model.sv).
 // =============================================================================
 
@@ -27,13 +29,13 @@ module tb_sysctrl_boot;
     localparam [31:0] ERR_CLEAR  = 32'hC1EA_C1EA;   // backdoor value: "no error written"
     localparam [31:0] POISON     = 32'hDEAD_10CC;   // illegal instruction: IMEM must be reloaded
     localparam integer PROG_WORDS = 8;
+    localparam [31:0] RESULT_ADDR = 32'h8001_4000;  // the loaded program writes 42 here
 
     // -------------------------------------------------------------------------
     // Clock & Reset Generation
     // -------------------------------------------------------------------------
     logic clk;
     logic reset;
-    logic boot_mode;
 
     // 100 MHz clock (SPI SCLK = 500 kHz with the loader's SCKDIV = 99)
     always begin
@@ -44,8 +46,8 @@ module tb_sysctrl_boot;
     // -------------------------------------------------------------------------
     // Program loaded over SPI into IMEM (0x8000_0000):
     //   0x00: addi a0, zero, 42    (0x02a00513)
-    //   0x04: lui  t0, 0x10080     (0x100802b7 - SYSCTRL Base)
-    //   0x08: sw   a0, 0x14(t0)    (0x00a2aa23 - Write 42 to scratchpad)
+    //   0x04: lui  t0, 0x80014     (0x800142b7 - DRAM 0x8001_4000)
+    //   0x08: sw   a0, 0(t0)       (0x00a2a023 - Write 42 to RESULT_ADDR)
     //   0x0C: lui  t1, 0x80001     (0x80001337)
     //   0x10: li   t2, 1           (0x00100393)
     //   0x14: sw   t2, 0(t1)       (0x00732023)
@@ -54,7 +56,7 @@ module tb_sysctrl_boot;
     // -------------------------------------------------------------------------
     logic [31:0] prog [0:PROG_WORDS-1];
     initial begin
-        prog[0] = 32'h02a0_0513; prog[1] = 32'h1008_02b7; prog[2] = 32'h00a2_aa23; prog[3] = 32'h8000_1337;
+        prog[0] = 32'h02a0_0513; prog[1] = 32'h8001_42b7; prog[2] = 32'h00a2_a023; prog[3] = 32'h8000_1337;
         prog[4] = 32'h0010_0393; prog[5] = 32'h0073_2023; prog[6] = 32'h1050_0073; prog[7] = 32'h0000_006f;
     end
 
@@ -77,7 +79,6 @@ module tb_sysctrl_boot;
     ) dut (
         .clk              (clk),
         .reset            (reset),
-        .boot_mode        (boot_mode),
         .MExtInt          (1'b0),
         .TrapM            (),
         .mretM            (),
@@ -134,6 +135,10 @@ module tb_sysctrl_boot;
         dut.uncore.ram_d.mem[(ERR_ADDR - 32'h8001_0000) >> 2] = v;
     endtask
 
+    function automatic [31:0] result_word();
+        result_word = dut.uncore.ram_d.mem[(RESULT_ADDR - 32'h8001_0000) >> 2];
+    endfunction
+
     function automatic [31:0] gpr(input integer r);
         gpr = dut.cpu.dp.rf.reg_file_arr[r];
     endfunction
@@ -146,6 +151,7 @@ module tb_sysctrl_boot;
     integer fails_before;
     integer windows_before;
     integer k;
+    integer n_low;
     logic   imem_ok;
 
     task check(input string test_name, input logic condition);
@@ -164,27 +170,31 @@ module tb_sysctrl_boot;
         $display("==================================================================\n");
 
         // ---------------------------------------------------------------------
-        // TEST 1: Boot ROM entry, no boot partner (boot_mode pin = 0)
+        // TEST 1: Power-on reset release and Boot ROM entry, no boot partner
         // ---------------------------------------------------------------------
-        $display("[TEST 1] Boot ROM entry, no SPI partner answering (boot_mode pin = 0)...");
+        $display("[TEST 1] Power-on: synchronised reset release, Boot ROM entry, no SPI partner...");
         fails_before = fail_count;
         partner.disarm();
         set_err_word(ERR_CLEAR);
-        boot_mode = 1'b0;
         reset = 1'b1;
         #100;
-        reset = 1'b0; // Release reset with boot_mode = 0
+        check("System reset asserted while the pad reset is held", dut.HRESETn == 1'b0);
+        @(negedge clk); reset = 1'b0;   // release the pad reset between clock edges
+        // SYSCTRL releases the system reset after 2 synchroniser flops + a 16-cycle hold
+        n_low = 0;
+        for (k = 0; k < 40 && dut.HRESETn == 1'b0; k++) begin @(posedge clk); #1; n_low++; end
+        check("System reset released synchronously, 18-20 cycles after the pad", n_low >= 18 && n_low <= 20);
+        @(posedge clk); #1;
+        check("Core reset released one cycle after the system reset", dut.core_HRESETn == 1'b1);
+        check("Peripheral reset released with the core reset", dut.PERIPH_RESETn == 1'b1);
 
         #2000;
 
-        // Check 1: Latched strap must be 0
-        check("Strap sampled as 0", dut.uncore.boot_mode_latched == 1'b0);
-
-        // Check 2: Core fetched from Boot ROM aperture
+        // Check: Core fetched from Boot ROM aperture
         check("Core PC reached Boot ROM range (0x0000_1000 - 0x0000_1FFF)",
               (dut.cpu.PC >= 32'h0000_1000 && dut.cpu.PC <= 32'h0000_1FFF));
 
-        // Check 3: the loader reads 0xFFFFFFFF instead of "BOOT" and reports 0xE1
+        // Check: the loader reads 0xFFFFFFFF instead of "BOOT" and reports 0xE1
         for (k = 0; k < 400 && err_word() == ERR_CLEAR; k++) #1000;   // up to 400 us
         check("SPI loader selected the partner (CS went low)", partner.windows > 0);
         check("Loader reported bad magic: 0xE1 at 0x8001_7FFC", err_word() == 32'h0000_00E1);
@@ -194,51 +204,73 @@ module tb_sysctrl_boot;
               (dut.cpu.PC >= 32'h0000_1000 && dut.cpu.PC <= 32'h0000_1FFF));
 
         if (fail_count == fails_before)
-            $display("  --> Test 1 Passed: Core ran the Boot ROM loader and reported the missing image!\n");
+            $display("  --> Test 1 Passed: synchronised reset release; the Boot ROM loader reported the missing image!\n");
 
         // ---------------------------------------------------------------------
-        // TEST 2: System Control Block Register Access & ROM Remap Test
+        // TEST 2: SYSCTRL as the SoC reset controller (backdoor stimulus)
         // ---------------------------------------------------------------------
-        $display("[TEST 2] System Control Block APB Register Verification...");
+        $display("[TEST 2] SYSCTRL reset controller: registers, RESET_VEC, soft core reset, peripheral reset, remap...");
         fails_before = fail_count;
-        check("SYSCTRL System ID matches 0x170950C1",
-              dut.uncore.gen_sysctrl.sysctrl.SYS_ID_VAL == 32'h1709_50C1);
-        check("SYSCTRL Clock Gate Mask initialized to 0xFF",
-              dut.uncore.gen_sysctrl.sysctrl.reg_clk_gate_mask == 8'hFF);
-        check("SYSCTRL Reset Vector default is 0x0000_1000",
-              dut.uncore.gen_sysctrl.sysctrl.reg_reset_vector == 32'h0000_1000);
+        check("SYSCTRL System ID matches 0x170950C1", dut.u_sysctrl.SYS_ID_VAL == 32'h1709_50C1);
+        check("RESET_VEC default is 0x0000_1000 and drives the core", dut.u_sysctrl.reg_reset_vector == 32'h0000_1000 && dut.reset_vector == 32'h0000_1000);
+        check("RESET_CTRL: POR flag set after power-on, no soft reset running, peripherals running",
+              dut.u_sysctrl.por_occurred == 1'b1 && dut.u_sysctrl.soft_core_cnt == 4'd0 && dut.u_sysctrl.reg_periph_rst == 1'b0);
 
-        // Test software toggle of remap_en
-        force dut.uncore.gen_sysctrl.sysctrl.reg_remap_en = 1'b1;
+        // Soft core reset pulse with a programmed RESET_VEC: the core must restart at the new vector
+        force dut.u_sysctrl.reg_reset_vector = IRAM_BASE;
+        for (k = 0; k < PROG_WORDS; k++) dut.uncore.ram_i.mem[k] = prog[k];   // something to run there
+        dut.uncore.ram_d.mem[(RESULT_ADDR - 32'h8001_0000) >> 2] = 32'd0;
+        @(negedge clk); force dut.u_sysctrl.soft_core_trigger = 1'b1;
+        @(negedge clk); release dut.u_sysctrl.soft_core_trigger;
+        n_low = 0;
+        for (k = 0; k < 40; k++) begin @(posedge clk); #1; if (dut.core_HRESETn == 1'b0) n_low++; end
+        check("Soft core reset: core held in reset for 15-16 cycles", n_low >= 15 && n_low <= 16);
+        check("Soft core reset does not reset the system (bus, memories, debugger)", dut.HRESETn == 1'b1);
+        for (k = 0; k < 200 && result_word() != 32'd42; k++) @(posedge clk);
+        check("Core restarted at the programmed RESET_VEC (0x8000_0000) and ran the program", result_word() == 32'd42);
+        release dut.u_sysctrl.reg_reset_vector;
+
+        // Peripheral reset (RESET_CTRL[1])
+        @(negedge clk); force dut.u_sysctrl.reg_periph_rst = 1'b1;
+        @(posedge clk); #1; @(posedge clk); #1;
+        check("PERIPH_RST = 1 holds the peripherals in reset", dut.PERIPH_RESETn == 1'b0);
+        check("PERIPH_RST does not reset the core or the system", dut.core_HRESETn == 1'b1 && dut.HRESETn == 1'b1);
+        @(negedge clk); force dut.u_sysctrl.reg_periph_rst = 1'b0;
+        @(posedge clk); #1; @(posedge clk); #1;
+        check("PERIPH_RST = 0 releases the peripherals", dut.PERIPH_RESETn == 1'b1);
+        release dut.u_sysctrl.reg_periph_rst;
+
+        // Remap (REMAP_CTRL[0]) reaches the uncore decoder
+        force dut.u_sysctrl.reg_remap_en = 1'b1;
         #20;
         check("ROM Remap enable active in uncore decoder", dut.uncore.remap_en == 1'b1);
-        force dut.uncore.gen_sysctrl.sysctrl.reg_remap_en = 1'b0;
+        force dut.u_sysctrl.reg_remap_en = 1'b0;
         #20;
         check("ROM Remap disabled cleanly", dut.uncore.remap_en == 1'b0);
-        release dut.uncore.gen_sysctrl.sysctrl.reg_remap_en;
+        release dut.u_sysctrl.reg_remap_en;
         if (fail_count == fails_before)
-            $display("  --> Test 2 Passed: System Control Registers & Remap verified!\n");
+            $display("  --> Test 2 Passed: SYSCTRL reset control, RESET_VEC and remap verified!\n");
 
         // ---------------------------------------------------------------------
-        // TEST 3: SPI boot of a program into IMEM (boot_mode pin = 1)
+        // TEST 3: SPI boot of a program into IMEM
         // ---------------------------------------------------------------------
-        $display("[TEST 3] SPI boot: BOOT stream -> IMEM -> run (boot_mode pin = 1)...");
+        $display("[TEST 3] SPI boot: BOOT stream -> IMEM -> run...");
         fails_before = fail_count;
         reset = 1'b1;
         for (k = 0; k < PROG_WORDS; k++) dut.uncore.ram_i.mem[k] = POISON;
+        dut.uncore.ram_d.mem[(RESULT_ADDR - 32'h8001_0000) >> 2] = 32'd0;
         set_err_word(ERR_CLEAR);
         build_stream();
         partner.reload();
         windows_before = partner.windows;
-        boot_mode = 1'b1;
         #100;
-        reset = 1'b0; // Release reset with boot_mode = 1
+        reset = 1'b0;
 
         // 52 stream bytes at 500 kHz SCLK: about 1 ms. Wait up to 3 ms for the program's write.
-        for (k = 0; k < 3000 && dut.uncore.gen_sysctrl.sysctrl.reg_scratchpad != 32'd42; k++) #1000;
-
-        // Check 1: Latched strap must be 1
-        check("Strap sampled as 1", dut.uncore.boot_mode_latched == 1'b1);
+        for (k = 0; k < 3000 && result_word() != 32'd42; k++) #1000;
+        // The partner counts the last byte when CS rises; the SPI controller releases CS a few SPI
+        // clock periods after the loader's CSMODE write, i.e. after the program may already run.
+        for (k = 0; k < 100 && SPICS[0] == 1'b0; k++) #1000;
 
         // Check 2: the loader selected the partner and read the whole stream
         check("SPI loader selected the partner (CS went low)", partner.windows > windows_before);
@@ -252,8 +284,7 @@ module tb_sysctrl_boot;
         check("All 8 program words loaded into IMEM", imem_ok);
 
         // Check 4: the loader jumped to the entry and the program ran
-        check("Loaded program ran: SYSCTRL scratchpad = 42",
-              dut.uncore.gen_sysctrl.sysctrl.reg_scratchpad == 32'd42);
+        check("Loaded program ran: DRAM 0x8001_4000 = 42", result_word() == 32'd42);
         check("Loader reported no error", err_word() == ERR_CLEAR);
 
         if (fail_count == fails_before)

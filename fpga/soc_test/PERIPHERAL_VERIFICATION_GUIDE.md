@@ -154,6 +154,46 @@ The scratchpad register retains any 8-bit value written to it and has no effect 
 
 ---
 
+#### Part C: External Modem Pins (R13, Basys 3 PMOD JA / LEDs)
+Since R13 the 16550 modem pins are real SoC pins. Basys 3 mapping (all active low):
+
+| Signal | Direction | Basys 3 | 16550 register bit |
+|---|---|---|---|
+| `UARTRTSb` (RTS#) | out | PMOD JA pin 3 (J2) | `MCR[1]` = 1 drives it low |
+| `UARTCTSb` (CTS#) | in, pull-down | PMOD JA pin 4 (G2) | `MSR[4]` = 1 when low |
+| `UARTDTRb` (DTR#) | out | PMOD JA pin 7 (H1) | `MCR[0]` = 1 drives it low |
+| `UARTDSRb` (DSR#) | in, pull-up | PMOD JA pin 8 (K2) | `MSR[5]` = 1 when low |
+| `UARTDCDb` (DCD#) | in, pull-up | PMOD JA pin 9 (H2) | `MSR[7]` = 1 when low |
+| `UARTRIb` (RI#) | in, pull-up | PMOD JA pin 10 (G3) | `MSR[6]` = 1 when low |
+| `UARTOUT1b` (OUT1#) | out | LED2 (U19), lit when asserted | `MCR[2]` |
+| `UARTOUT2b` (OUT2#) | out | LED3 (V19), lit when asserted | `MCR[3]` |
+
+Clear loopback first (Part B leaves `MCR[4] = 1`, which disconnects the pins):
+1. **Assert DTR#, RTS#, OUT1#, OUT2#** (loopback off):
+   ```text
+   A 10000004
+   W 0f
+   ```
+   *Expected*: LED2 and LED3 on; JA pin 3 and pin 7 at 0 V (measure, or wire to a USB-UART dongle's CTS/DSR).
+2. **Release them**:
+   ```text
+   A 10000004
+   W 00
+   ```
+   *Expected*: LED2 and LED3 off; JA pins 3 and 7 at 3.3 V.
+3. **Read the Modem Status Register (`MSR`, `+6`)** with nothing wired to JA4/7–10:
+   ```text
+   A 10000006
+   R 1
+   ```
+   *Expected*: bits 7:4 = `0001` (CTS# pulled low = asserted, DSR#/RI#/DCD# pulled high = inactive), e.g. `R 0x10` or `R 0x11` (bit 0 is the "CTS changed" flag, cleared by this read).
+4. **Drive DCD# low** (jumper JA pin 9 to GND) and read `MSR` again: bit 7 = 1 and bit 3 (delta DCD) = 1. With `IER[3] = 1` this also raises the UART interrupt (modem status, `IIR = 0x00`).
+
+> [!NOTE]
+> The 16550 has no automatic flow control: CTS# does not stop the transmitter. Software that needs hardware handshaking reads `MSR` (or enables the modem status interrupt) and drives RTS# through `MCR[1]`.
+
+---
+
 ## Method 2: CLINT Real-Time Clock & 64-Bit Carry Propagation (Zero-CPU)
 
 ### Principle

@@ -35,7 +35,7 @@ module tb_soc_full_top #(
     logic clk;
     logic por;              // power-on reset (the VIPs synchronise to it once)
     wire  reset;            // SoC reset = power-on reset | test reset (6.14)
-    logic boot_mode_pin;
+    logic boot_ext_rom;     // R12: no boot pin; only says which stream the SPI partner serves
 
     // 100 MHz System Clock (10 ns period)
     initial begin
@@ -51,15 +51,12 @@ module tb_soc_full_top #(
         por = 0;
     end
 
-    // Boot mode strap selection
+    // Boot stream kind (R12: the SoC has no boot pin; the boot ROM always loads from SPI and
+    // the stream content decides the flow)
     initial begin
-        boot_mode_pin = 1'b0;
-        if ($test$plusargs("BOOT_MODE_1")) begin
-            boot_mode_pin = 1'b1;
-            $display("[TB_TOP] Configured Boot Mode 1: SPI Flash Boot");
-        end else begin
-            $display("[TB_TOP] Configured Boot Mode 0: Internal ROM Boot");
-        end
+        boot_ext_rom = $test$plusargs("BOOT_EXT_ROM");
+        if (boot_ext_rom) $display("[TB_TOP] Boot stream: [ext boot ROM][test]");
+        else              $display("[TB_TOP] Boot stream: [test]");
     end
 
     // -------------------------------------------------------------------------
@@ -87,7 +84,7 @@ module tb_soc_full_top #(
     assign ctrl_vif.test_failed   = test_failed;
     assign ctrl_vif.plic_armed    = plic_armed;
     assign ctrl_vif.error_code    = error_code;
-    assign ctrl_vif.boot_mode_pin = boot_mode_pin;
+    assign ctrl_vif.boot_ext_rom  = boot_ext_rom;
 
     // -------------------------------------------------------------------------
     // SoC Peripheral Wires
@@ -119,7 +116,6 @@ module tb_soc_full_top #(
     ) u_dut (
         .clk(clk),
         .reset(reset),
-        .boot_mode(boot_mode_pin),
 
         // Interrupts
         .MExtInt(1'b0), // top pin external interrupt
@@ -274,12 +270,13 @@ module tb_soc_full_top #(
     soc_full_tests_pkg::soc_full_base_test keep_tests_pkg_h;
 
     always @(posedge clk) begin
-        if (!reset && u_dut.uncore.gen_uart.uart.gen_fast_model.memwrite) begin
-            if (u_dut.uncore.gen_uart.uart.PADDR == 3'b000 && !u_dut.uncore.gen_uart.uart.gen_fast_model.lcr[7]) begin
-                // Character sent
+        // R12: the UART is the real PC16550D only; a THR write (APB write to offset 0 with
+        // LCR.DLAB = 0) is a character sent
+        if (!reset && u_dut.uncore.gen_uart.uart.memwrite) begin
+            if (u_dut.uncore.gen_uart.uart.PADDR == 3'b000 && !u_dut.uncore.gen_uart.uart.uartPC.DLAB) begin
                 root_h = uvm_root::get();
                 if ($cast(env_h, root_h.find("uvm_test_top.env"))) begin
-                    env_h.uart_agt.monitor.record_char(u_dut.uncore.gen_uart.uart.gen_fast_model.din);
+                    env_h.uart_agt.monitor.record_char(u_dut.uncore.gen_uart.uart.Din);
                 end
             end
         end
@@ -290,7 +287,7 @@ module tb_soc_full_top #(
     // -------------------------------------------------------------------------
     ahb_protocol_checker u_ahb_chk (
         .HCLK(clk),
-        .HRESETn(~reset),
+        .HRESETn(u_dut.HRESETn),       // R12: the synchronised system reset from SYSCTRL
         .HADDR(u_dut.HADDR),
         .HTRANS(u_dut.HTRANS),
         .HWRITE(u_dut.HWRITE),
@@ -324,7 +321,7 @@ module tb_soc_full_top #(
         .MAX_IRQ_WAIT   (2000)
     ) u_liveness (
         .clk      (clk),
-        .rst_n    (~reset),
+        .rst_n    (u_dut.HRESETn),     // R12: system reset as the fabric sees it
         .HTRANS   (u_dut.HTRANS),
         .HREADY   (u_dut.HREADY),
         .PENABLE  (u_dut.uncore.PENABLE),

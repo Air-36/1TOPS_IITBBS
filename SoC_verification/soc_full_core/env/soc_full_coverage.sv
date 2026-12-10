@@ -16,13 +16,13 @@ class soc_full_coverage extends uvm_subscriber #(gpio_item);
     bit [ 1:0] sample_boot_mode;
     bit [ 7:0] sample_uart_char;
 
-    // 1. Boot Mode Coverage
+    // 1. Boot flow coverage (R12: no boot pin; the flow is set by the SPI stream content)
     covergroup cg_boot_modes;
         option.per_instance = 1;
         cp_boot: coverpoint sample_boot_mode {
-            bins mode_internal_rom = {2'd0};
-            bins mode_spi_flash    = {2'd1};
-            bins mode_direct_iram  = {2'd2};
+            bins stream_test_only   = {2'd0};   // boot ROM loads [test]
+            bins stream_ext_rom     = {2'd1};   // boot ROM loads [ext boot ROM][test]
+            bins direct_iram        = {2'd2};   // no boot ROM: RAMs preloaded
         }
     endgroup
 

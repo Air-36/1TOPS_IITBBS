@@ -15,8 +15,9 @@ The SoC integrates the pipelined processor core, the hardware debugger subsystem
 
   +------------------------------------------------------------------------------------------------------------------+
   |                                            EXTERNAL PHYSICAL PINS & I/O                                          |
-  |  clk, reset_btn, boot_mode, dbg_sel, uart_rx, uart_tx, ft1248_clk, ft1248_ss_n, ft1248_miso, ft1248_miosio,       |
-  |  UARTSin, UARTSout, SPIIn, SPIOut, SPICS[3:0], SPICLK, GPIOIN[31:0], GPIOOUT[31:0], GPIOEN[31:0], core_halted_led  |
+  |  clk, reset_btn, dbg_sel, uart_rx, uart_tx, ft1248_clk, ft1248_ss_n, ft1248_miso, ft1248_miosio,                  |
+  |  UARTSin, UARTSout, UART modem (CTSb DSRb DCDb RIb RTSb DTRb OUT1b OUT2b), SPIIn, SPIOut, SPICS[3:0], SPICLK,      |
+  |  GPIOIN[31:0], GPIOOUT[31:0], GPIOEN[31:0], core_halted_led                                                      |
   +------------------------------------------------------------------------------------------------------------------+
           |           |           |           |           |           |           |           |
           |           +-----------+-----------+           |           |           |           |
@@ -254,10 +255,10 @@ The SoC address map allocates dedicated spaces for on-chip memories, debug apert
 | `0x0200_0000` | `0x0200_FFFF` | 64 KB | 64 KB | APB | `clint_apb.sv` | Core Local Interruptor: `msip` (0x0000), `mtimecmp` (0x4000), `mtime` (0xBFF8) |
 | `0x0B00_0000` | `0x0B00_0FFF` | 4 KB | 4 KB | AHB | `core_debug_ahb.v` | Core Post-Mortem Debug Slave: GPRs `x0`–`x31`, PCs (`PCF`..`PCW`), CSRs, Trace Buffer |
 | `0x0C00_0000` | `0x0FFF_FFFF` | 64 MB | 64 MB | APB | `plic_apb.sv` | Platform-Level Interrupt Controller: 4 sources, 3-bit priorities, threshold, claim register (no gateway; writes to claim are ignored, an interrupt clears when its source drops) |
-| `0x1000_0000` | `0x1000_0FFF` | 8 B | 4 KB | APB | `uart_apb.sv` | Uncore application UART. 16550 register layout; the SoC builds the register-only model (`USE_REAL_UART = 0`): THR writes print in simulation, no serial TX/RX on hardware. The full `uartPC16550D.sv` core is present but not selected |
+| `0x1000_0000` | `0x1000_0FFF` | 8 B | 4 KB | APB | `uart_apb.sv` | Uncore application UART: the full PC16550D-compatible core (`uartPC16550D.sv`: baud generator, 16-byte FIFOs, real TX/RX). R12 removed the register-only model; R13 brought the modem pins (CTS#, DSR#, DCD#, RI#, RTS#, DTR#, OUT1#, OUT2#) out to SoC pins. The divisor resets to 1; software programs the baud rate. THR writes also print in simulation |
 | `0x1004_0000` | `0x1004_0FFF` | 4 KB | 4 KB | APB | `spi_apb.sv` | SiFive FU540-compatible SPI Master controller with 8-byte TX/RX FIFOs |
 | `0x1006_0000` | `0x1006_0FFF` | 56 B | 4 KB | APB | `gpio_apb.sv` | 32-bit GPIO: input/output enables, output value, rise/fall (sticky) and high/low (live) interrupts. No polarity-inversion register |
-| `0x1008_0000` | `0x1008_0FFF` | 28 B | 4 KB | APB | `sysctrl_apb.sv` | System Control Block: soft core reset, reset-cause flags, strap sampling, ROM remap, scratchpad, chip ID. Reset-vector and clock-gating registers exist but are not connected |
+| `0x1008_0000` | `0x1008_0FFF` | 28 B | 4 KB | APB | `sysctrl_apb.sv` | System Control Block = SoC reset controller (R12, instantiated at the SoC top): synchronised system reset, soft core reset pulse, peripheral reset, reset-cause flags, reset vector (wired to the core), ROM remap, chip ID |
 | `0x3000_0000` | `0x30FF_FFFF` | 16 MB | 16 MB | AHB | (empty, tied off in `riscv_soc_ahb.v`) | Accelerator IP Socket: OKAY, reads 0 |
 | `0x8000_0000` | `0x8000_7FFF` | **32 KB** | 64 KB | AHB | `ram_ahb.sv` (`ram_i`) | **Instruction RAM (IRAM)**: Executable code space (Reset Vector = `0x8000_0000`) |
 | `0x8001_0000` | `0x8001_7FFF` | **32 KB** | 64 KB | AHB | `ram_ahb.sv` (`ram_d`) | **Data RAM (DRAM)**: Variables, heap, stack (Stack Top = `0x8001_8000`) |
@@ -287,22 +288,19 @@ source/
 │   ├── hazard.v                         # RAW data forwarding, load-use stall, ExternalStall
 │   ├── imm_extend.v                     # Sign-extension immediate generator (I, S, B, U, J)
 │   ├── main_decoder.v                   # 7-bit RISC-V opcode decoder
-│   ├── mux2.v, mux3.v, mux4.v, mux5.v   # Parametric multiplexers
+│   ├── mux2.v, mux3.v, mux5.v           # Parametric multiplexers
 │   ├── pl_reg_fd.v                      # Fetch-to-Decode (IF/ID) pipeline register
 │   ├── pl_reg_de.v                      # Decode-to-Execute (ID/EX) pipeline register
 │   ├── pl_reg_em.v                      # Execute-to-Memory (EX/MEM) pipeline register
 │   ├── pl_reg_mw.v                      # Memory-to-Writeback (MEM/WB) pipeline register
 │   ├── priv_decoder.v                   # Privileged instruction decoder (CSR, MRET, WFI, ECALL)
 │   ├── reg_file.v                       # 32x32 RegFile with auxiliary debug read port (dbg_rf)
-│   ├── reset_ff.v                       # Reset synchronizer flip-flop
+│   ├── reset_ff.v                       # Resettable register with enable (PC register)
 │   ├── subword_unit.v                   # Subword load/store byte extraction & sign extension
 │   └── trap_unit.v                      # Synchronous exception & asynchronous interrupt router
 ├── main/                                # CPU & SoC Top-Level Wrappers
 │   ├── riscv_cpu.v                      # Top-level RV32I CPU core module
-│   ├── riscv_top.v                      # Standalone core wrapper
 │   ├── ahb_ram.v                        # Configurable AHB-Lite synchronous memory model
-│   ├── pipelined/
-│   │   └── riscv_pipelined.v            # Lightweight core variant
 │   └── soc/
 │       ├── riscv_soc_ahb.v              # Master SoC top-level integrating Core, Debugger, Uncore
 ├── uncore/                              # Uncore Subsystem & Peripherals
@@ -393,20 +391,29 @@ Provides precision stepping capabilities for microarchitectural debugging:
 - **Subword-Accurate HWSTRB Byte Decoding**: Byte (`sb`), halfword (`sh`), and word (`sw`) stores generate individual byte lane strobes (`HWSTRB[3:0]`), preventing corrupted adjacent bytes during subword memory stores or binary byte uploads (`U`).
 
 ### E. Accelerator IP Socket (`0x3000_0000 - 0x30FF_FFFF`)
-The uncore decodes a 16 MB window for a future accelerator. No accelerator is fitted today: `riscv_soc_ahb.v` ties the socket off (OKAY, no wait state, reads 0, writes ignored). A hole in the memory map reads `0xDEADC0DE` instead. To fit an accelerator, replace the tie-offs of `HREADYEXT`, `HRESPEXT` and `HRDATAEXT` in `riscv_soc_ahb.v` with the accelerator's AHB-Lite slave.
+The uncore decodes a 16 MB window for a future accelerator. No accelerator is fitted today: `riscv_soc_ahb.v` ties the socket off (OKAY, no wait state, reads 0, writes ignored). A hole in the memory map answers with an AHB ERROR response instead (read data `0xDEADC0DE`). To fit an accelerator, replace the tie-offs of `HREADYEXT`, `HRESPEXT` and `HRDATAEXT` in `riscv_soc_ahb.v` with the accelerator's AHB-Lite slave.
 
-### F. System Control Block & Dual-Mode Bootloader (`sysctrl_apb.sv` & `rom_ahb.sv`)
-- **System Control Block (`sysctrl_apb.sv`) at Base `0x1008_0000` (APB Slot 5)**:
-  * 2-stage reset synchronizer and 16-cycle hold counter to eliminate metastability.
-  * Reset strap sampler: samples external `boot_mode` pin upon reset release and latches into read-only `REG_BOOT_STATUS` (`0x1008_0008`).
-  * Reset vector register (`REG_RESET_VEC` at `0x1008_0004`, default `0x0000_1000`). **Not connected to the core**: the reset PC is fixed by the `RESET_PC` / `DBG_RESET_PC` parameters, so writing it has no effect.
-  * Dynamic ROM remap register (`REG_REMAP_CTRL` at `0x1008_000C`) aliasing `0x0000_0000` to Instruction RAM.
-  * Peripheral clock gating mask register (`REG_CLK_CTRL` at `0x1008_0010`). **Not connected**: no clock gates exist.
-  * Soft reset control (`REG_RESET_CTRL` at `0x1008_0000`): bit 0 is an active-low run bit (1 = run, 0 = hold the core in reset) and does not self-clear. Write `0x12` then `0x13` for a soft core reset. Bit 1 (peripheral reset) is not connected.
-  * General-purpose firmware / debugger diagnostics scratchpad (`REG_SCRATCHPAD` at `0x1008_0014`).
-- **Synthesizable Boot ROM (`rom_ahb.sv`) at Base `0x0000_1000`**. The table currently holds the legacy dual-mode ROM described below. The new SPI "BOOT"-stream loader (`software/bootrom_int`, `software/common/loader.S`) replaces it once generated with `make -C software rom`:
-  * **Mode 0 (`boot_mode = 0`)**: Executes internal ROM self-test and reaches `main()` directly within ROM.
-  * **Mode 1 (`boot_mode = 1`)**: Programs SPI controller (`0x1004_0000`), issues READ command `0x03` to external SPI Flash, streams instructions into IMEM (`0x8000_0000`), and executes `jr 0x8000_0000`.
+### F. System Control Block (reset controller) & Boot ROM (`sysctrl_apb.sv` & `rom_ahb.sv`)
+- **System Control Block (`sysctrl_apb.sv`) at Base `0x1008_0000` (APB Slot 5)**. Since R12 (2026-12-10) it is the SoC reset controller. It is instantiated in `riscv_soc_ahb.v`, not in the uncore, because it resets the uncore too. It handles reset control only: there are no boot pins and no clock gating in the SoC.
+  * **Reset network:** the pad reset goes only into this block. It drives three resets, each straight from a flop:
+    * **System reset** (`HRESETn`): asserted asynchronously with the pad, released synchronously 2 + 16 clocks later (2-flop synchroniser plus a 16-cycle hold).
+    * **Core reset**: system reset, or debugger core reset, or the soft core reset pulse.
+    * **Peripheral reset**: system reset or `RESET_CTRL[1]`; it resets CLINT, PLIC, UART, SPI and GPIO.
+  * **`REG_RESET_CTRL` (`0x1008_0000`):**
+    * bit 0: write 1 for a self-clearing 16-cycle soft core reset; the core restarts at `RESET_VEC`;
+    * bit 1: 1 holds the peripherals in reset;
+    * bits 4 / 5: POR / DBG reset-cause flags, write 1 to clear;
+    * reset value `0x10`.
+  * **Reset vector (`REG_RESET_VEC` at `0x1008_0004`, default `0x0000_1000`):** wired to the core. It is the first fetch after a system reset or a soft core reset. A debugger core reset always starts at `DBG_RESET_PC` (`0x8000_0000`).
+  * **ROM remap (`REG_REMAP_CTRL` at `0x1008_000C`):** aliases `0x0000_0000` to the instruction RAM.
+  * **`SYS_ID` (`0x1008_0018`) = `0x1709_50C1`.** Other offsets, including the removed boot status `0x08`, clock control `0x10` and scratchpad `0x14`, read `0xDEAD_BEEF`.
+- **Synthesizable Boot ROM (`rom_ahb.sv`) at Base `0x0000_1000`.** The SPI "BOOT"-stream loader (`software/bootrom_int`, `software/common/loader.S`; regenerate the table with `make -C software rom`):
+  * sets the stack;
+  * initialises the SPI master (`0x1004_0000`);
+  * reads a "BOOT" stream from the SPI partner, copies its chunks into RAM and jumps to the entry;
+  * on a bad stream, writes `0xE1` (bad magic) or `0xE2` (chunk outside RAM) to `0x8001_7FFC`.
+
+  The stream content ([test] or [ext boot ROM][test]) decides the flow; there is no boot-mode pin.
 
 ### G. Interrupt & Exception Handling (`trap_unit.v` & `csr_file.v`)
 Traps are taken precisely in the Memory stage. `trap_unit.v` picks the highest-priority pending trap and computes the target PC; `csr_file.v` holds `mtvec`, `mcause`, `mepc`, `mtval`, `mstatus`, `mie` and `mip`.
@@ -418,17 +425,22 @@ Traps are taken precisely in the Memory stage. `trap_unit.v` picks the highest-p
 | Machine external interrupt (MEI) | 11 | `0x8000_000B` | PLIC (UART = src 1, GPIO = src 2, SPI = src 3) or `MExtInt` pin | 1 (highest) | `BASE + 0x2C` |
 | Machine software interrupt (MSI) | 3 | `0x8000_0003` | CLINT `msip` | 2 | `BASE + 0x0C` |
 | Machine timer interrupt (MTI) | 7 | `0x8000_0007` | CLINT `mtime >= mtimecmp` | 3 | `BASE + 0x1C` |
-| Instruction address misaligned | 0 | `0x0000_0000` | Taken branch / jump to a target with bit 1 set (fixed N9) | 4 | `BASE` (mtval = target) |
-| Illegal instruction | 2 | `0x0000_0002` | Any encoding outside RV32I/Zicsr/Zifencei, or a write to a read-only CSR (fixed N2) | 5 | `BASE` (mtval = instruction) |
-| Breakpoint (`ebreak`) | 3 | `0x0000_0003` | `ebreak` | 6 | `BASE` (mtval = PC) |
-| Environment call (`ecall`) | 11 | `0x0000_000B` | `ecall` | 7 (lowest) | `BASE` (mtval = 0) |
+| Instruction access fault | 1 | `0x0000_0001` | Fetch answered with an AHB ERROR (R10) | 4 | `BASE` (mtval = PC) |
+| Instruction address misaligned | 0 | `0x0000_0000` | Taken branch / jump to a target with bit 1 set (fixed N9) | 5 | `BASE` (mtval = target) |
+| Illegal instruction | 2 | `0x0000_0002` | Any encoding outside RV32I/Zicsr/Zifencei, or a write to a read-only CSR (fixed N2) | 6 | `BASE` (mtval = instruction) |
+| Breakpoint (`ebreak`) | 3 | `0x0000_0003` | `ebreak` | 7 | `BASE` (mtval = PC) |
+| Environment call (`ecall`) | 11 | `0x0000_000B` | `ecall` | 8 | `BASE` (mtval = 0) |
+| Store address misaligned | 6 | `0x0000_0006` | `sh` at an odd address, `sw` not 4-byte aligned; never issued on the bus (R14) | 9 | `BASE` (mtval = address) |
+| Load address misaligned | 4 | `0x0000_0004` | `lh`/`lhu` at an odd address, `lw` not 4-byte aligned; never issued (R14) | 10 | `BASE` (mtval = address) |
+| Store access fault | 7 | `0x0000_0007` | Store answered with an AHB ERROR (R10) | 11 | `BASE` (mtval = address) |
+| Load access fault | 5 | `0x0000_0005` | Load answered with an AHB ERROR; rd not written (R10) | 12 (lowest) | `BASE` (mtval = address) |
 
 - **Enable:** an interrupt is taken only when `mstatus.MIE = 1` and its `mie` bit is set (MSIE = bit 3, MTIE = bit 7, MEIE = bit 11). Interrupts win over exceptions.
 - **Direct mode** (`mtvec[1:0] = 00`): every trap jumps to `BASE = {mtvec[31:2], 2'b00}`.
 - **Vectored mode** (`mtvec[1:0] = 01`): interrupts jump to `BASE + 4 x cause`; exceptions still go to `BASE`. Each slot is 4 bytes, so it normally holds one `j handler`.
 - **On trap entry:** `mepc <- PCM`, `mcause`/`mtval` written, `MPIE <- MIE`, `MIE <- 0`, `MPP <- 11`, younger instructions flushed.
 - **`mret`:** `MIE <- MPIE`, `MPIE <- 1`, PC <- `mepc`.
-- **Not implemented:** load/store misaligned and access faults (causes 1, 4-7). A bus error does not trap.
+- **Not implemented:** hardware support for misaligned loads/stores (they trap, cause 4/6); the debugger fault flags `GPI8[7:4]` have no bit for causes 1, 4 and 6 (the crash latch still records the cause).
 
 ---
 

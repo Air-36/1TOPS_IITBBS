@@ -21,6 +21,7 @@ class soc_scoreboard extends uvm_scoreboard;
     int total_gpio_events = 0;
     int total_irq_events  = 0;
     int error_count       = 0;
+    int unmapped_err_resp = 0;   // R11: ERROR responses from the uncore default slave (expected)
 
     // Shadow memory for data RAM (0x8001_0000 - 0x8001_7FFF)
     bit [31:0] shadow_dram [bit [31:0]];
@@ -92,9 +93,15 @@ class soc_scoreboard extends uvm_scoreboard;
             end
         end
 
-        // Check for bus response errors on mapped regions
+        // Bus response errors (R11): the uncore default slave answers every unmapped address
+        // with ERROR, which the tests use on purpose. An ERROR from a mapped window is a bug.
         if (tr.resp == 1'b1) begin
-            `uvm_warning("SCB_AHB_ERROR_RESP", $sformatf("AHB transfer to 0x%08h received ERROR response!", tr.addr))
+            if (is_mapped(tr.addr)) begin
+                error_count++;
+                `uvm_error("SCB_AHB_ERROR_RESP", $sformatf("AHB transfer to mapped address 0x%08h received ERROR response", tr.addr))
+            end else begin
+                unmapped_err_resp++;
+            end
         end
     endfunction
 
@@ -106,6 +113,16 @@ class soc_scoreboard extends uvm_scoreboard;
         total_irq_events++;
     endfunction
 
+    // Mapped windows (remap off), same map as soc_coverage::classify and uncore.sv
+    static function bit is_mapped(bit [31:0] a);
+        return (a inside {[32'h0000_1000 : 32'h0000_1FFF], [32'h0200_0000 : 32'h0200_FFFF],
+                          [32'h0B00_0000 : 32'h0B00_0FFF], [32'h0C00_0000 : 32'h0FFF_FFFF],
+                          [32'h1000_0000 : 32'h1000_0FFF], [32'h1004_0000 : 32'h1004_0FFF],
+                          [32'h1006_0000 : 32'h1006_0FFF], [32'h1008_0000 : 32'h1008_0FFF],
+                          [32'h3000_0000 : 32'h30FF_FFFF], [32'h8000_0000 : 32'h8000_7FFF],
+                          [32'h8001_0000 : 32'h8001_7FFF]});
+    endfunction
+
     virtual function void report_phase(uvm_phase phase);
         super.report_phase(phase);
         `uvm_info("SOC_SCB_REPORT", "==================================================", UVM_LOW)
@@ -113,6 +130,7 @@ class soc_scoreboard extends uvm_scoreboard;
         `uvm_info("SOC_SCB_REPORT", $sformatf(" Total GPIO Pin Events Monitored:   %0d", total_gpio_events), UVM_LOW)
         `uvm_info("SOC_SCB_REPORT", $sformatf(" Total Interrupt Events Monitored:  %0d", total_irq_events), UVM_LOW)
         `uvm_info("SOC_SCB_REPORT", $sformatf(" Transfers skipped around resets:   %0d", skipped_in_reset), UVM_LOW)
+        `uvm_info("SOC_SCB_REPORT", $sformatf(" ERROR responses from unmapped:     %0d", unmapped_err_resp), UVM_LOW)
         `uvm_info("SOC_SCB_REPORT", $sformatf(" Total Scoreboard Errors:           %0d", error_count), UVM_LOW)
         `uvm_info("SOC_SCB_REPORT", "==================================================", UVM_LOW)
     endfunction

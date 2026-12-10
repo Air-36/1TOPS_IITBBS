@@ -10,13 +10,11 @@ module reset_ff #(parameter WIDTH = 32, RESET_VAL = 0) (
 // end
 // // synthesis translate_on
 
-    // spyglass disable_block Reset_check07
-    // SMD: Clear pin of sequential element is driven by combinational logic
-    // SJ: CPU core reset combines chip pad reset, debugger reset, and sysctrl soft reset
+    // R12: the core reset is a SYSCTRL flop output (no combinational reset logic), so the
+    // Reset_check07 waiver that used to be here is removed.
     always @(posedge clk or posedge rst) begin
         if (rst) q <= RESET_VAL;
         else if (!clr) q <= d;
     end
-    // spyglass enable_block Reset_check07
 
 endmodule

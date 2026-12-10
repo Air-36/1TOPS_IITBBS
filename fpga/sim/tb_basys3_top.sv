@@ -10,6 +10,7 @@
 //   5. boot ROM drives SPI on PMOD JC after reset; with only the MISO pull-up it stops with
 //      error 0xE1, read back through the debugger as on the bench (A 80017FFC / R)
 //   6. SW0 dbg_sel -> LED1;  7. application UART on PMOD JA
+//   8. 16550 modem pins on PMOD JA 3/4/7-10 and LED2/LED3 (R13)
 // =============================================================================
 `timescale 1ns/1ps
 module tb_basys3_top;
@@ -21,7 +22,7 @@ module tb_basys3_top;
   always #5 clk = ~clk;                              // 100 MHz (sim bypasses the MMCM)
 
   reg  btnc = 1'b1;                                  // btnC pressed at power-on
-  reg  sw0 = 1'b0, sw1 = 1'b0;                       // dbg_sel, boot_mode
+  reg  sw0 = 1'b0;                                   // dbg_sel (no boot_mode pin since R12)
   reg  host_tx = 1'b1;                               // USB-UART: HTerm -> FPGA
   wire fpga_tx;
   reg  ja1 = 1'b1;                                   // app UART in (PMOD JA1)
@@ -30,15 +31,20 @@ module tb_basys3_top;
   wire jc1, jc2, jc4;                                // CS_n, MOSI, SCLK
   wire jb1, jb2, jb4;
   wire led0, led1, led15;
+  wire ja3, ja7;                                     // RTS#, DTR# (PMOD JA3 / JA7, R13)
+  reg  ja4 = 1'bz, ja8 = 1'bz, ja9 = 1'bz, ja10 = 1'bz; // CTS#, DSR#, DCD#, RI#: open (board pulls)
+  wire led2, led3;                                   // OUT1#, OUT2# asserted
   pullup (jb4);
 
   tops_soc_fpga_top dut (
-    .clk(clk), .reset_btn(btnc), .boot_mode(sw1),
+    .clk(clk), .reset_btn(btnc),
     .dbg_sel(sw0), .uart_rx(host_tx), .uart_tx(fpga_tx),
     .ft1248_clk(jb1), .ft1248_ss_n(jb2), .ft1248_miso(1'b1), .ft1248_miosio(jb4),
     .UARTSin(ja1), .UARTSout(ja2),
+    .UARTRTSb(ja3), .UARTCTSb(ja4), .UARTDTRb(ja7), .UARTDSRb(ja8), .UARTDCDb(ja9), .UARTRIb(ja10),
     .spi_cs_n(jc1), .spi_mosi(jc2), .spi_miso(jc3), .spi_sclk(jc4),
-    .led_core_halted(led0), .led_dbg_sel(led1), .led_rx_detect(led15));
+    .led_core_halted(led0), .led_dbg_sel(led1), .led_rx_detect(led15),
+    .led_uart_out1(led2), .led_uart_out2(led3));
 
   // ---------------- HTerm model: receive ----------------
   reg [8*512-1:0] rxbuf;
@@ -180,6 +186,28 @@ module tb_basys3_top;
     check(dut.soc.UARTSin === 1'b0, "7. PMOD JA1 reaches the SoC UARTSin");
     ja1 = 1'b1; #1;
     check(dut.soc.UARTSin === 1'b1 && ja2 === dut.soc.UARTSout, "   UARTSout drives PMOD JA2");
+
+    // 8. 16550 modem pins (R13). Outputs: RTS#/DTR# and the OUT1#/OUT2# LEDs follow MCR;
+    //    inputs: open pins read as CTS# asserted, DSR#/DCD#/RI# inactive; driven pins reach the
+    //    16550's synchronisers (MSR bits 7:4 = ~{DCD#, RI#, DSR#, CTS#}).
+    check(ja3 === 1'b1 && ja7 === 1'b1 && led2 === 1'b0 && led3 === 1'b0, "8. modem outputs inactive after reset (MCR = 0)");
+    clear_rx(); adp_send("A 10000004", 10); wait_prompt(200_000, seen);
+    clear_rx(); adp_send("W 0f", 4);        wait_prompt(200_000, seen);
+    check(ja3 === 1'b0 && ja7 === 1'b0 && led2 === 1'b1 && led3 === 1'b1, "   MCR = 0x0F: RTS#, DTR# low, OUT1#/OUT2# asserted");
+    clear_rx(); adp_send("A 10000004", 10); wait_prompt(200_000, seen);
+    clear_rx(); adp_send("W 00", 4);        wait_prompt(200_000, seen);
+    check(ja3 === 1'b1 && ja7 === 1'b1 && led2 === 1'b0 && led3 === 1'b0, "   MCR = 0x00: modem outputs released");
+    check(dut.soc.uncore.gen_uart.uart.uartPC.CTSbsync === 1'b0 &&
+          dut.soc.uncore.gen_uart.uart.uartPC.DSRbsync === 1'b1 &&
+          dut.soc.uncore.gen_uart.uart.uartPC.DCDbsync === 1'b1 &&
+          dut.soc.uncore.gen_uart.uart.uartPC.RIbsync  === 1'b1, "   open modem inputs: CTS# asserted, DSR#/DCD#/RI# inactive");
+    ja4 = 1'b1; ja8 = 1'b0; ja9 = 1'b0; ja10 = 1'b0;
+    repeat (8) @(posedge clk);
+    check(dut.soc.uncore.gen_uart.uart.uartPC.CTSbsync === 1'b1 &&
+          dut.soc.uncore.gen_uart.uart.uartPC.DSRbsync === 1'b0 &&
+          dut.soc.uncore.gen_uart.uart.uartPC.DCDbsync === 1'b0 &&
+          dut.soc.uncore.gen_uart.uart.uartPC.RIbsync  === 1'b0, "   driven modem inputs reach the 16550 (CTS# high, DSR#/DCD#/RI# low)");
+    ja4 = 1'bz; ja8 = 1'bz; ja9 = 1'bz; ja10 = 1'bz;
 
     $display("=== RESULT: %0s (%0d failures) ===", fails ? "FAILED" : "ALL PASS", fails);
     $finish;

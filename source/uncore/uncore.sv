@@ -7,7 +7,6 @@ module uncore #(
     parameter DRAM_SIZE_BYTES   = 32768,
     parameter XLEN              = 32,
     parameter BOOTROM_SUPPORTED = 1,
-    parameter SYSCTRL_SUPPORTED = 1,
     parameter SPI_SUPPORTED     = 1,
     parameter CLINT_SUPPORTED   = 1,
     parameter PLIC_SUPPORTED    = 1,
@@ -44,7 +43,6 @@ module uncore #(
     output logic                 MTimerInt,
     output logic                 MSwInt,
     output logic                 MExtInt,
-    output logic                 SExtInt,
     output logic [63:0]          MTIME_CLINT,
 
     // Peripheral I/O Pins
@@ -53,33 +51,39 @@ module uncore #(
     output logic [31:0]          GPIOEN,
     input  logic                 UARTSin,
     output logic                 UARTSout,
+    // R13: 16550 modem control / status pins (active low, as on the PC16550D)
+    input  logic                 UARTCTSb,        // clear to send
+    input  logic                 UARTDSRb,        // data set ready
+    input  logic                 UARTDCDb,        // data carrier detect
+    input  logic                 UARTRIb,         // ring indicator
+    output logic                 UARTRTSb,        // request to send   (MCR[1])
+    output logic                 UARTDTRb,        // data terminal ready (MCR[0])
+    output logic                 UARTOUT1b,       // user output 1     (MCR[2])
+    output logic                 UARTOUT2b,       // user output 2     (MCR[3])
     input  logic                 SPIIn,
     output logic                 SPIOut,
     output logic [3:0]           SPICS,
     output logic                 SPICLK,
-    output logic                 SDCCmd,
-    output logic [3:0]           SDCCS,
-    output logic                 SDCCLK,
 
-    // System Control & Boot Configuration Pins
-    input  logic                 boot_mode_pin,
-    input  logic                 dbg_core_reset_i,
-    output logic                 boot_mode_latched,
-    output logic                 remap_en,
-    output logic                 soft_core_rst_n,
-    output logic [31:0]          reset_vector
+    // From the SoC reset controller (sysctrl_apb, instantiated at the SoC top; R12)
+    input  logic                 PERIPH_RESETn,   // resets CLINT, PLIC, UART, SPI, GPIO
+    input  logic                 remap_en,        // SYSCTRL REMAP_CTRL[0]
+
+    // APB slot 5 (SYSCTRL at 0x1008_0000) exported to the SoC top
+    output logic                 PSEL_SYSCTRL,
+    output logic [7:0]           PADDR_SYSCTRL,
+    output logic [XLEN-1:0]      PWDATA_SYSCTRL,
+    output logic [XLEN/8-1:0]    PSTRB_SYSCTRL,
+    output logic                 PWRITE_SYSCTRL,
+    output logic                 PENABLE_SYSCTRL,
+    input  logic [XLEN-1:0]      PRDATA_SYSCTRL,
+    input  logic                 PREADY_SYSCTRL
 );
-
-    // Default SDC un-driven lines
-    assign SDCCmd = 1'b0;
-    assign SDCCS  = 4'hF;
-    assign SDCCLK = 1'b0;
 
     // =========================================================================
     // 1. AHB Address Decoding
     // =========================================================================
-    wire remap_en_wire;
-    assign remap_en = remap_en_wire;
+    wire remap_en_wire = remap_en;   // from SYSCTRL REMAP_CTRL[0] (sysctrl_apb at the SoC top)
 
     wire HSELRam_I      = (HADDR >= IRAM_BASE && HADDR < (IRAM_BASE + IRAM_SIZE_BYTES)) ||
                           (remap_en_wire && (HADDR >= 32'h0000_0000 && HADDR < 32'h0000_8000));
@@ -104,7 +108,7 @@ module uncore #(
     // =========================================================================
     // 2. Address Decoder Delay Registers for AHB Data Phase
     // =========================================================================
-    logic HSELRam_ID, HSELRam_DD, HSELEXTD, HSELBootRomD, HSELBRIDGED, HSELCOREDBGD, HSELNoneD;
+    logic HSELRam_ID, HSELRam_DD, HSELEXTD, HSELBootRomD, HSELBRIDGED, HSELCOREDBGD;
 
     always_ff @(posedge HCLK or negedge HRESETn) begin
         if (!HRESETn) begin
@@ -114,7 +118,6 @@ module uncore #(
             HSELBootRomD  <= 1'b0;
             HSELBRIDGED   <= 1'b0;
             HSELCOREDBGD  <= 1'b0;
-            HSELNoneD     <= 1'b1;
         end else if (HREADY) begin
             HSELRam_ID    <= HSELRam_I;
             HSELRam_DD    <= HSELRam_D;
@@ -122,7 +125,32 @@ module uncore #(
             HSELBootRomD  <= HSELBootRom;
             HSELBRIDGED   <= HSELBRIDGE;
             HSELCOREDBGD  <= HSELCOREDBG_int;
-            HSELNoneD     <= !(HSELRam_I | HSELRam_D | HSELEXT_int | HSELBootRom | HSELBRIDGE | HSELCOREDBG_int);
+        end
+    end
+
+    // =========================================================================
+    // 2b. Default slave: AHB ERROR response for unmapped addresses (R11)
+    // =========================================================================
+    // An active transfer (NONSEQ/SEQ) whose address no slave decodes gets the AHB-Lite
+    // two-cycle ERROR response:
+    //   data-phase cycle 1: HREADYOUT = 0, HRESP = 1
+    //   data-phase cycle 2: HREADYOUT = 1, HRESP = 1
+    // An IDLE (or BUSY) transfer to an unmapped address gets the normal zero-wait OKAY, as
+    // AHB-Lite requires. Writes are dropped; reads return UNMAPPED_RDATA (0xDEADC0DE) during
+    // the response, so the value is recognisable in waveforms and in the debugger's "R!" reply.
+    // The core turns the ERROR into an access fault (R10: cause 1 fetch, 5 load, 7 store);
+    // the debugger prints '!' in its reply.
+    wire  HSELNone = !(HSELRam_I | HSELRam_D | HSELEXT_int | HSELBootRom | HSELBRIDGE | HSELCOREDBG_int);
+    logic DefErrD;      // data phase of an active transfer to an unmapped address
+    logic DefErr2;      // second cycle of its ERROR response
+
+    always_ff @(posedge HCLK or negedge HRESETn) begin
+        if (!HRESETn) begin
+            DefErrD <= 1'b0;
+            DefErr2 <= 1'b0;
+        end else begin
+            if (HREADY) DefErrD <= HSELNone & HTRANS[1];   // address phase accepted
+            DefErr2 <= DefErrD & ~DefErr2;                 // cycle 1 -> cycle 2 (HREADY is low in cycle 1)
         end
     end
 
@@ -222,7 +250,7 @@ module uncore #(
     logic [XLEN-1:0] HRDATA_BRIDGE;
     logic            HREADYOUT_BRIDGE, HRESP_BRIDGE;
 
-    logic            PCLK, PRESETn;
+    logic            PCLK;
     logic [APB_PERIPHS-1:0] PSEL;
     logic            PWRITE, PENABLE;
     logic [31:0]     PADDR;
@@ -248,7 +276,6 @@ module uncore #(
         .HRESP(HRESP_BRIDGE),
         .HREADYOUT(HREADYOUT_BRIDGE),
         .PCLK(PCLK),
-        .PRESETn(PRESETn),
         .PSEL(PSEL),
         .PWRITE(PWRITE),
         .PENABLE(PENABLE),
@@ -262,8 +289,8 @@ module uncore #(
     // =========================================================================
     // 7. APB Peripherals (CLINT, PLIC, UART, SPI, GPIO, SYSCTRL)
     // =========================================================================
-    logic [XLEN-1:0] PRDATA_CLINT, PRDATA_PLIC, PRDATA_UART, PRDATA_SPI, PRDATA_GPIO, PRDATA_SYSCTRL;
-    logic            PREADY_CLINT, PREADY_PLIC, PREADY_UART, PREADY_SPI, PREADY_GPIO, PREADY_SYSCTRL;
+    logic [XLEN-1:0] PRDATA_CLINT, PRDATA_PLIC, PRDATA_UART, PRDATA_SPI, PRDATA_GPIO;
+    logic            PREADY_CLINT, PREADY_PLIC, PREADY_UART, PREADY_SPI, PREADY_GPIO;
     logic            UARTIntr, GPIOIntr, SPIIntr;
 
     generate
@@ -271,7 +298,7 @@ module uncore #(
     if (CLINT_SUPPORTED) begin : gen_clint
         clint_apb #(XLEN) clint (
             .PCLK(PCLK),
-            .PRESETn(PRESETn),
+            .PRESETn(PERIPH_RESETn),   // R12: peripheral reset from SYSCTRL
             .PSEL(PSEL[0]),
             .PADDR(PADDR[15:0]),
             .PWDATA(PWDATA),
@@ -296,7 +323,7 @@ module uncore #(
     if (PLIC_SUPPORTED) begin : gen_plic
         plic_apb #(XLEN) plic (
             .PCLK(PCLK),
-            .PRESETn(PRESETn),
+            .PRESETn(PERIPH_RESETn),   // R12: peripheral reset from SYSCTRL
             .PSEL(PSEL[1]),
             .PADDR(PADDR[27:0]),
             .PWDATA(PWDATA),
@@ -308,25 +335,22 @@ module uncore #(
             .GPIOIntr(GPIOIntr),
             .SPIIntr(SPIIntr),
             .SDCIntr(1'b0),
-            .MExtInt(MExtInt),
-            .SExtInt(SExtInt)
+            .MExtInt(MExtInt)
         );
     end else begin : gen_no_plic
         assign PRDATA_PLIC = '0;
         assign PREADY_PLIC = 1'b1;
         assign MExtInt     = 1'b0;
-        assign SExtInt     = 1'b0;
     end
 
     // Peripheral 2: 16550 UART (Base: 0x1000_0000, APB Slot 2)
     if (UART_SUPPORTED) begin : gen_uart
         uart_apb #(
             .XLEN(XLEN),
-            .UART_PRESCALE(1),
-            .USE_REAL_UART(0)
+            .UART_PRESCALE(0)   // R12: baud = clk / (16 x divisor); 115200 at 50 MHz: divisor 27 (+0.5 %)
         ) uart (
             .PCLK(PCLK),
-            .PRESETn(PRESETn),
+            .PRESETn(PERIPH_RESETn),   // R12: peripheral reset from SYSCTRL
             .PSEL(PSEL[2]),
             .PADDR(PADDR[2:0]),
             .PWDATA(PWDATA),
@@ -337,17 +361,20 @@ module uncore #(
             .SIN(UARTSin),
             .SOUT(UARTSout),
             .INTR(UARTIntr),
-            .DSRb(1'b1),
-            .DCDb(1'b1),
-            .CTSb(1'b0),
-            .RIb(1'b1),
+            // R13: full modem interface on SoC pins (the 16550 synchronises the inputs)
+            .DSRb(UARTDSRb),
+            .DCDb(UARTDCDb),
+            .CTSb(UARTCTSb),
+            .RIb(UARTRIb),
+            .RTSb(UARTRTSb),
+            .DTRb(UARTDTRb),
+            .OUT1b(UARTOUT1b),
+            .OUT2b(UARTOUT2b),
             // spyglass disable_block W287b
             // SMD: Instance output port is not connected
-            // SJ: Modem control and status signals unused in 2-wire UART mode
-            .RTSb(),
-            .DTRb(),
-            .OUT1b(),
-            .OUT2b(),
+            // SJ: TXRDYb / RXRDYb are the PC16550D DMA request lines (FCR[3] DMA mode 1). The SoC
+            //     has no DMA controller; software uses LSR polling or INTR. The modem pins are
+            //     all connected (R13).
             .TXRDYb(),
             .RXRDYb()
             // spyglass enable_block W287b
@@ -357,6 +384,10 @@ module uncore #(
         assign PREADY_UART = 1'b1;
         assign UARTSout    = 1'b1;
         assign UARTIntr    = 1'b0;
+        assign UARTRTSb    = 1'b1;
+        assign UARTDTRb    = 1'b1;
+        assign UARTOUT1b   = 1'b1;
+        assign UARTOUT2b   = 1'b1;
     end
 
     // Peripheral 3: SPI Controller (Base: 0x1004_0000, APB Slot 3)
@@ -366,7 +397,7 @@ module uncore #(
             .SPI_LOOPBACK_TEST(0)
         ) spi (
             .PCLK(PCLK),
-            .PRESETn(PRESETn),
+            .PRESETn(PERIPH_RESETn),   // R12: peripheral reset from SYSCTRL
             .PSEL(PSEL[3]),
             .PADDR(PADDR[7:0]),
             .PWDATA(PWDATA),
@@ -393,7 +424,7 @@ module uncore #(
     if (GPIO_SUPPORTED) begin : gen_gpio
         gpio_apb #(XLEN) gpio (
             .PCLK(PCLK),
-            .PRESETn(PRESETn),
+            .PRESETn(PERIPH_RESETn),   // R12: peripheral reset from SYSCTRL
             .PSEL(PSEL[4]),
             .PADDR(PADDR[7:0]),
             .PWDATA(PWDATA),
@@ -414,42 +445,18 @@ module uncore #(
         assign GPIOIntr    = 1'b0;
     end
 
-    // Peripheral 5: System Control Block (Base: 0x1008_0000, APB Slot 5)
-    if (SYSCTRL_SUPPORTED) begin : gen_sysctrl
-        sysctrl_apb #(XLEN) sysctrl (
-            .PCLK(PCLK),
-            .PRESETn(PRESETn),
-            .PSEL(PSEL[5]),
-            .PADDR(PADDR[7:0]),
-            .PWDATA(PWDATA),
-            .PSTRB(PSTRB),
-            .PWRITE(PWRITE),
-            .PENABLE(PENABLE),
-            .PREADY(PREADY_SYSCTRL),
-            .PRDATA(PRDATA_SYSCTRL),
-            .boot_mode_pin(boot_mode_pin),
-            .dbg_core_reset_i(dbg_core_reset_i),
-            .soft_core_rst_n_o(soft_core_rst_n),
-            // spyglass disable_block W287b
-            // SMD: Instance output port is not connected
-            // SJ: Peripheral soft reset, live boot mode pin, and clock gating mask outputs are reserved for future SoC fabric domains
-            .soft_periph_rst_n_o(),
-            .boot_mode_latched_o(boot_mode_latched),
-            .boot_mode_live_o(),
-            .remap_en_o(remap_en_wire),
-            .reset_vector_o(reset_vector),
-            .clk_gate_mask_o()
-            // spyglass enable_block W287b
-        );
-    end else begin : gen_no_sysctrl
-        assign PRDATA_SYSCTRL      = '0;
-        assign PREADY_SYSCTRL      = 1'b1;
-        assign soft_core_rst_n     = 1'b1;
-        assign boot_mode_latched   = 1'b0;
-        assign remap_en_wire       = 1'b0;
-        assign reset_vector        = 32'h0000_1000;
-    end
     endgenerate
+
+    // Peripheral 5: System Control (Base: 0x1008_0000, APB Slot 5). R12: sysctrl_apb is the SoC
+    // reset controller and generates the resets of this uncore, so it is instantiated at the SoC
+    // top (riscv_soc_ahb); its APB port is exported here.
+    assign PSEL_SYSCTRL    = PSEL[5];
+    assign PADDR_SYSCTRL   = PADDR[7:0];
+    assign PWDATA_SYSCTRL  = PWDATA;
+    assign PSTRB_SYSCTRL   = PSTRB;
+    assign PWRITE_SYSCTRL  = PWRITE;
+    assign PENABLE_SYSCTRL = PENABLE;
+
 
     // Pack APB Peripheral responses into bus arrays (Slots 5, 4, 3, 2, 1, 0)
     assign PREADY_PERIPHS = {PREADY_SYSCTRL, PREADY_GPIO, PREADY_SPI, PREADY_UART, PREADY_PLIC, PREADY_CLINT};
@@ -458,8 +465,8 @@ module uncore #(
     // =========================================================================
     // 8. AHB Read Multiplexer & Response Logic
     // =========================================================================
-    // Unmapped address (no slave selected, HSELNoneD): OKAY response with a recognisable
-    // read value instead of 0, so a stray access is obvious in software and in waveforms.
+    // Unmapped address (no slave selected): read data during the ERROR response of the
+    // default slave (section 2b), and for IDLE transfers to a hole. Recognisable on purpose.
     localparam logic [XLEN-1:0] UNMAPPED_RDATA = 32'hDEAD_C0DE;
 
     assign HRDATA = HSELRam_ID    ? HRDATA_RAM_I      :
@@ -475,13 +482,14 @@ module uncore #(
                        HSELBootRomD  ? HREADYOUT_BOOTROM :
                        HSELBRIDGED   ? HREADYOUT_BRIDGE  :
                        HSELCOREDBGD  ? HREADYCOREDBG     :
-                       HSELNoneD     ? 1'b1 : 1'b1;
+                       DefErrD       ? DefErr2           : 1'b1;   // R11: ERROR cycle 1 waits
 
     assign HRESP = HSELRam_ID    ? HRESP_RAM_I    :
                    HSELRam_DD    ? HRESP_RAM_D    :
                    HSELEXTD      ? HRESPEXT       :
                    HSELBootRomD  ? HRESP_BOOTROM  :
                    HSELBRIDGED   ? HRESP_BRIDGE   :
-                   HSELCOREDBGD  ? HRESPCOREDBG   : 1'b0;
+                   HSELCOREDBGD  ? HRESPCOREDBG   :
+                   DefErrD;                                    // R11: ERROR, both cycles
 
 endmodule

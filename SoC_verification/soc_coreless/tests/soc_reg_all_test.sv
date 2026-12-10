@@ -40,13 +40,14 @@ class soc_reg_all_test extends soc_check_test_base;
         bit [31:0] t0, t1;
         `uvm_info("TEST", {"--- Reset values (", tag, ") ---"}, UVM_LOW)
         // SYSCTRL
-        chk(SYS + 32'h00, 32'h0000_0013, 32'h0000_0033, {tag, " SYSCTRL RESET_CTRL (POR flag, no soft resets)"});
+        chk(SYS + 32'h00, 32'h0000_0010, 32'hFFFF_FFFF, {tag, " SYSCTRL RESET_CTRL (POR flag, no resets held)"});
         chk(SYS + 32'h04, 32'h0000_1000, 32'hFFFF_FFFF, {tag, " SYSCTRL RESET_VEC"});
-        chk(SYS + 32'h08, 32'h0000_0000, 32'hFFFF_FFFF, {tag, " SYSCTRL BOOT_STATUS (strap 0)"});
         chk(SYS + 32'h0C, 32'h0000_0000, 32'hFFFF_FFFF, {tag, " SYSCTRL REMAP_CTRL"});
-        chk(SYS + 32'h10, 32'h0000_00FF, 32'hFFFF_FFFF, {tag, " SYSCTRL CLK_CTRL"});
-        chk(SYS + 32'h14, 32'h0000_0000, 32'hFFFF_FFFF, {tag, " SYSCTRL SCRATCHPAD"});
         chk(SYS + 32'h18, 32'h1709_50C1, 32'hFFFF_FFFF, {tag, " SYSCTRL SYS_ID"});
+        // R12: BOOT_STATUS (0x08), CLK_CTRL (0x10), SCRATCHPAD (0x14) removed -> undefined offsets
+        chk(SYS + 32'h08, 32'hDEAD_BEEF, 32'hFFFF_FFFF, {tag, " SYSCTRL 0x08 (was BOOT_STATUS)"});
+        chk(SYS + 32'h10, 32'hDEAD_BEEF, 32'hFFFF_FFFF, {tag, " SYSCTRL 0x10 (was CLK_CTRL)"});
+        chk(SYS + 32'h14, 32'hDEAD_BEEF, 32'hFFFF_FFFF, {tag, " SYSCTRL 0x14 (was SCRATCHPAD)"});
         // GPIO (inputs disabled: LOW_IP is the live level ~(GPIOIN & INPUT_EN) = all ones)
         chk(GPIO + 32'h00, 32'h0, 32'hFFFF_FFFF, {tag, " GPIO INPUT_VAL"});
         chk(GPIO + 32'h04, 32'h0, 32'hFFFF_FFFF, {tag, " GPIO INPUT_EN"});
@@ -122,28 +123,23 @@ class soc_reg_all_test extends soc_check_test_base;
         chk(SYS + 32'h04, 32'h11BB_33DD, 32'hFFFF_FFFF, "SYSCTRL RESET_VEC byte strobes 0101");
         wr(SYS + 32'h04, 32'h0000_1000);
 
-        foreach (pats[i]) begin
-            wr(SYS + 32'h14, pats[i]); chk(SYS + 32'h14, pats[i], 32'hFFFF_FFFF, "SYSCTRL SCRATCHPAD r/w");
-        end
-        wr(SYS + 32'h14, 32'hFFFF_FFFF);
-        wr(SYS + 32'h14, 32'h0000_0000, 4'b0010);
-        chk(SYS + 32'h14, 32'hFFFF_00FF, 32'hFFFF_FFFF, "SYSCTRL SCRATCHPAD byte strobe 0010");
-        wr(SYS + 32'h14, 32'h0000_0000);
+        // RESET_CTRL (R12): [0] CORE_RST W1 -> 16-cycle core reset pulse (self-clearing),
+        // [1] PERIPH_RST RW (1 = peripherals held in reset), [4] POR W1C, [5] DBG W1C
+        wr(GPIO + 32'h0C, 32'hFFFF_FFFF);                              // dirty a peripheral
+        wr(SYS + 32'h00, 32'h0000_0002); chk(SYS + 32'h00, 32'h12, 32'h33, "RESET_CTRL: PERIPH_RST held, POR kept without W1C");
+        wr(SYS + 32'h00, 32'h0000_0010); chk(SYS + 32'h00, 32'h00, 32'h33, "RESET_CTRL: POR cleared by W1C, PERIPH_RST released");
+        chk(GPIO + 32'h0C, 32'h0, 32'hFFFF_FFFF, "PERIPH_RST reset the GPIO OUTPUT_VAL");
+        chk(SYS + 32'h04, 32'h0000_1000, 32'hFFFF_FFFF, "PERIPH_RST does not reset SYSCTRL RESET_VEC");
+        wr(SYS + 32'h00, 32'h0000_0001); chk(SYS + 32'h00, 32'h01, 32'h33, "RESET_CTRL: CORE_RST pulse running");
+        clk(20);                                                       // > 16 cycles
+        chk(SYS + 32'h00, 32'h00, 32'h33, "RESET_CTRL: CORE_RST pulse self-cleared");
+        wr(SYS + 32'h00, 32'h0000_0020); chk(SYS + 32'h00, 32'h00, 32'h33, "RESET_CTRL: DBG W1C (no debugger: stays 0)");
 
-        wr(SYS + 32'h10, 32'h0000_0000); chk(SYS + 32'h10, 32'h00, 32'hFFFF_FFFF, "SYSCTRL CLK_CTRL 0x00");
-        wr(SYS + 32'h10, 32'h0000_005A); chk(SYS + 32'h10, 32'h5A, 32'hFFFF_FFFF, "SYSCTRL CLK_CTRL 0x5A");
-        wr(SYS + 32'h10, 32'hFFFF_FF00); chk(SYS + 32'h10, 32'h00, 32'hFFFF_FFFF, "SYSCTRL CLK_CTRL upper bits not stored");
-        wr(SYS + 32'h10, 32'h0000_00FF); chk(SYS + 32'h10, 32'hFF, 32'hFFFF_FFFF, "SYSCTRL CLK_CTRL 0xFF");
-
-        // RESET_CTRL: [0] soft core reset_n, [1] soft periph reset_n, [4] POR (W1C), [5] DBG (W1C)
-        wr(SYS + 32'h00, 32'h0000_0003); chk(SYS + 32'h00, 32'h13, 32'h33, "RESET_CTRL: POR flag kept without W1C");
-        wr(SYS + 32'h00, 32'h0000_0013); chk(SYS + 32'h00, 32'h03, 32'h33, "RESET_CTRL: POR flag cleared by W1C");
-        wr(SYS + 32'h00, 32'h0000_0000); chk(SYS + 32'h00, 32'h00, 32'h33, "RESET_CTRL: both soft resets asserted");
-        wr(SYS + 32'h00, 32'h0000_0023); chk(SYS + 32'h00, 32'h03, 32'h33, "RESET_CTRL: DBG W1C, soft resets released");
-
-        // read-only registers ignore writes
-        wr(SYS + 32'h08, 32'hFFFF_FFFF); chk(SYS + 32'h08, 32'h0, 32'hFFFF_FFFF, "SYSCTRL BOOT_STATUS is read-only");
+        // read-only register and removed registers ignore writes
         wr(SYS + 32'h18, 32'h0000_0000); chk(SYS + 32'h18, 32'h1709_50C1, 32'hFFFF_FFFF, "SYSCTRL SYS_ID is read-only");
+        wr(SYS + 32'h08, 32'hFFFF_FFFF); chk(SYS + 32'h08, 32'hDEAD_BEEF, 32'hFFFF_FFFF, "SYSCTRL 0x08 (was BOOT_STATUS) not stored");
+        wr(SYS + 32'h10, 32'h0000_005A); chk(SYS + 32'h10, 32'hDEAD_BEEF, 32'hFFFF_FFFF, "SYSCTRL 0x10 (was CLK_CTRL) not stored");
+        wr(SYS + 32'h14, 32'hCAFE_BABE); chk(SYS + 32'h14, 32'hDEAD_BEEF, 32'hFFFF_FFFF, "SYSCTRL 0x14 (was SCRATCHPAD) not stored");
         // undefined offsets
         wr(SYS + 32'h1C, 32'h1234_5678); chk(SYS + 32'h1C, 32'hDEAD_BEEF, 32'hFFFF_FFFF, "SYSCTRL undefined offset 0x1C");
         chk(SYS + 32'hFC, 32'hDEAD_BEEF, 32'hFFFF_FFFF, "SYSCTRL undefined offset 0xFC");
@@ -157,9 +153,9 @@ class soc_reg_all_test extends soc_check_test_base;
         chk(32'h0000_1000, 32'h1111_1000, 32'hFFFF_FFFF, "remap on: 0x0000_1000 reads IRAM, not the ROM");
         wr(32'h0000_0020, 32'h5555_0020);
         chk(32'h8000_0020, 32'h5555_0020, 32'hFFFF_FFFF, "remap on: write to 0x0000_0020 lands in IRAM");
-        chk(32'h0000_8000, 32'hDEAD_C0DE, 32'hFFFF_FFFF, "remap on: 0x0000_8000 still unmapped");
+        chk_err(32'h0000_8000, "remap on: 0x0000_8000 still unmapped");
         wr(SYS + 32'h0C, 32'h0); chk(SYS + 32'h0C, 32'h0, 32'hFFFF_FFFF, "REMAP_CTRL = 0");
-        chk(32'h0000_0010, 32'hDEAD_C0DE, 32'hFFFF_FFFF, "remap off: 0x0000_0010 unmapped again");
+        chk_err(32'h0000_0010, "remap off: 0x0000_0010 unmapped again");
         chk(32'h0000_1000, rom_word, 32'hFFFF_FFFF, "remap off: boot ROM visible again");
         wr(SYS + 32'h0C, 32'hFFFF_FFFE); chk(SYS + 32'h0C, 32'h0, 32'hFFFF_FFFF, "REMAP_CTRL only bit 0 is stored");
     endtask
@@ -436,10 +432,11 @@ class soc_reg_all_test extends soc_check_test_base;
         test_spi();
 
         // Every register really resets: dirty them, system reset, check all reset values again
-        wr(SYS + 32'h14, 32'h1234_5678); wr(SYS + 32'h04, 32'h8000_0000); wr(GPIO + 32'h0C, 32'hFFFF_FFFF);
+        wr(SYS + 32'h00, 32'h0000_0010); wr(SYS + 32'h04, 32'h8000_0000); wr(GPIO + 32'h0C, 32'hFFFF_FFFF);
         wr(PLIC + 32'h2000, 32'h1E); wr(SPI + 32'h00, 32'd77); wr8(UART + 7, 8'hA5); wr(CLINT + 32'h4000, 32'h0);
         `uvm_info("TEST", "--- System reset (test reset, 8 cycles) ---", UVM_LOW)
         rst_vif.pulse_reset(8);
+        wait (!rst_vif.dut_reset);      // R12: SYSCTRL releases the system reset 2 + 16 clocks later
         clk(5);
         check_reset_values("after reset");
 

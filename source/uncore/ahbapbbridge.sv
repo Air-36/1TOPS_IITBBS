@@ -12,11 +12,7 @@ module ahbapbbridge #(
         input  logic [XLEN-1:0]           HWDATA,
         input  logic [XLEN/8-1:0]         HWSTRB,
         input  logic                      HWRITE,
-        // spyglass disable_block W240
-        // SMD: Input declared but not read
-        // SJ: HTRANS[0] unused; Bridge qualifies active transfers via HTRANS[1]
         input  logic [ 1:0]               HTRANS,
-        // spyglass enable_block W240
         input  logic                      HREADY,
         output logic [XLEN-1:0]           HRDATA,
         output logic                      HRESP,
@@ -24,7 +20,6 @@ module ahbapbbridge #(
 
         // APB Master Bus
         output logic                      PCLK,
-        output logic                      PRESETn,
         output logic [PERIPHS-1:0]        PSEL,
         output logic                      PWRITE,
         output logic                      PENABLE,
@@ -36,11 +31,13 @@ module ahbapbbridge #(
     );
 
     assign PCLK    = HCLK;
-    assign PRESETn = HRESETn;
+    // R12: no PRESETn output any more; the peripheral reset comes from SYSCTRL (sysctrl_apb).
 
     // spyglass disable_block W528
     // SMD: Variable set but not read
-    // SJ: Explicitly consume unread port bits to prevent W240 SignalUsageReport warning
+    // SJ: Reads, on purpose, input bits this module does not need, so they are not reported
+    //     as unused (W240); this wire itself is never read (W528, waived here). Unused bits:
+    //     HTRANS[0]: AHB-Lite NONSEQ and SEQ are handled the same way, HTRANS[1] alone means an active transfer.
     wire unused_ok = &{1'b0, HTRANS[0], 1'b0};
     // spyglass enable_block W528
 

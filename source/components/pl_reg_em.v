@@ -18,7 +18,7 @@ module pl_reg_em (
     input [4:0]       uimmE,
     input [11:0]      CSRAdrE,
     input             CSRReadE, CSRWriteE,
-    input             mretE, wfiE, ecallE, ebreakE, IllegalInstrE,
+    input             mretE, ecallE, ebreakE, IllegalInstrE,
     input             ValidE,
     input [31:0]      InstrE,
 
@@ -32,7 +32,7 @@ module pl_reg_em (
     output reg [4:0]  uimmM,
     output reg [11:0] CSRAdrM,
     output reg        CSRReadM, CSRWriteM,
-    output reg        mretM, wfiM, ecallM, ebreakM, IllegalInstrM,
+    output reg        mretM, ecallM, ebreakM, IllegalInstrM,
     output reg        ValidM,
     output reg [31:0] InstrM
 );
@@ -55,7 +55,6 @@ always @(posedge clk or posedge reset) begin
         CSRReadM      <= 0;
         CSRWriteM     <= 0;
         mretM         <= 0;
-        wfiM          <= 0;
         ecallM        <= 0;
         ebreakM       <= 0;
         IllegalInstrM <= 0;
@@ -78,7 +77,6 @@ always @(posedge clk or posedge reset) begin
         CSRReadM      <= 0;
         CSRWriteM     <= 0;
         mretM         <= 0;
-        wfiM          <= 0;
         ecallM        <= 0;
         ebreakM       <= 0;
         IllegalInstrM <= 0;
@@ -101,7 +99,6 @@ always @(posedge clk or posedge reset) begin
         CSRReadM      <= CSRReadE;
         CSRWriteM     <= CSRWriteE;
         mretM         <= mretE;
-        wfiM          <= wfiE;
         ecallM        <= ecallE;
         ebreakM       <= ebreakE;
         IllegalInstrM <= IllegalInstrE;
