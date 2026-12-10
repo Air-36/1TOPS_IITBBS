@@ -331,9 +331,19 @@ class soc_reg_all_test extends soc_check_test_base;
         wr8(UART + 7, 8'h5A); chk8(UART + 7, 8'h5A, 8'hFF, "UART SCR = 0x5A");
         wr8(UART + 5, 8'h00); chk8(UART + 5, 8'h60, 8'h60, "UART LSR is read-only");
         wr8(UART + 6, 8'hFF); chk8(UART + 6, 8'h10, 8'hF0, "UART MSR is read-only");
-        // transmit: control, printable and high bytes
+        // transmit: control, printable and high bytes (set divisor = 1 for fast TX drain)
+        wr8(UART + 3, 8'h83); wr8(UART + 0, 8'h01); wr8(UART + 1, 8'h00); wr8(UART + 3, 8'h03);
         wr8(UART + 0, 8'h4F); wr8(UART + 0, 8'h4B); wr8(UART + 0, 8'h0A); wr8(UART + 0, 8'hC8);
-        chk8(UART + 5, 8'h60, 8'h60, "UART LSR: transmitter empty after THR writes");
+        chk8(UART + 5, 8'h00, 8'h60, "UART LSR: transmitter busy after THR writes");
+        begin
+            bit [31:0] lsr_d;
+            int tmo = 0;
+            do begin
+                rd(UART + 5, lsr_d);
+                tmo++;
+            end while (((lsr_d[7:0] & 8'h60) != 8'h60) && (tmo < 5000));
+        end
+        chk8(UART + 5, 8'h60, 8'h60, "UART LSR: transmitter empty after TX drain");
         chk8(UART + 0, 8'h00, 8'hFF, "UART RBR (no receive data)");
         wr8(UART + 7, 8'h00);
     endtask

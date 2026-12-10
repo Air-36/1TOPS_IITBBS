@@ -85,6 +85,13 @@ if ! command -v vsim >/dev/null 2>&1; then
 fi
 command -v vsim >/dev/null 2>&1 || { echo "ERROR: vsim not found (module load mentor/questasim/2023.4_5)"; exit 2; }
 
+if ! command -v riscv64-unknown-elf-gcc >/dev/null 2>&1 && \
+   ! command -v riscv32-unknown-elf-gcc >/dev/null 2>&1 && \
+   ! command -v riscv-none-elf-gcc >/dev/null 2>&1; then
+    [ -z "$(type -t module)" ] && [ -f /etc/profile.d/modules.sh ] && . /etc/profile.d/modules.sh
+    module load riscv32/riscv32 >/dev/null 2>&1 || true
+fi
+
 mkdir -p "$OUT"
 SUMMARY="$OUT/regress_summary.txt"
 {
@@ -106,7 +113,13 @@ for st in "${STEPS[@]}"; do
     ( eval "$c" ) > "$log" 2>&1
     rc=$?
     dt=$(( $(date +%s) - t0 ))
-    xf=$(grep -ac 'XFAIL' "$log")
+    xf=$(awk '{
+        if (match($0, /[0-9]+[[:space:]]+XFAIL/)) {
+            s = substr($0, RSTART, RLENGTH); gsub(/[^0-9].*/, "", s); sum += s + 0
+        } else if ($0 ~ /\[XFAIL/) {
+            sum += 1
+        }
+    } END { print sum + 0 }' "$log")
     skip_msg=""                          # a tool or test source missing here: environment, not RTL
     if [ $rc -eq 0 ]; then res=PASS; n_pass=$((n_pass+1))
     elif grep -aq 'Spike (reference model) not found' "$log"; then

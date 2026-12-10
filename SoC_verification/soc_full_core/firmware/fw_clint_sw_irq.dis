@@ -24,7 +24,7 @@ Disassembly of section .text.init:
 80000038:	ff5ff06f          	j	8000002c <bss_clear_loop>
 
 8000003c <bss_done>:
-8000003c:	170000ef          	jal	800001ac <main>
+8000003c:	168000ef          	jal	800001a4 <main>
 80000040:	02050e63          	beqz	a0,8000007c <test_passed>
 
 80000044 <test_failed>:
@@ -39,7 +39,7 @@ Disassembly of section .text.init:
 80000064:	00156513          	ori	a0,a0,1
 80000068:	00a2a023          	sw	a0,0(t0)
 8000006c:	800012b7          	lui	t0,0x80001
-80000070:	00a2a023          	sw	a0,0(t0) # 80001000 <_sidata+0xd78>
+80000070:	00a2a023          	sw	a0,0(t0) # 80001000 <_sidata+0xd98>
 
 80000074 <fail_spin>:
 80000074:	10500073          	wfi
@@ -56,7 +56,7 @@ Disassembly of section .text.init:
 80000098:	00100313          	li	t1,1
 8000009c:	0062a023          	sw	t1,0(t0)
 800000a0:	800012b7          	lui	t0,0x80001
-800000a4:	0062a023          	sw	t1,0(t0) # 80001000 <_sidata+0xd78>
+800000a4:	0062a023          	sw	t1,0(t0) # 80001000 <_sidata+0xd98>
 
 800000a8 <pass_spin>:
 800000a8:	10500073          	wfi
@@ -124,66 +124,58 @@ Disassembly of section .text:
 80000188:	00151793          	slli	a5,a0,0x1
 8000018c:	01e7f793          	andi	a5,a5,30
 80000190:	1c17e793          	ori	a5,a5,449
-80000194:	10080737          	lui	a4,0x10080
-80000198:	00f72a23          	sw	a5,20(a4) # 10080014 <_start-0x6ff7ffec>
-8000019c:	80001737          	lui	a4,0x80001
-800001a0:	00f72023          	sw	a5,0(a4) # 80001000 <_sidata+0xd78>
-800001a4:	10500073          	wfi
-800001a8:	ffdff06f          	j	800001a4 <trap_dispatcher+0x54>
+80000194:	80001737          	lui	a4,0x80001
+80000198:	00f72023          	sw	a5,0(a4) # 80001000 <_sidata+0xd98>
+8000019c:	10500073          	wfi
+800001a0:	ffdff06f          	j	8000019c <trap_dispatcher+0x4c>
 
-800001ac <main>:
-800001ac:	800107b7          	lui	a5,0x80010
-800001b0:	0007a023          	sw	zero,0(a5) # 80010000 <_edata>
-800001b4:	00800793          	li	a5,8
-800001b8:	3047a073          	csrs	mie,a5
-800001bc:	3007a073          	csrs	mstatus,a5
-800001c0:	020007b7          	lui	a5,0x2000
-800001c4:	00100713          	li	a4,1
-800001c8:	00e7a023          	sw	a4,0(a5) # 2000000 <_start-0x7e000000>
-800001cc:	0000c7b7          	lui	a5,0xc
-800001d0:	35078793          	addi	a5,a5,848 # c350 <_start-0x7fff3cb0>
-800001d4:	800106b7          	lui	a3,0x80010
-800001d8:	0006a703          	lw	a4,0(a3) # 80010000 <_edata>
-800001dc:	02071c63          	bnez	a4,80000214 <main+0x68>
-800001e0:	fff78793          	addi	a5,a5,-1
-800001e4:	fe079ae3          	bnez	a5,800001d8 <main+0x2c>
-800001e8:	80018737          	lui	a4,0x80018
-800001ec:	deadc7b7          	lui	a5,0xdeadc
-800001f0:	eef78793          	addi	a5,a5,-273 # deadbeef <_stack_top+0x5eac3eff>
-800001f4:	fef72e23          	sw	a5,-4(a4) # 80017ffc <_stack_top+0xc>
-800001f8:	10080737          	lui	a4,0x10080
-800001fc:	00300793          	li	a5,3
-80000200:	00f72a23          	sw	a5,20(a4) # 10080014 <_start-0x6ff7ffec>
-80000204:	80001737          	lui	a4,0x80001
-80000208:	00f72023          	sw	a5,0(a4) # 80001000 <_sidata+0xd78>
-8000020c:	10500073          	wfi
-80000210:	ffdff06f          	j	8000020c <main+0x60>
-80000214:	00800793          	li	a5,8
-80000218:	3007b073          	csrc	mstatus,a5
-8000021c:	3047b073          	csrc	mie,a5
-80000220:	800107b7          	lui	a5,0x80010
-80000224:	0007a703          	lw	a4,0(a5) # 80010000 <_edata>
-80000228:	00100793          	li	a5,1
-8000022c:	02f70863          	beq	a4,a5,8000025c <main+0xb0>
-80000230:	80018737          	lui	a4,0x80018
-80000234:	deadc7b7          	lui	a5,0xdeadc
-80000238:	eef78793          	addi	a5,a5,-273 # deadbeef <_stack_top+0x5eac3eff>
-8000023c:	fef72e23          	sw	a5,-4(a4) # 80017ffc <_stack_top+0xc>
-80000240:	10080737          	lui	a4,0x10080
-80000244:	00500793          	li	a5,5
-80000248:	00f72a23          	sw	a5,20(a4) # 10080014 <_start-0x6ff7ffec>
-8000024c:	80001737          	lui	a4,0x80001
-80000250:	00f72023          	sw	a5,0(a4) # 80001000 <_sidata+0xd78>
-80000254:	10500073          	wfi
-80000258:	ffdff06f          	j	80000254 <main+0xa8>
-8000025c:	80018737          	lui	a4,0x80018
-80000260:	cafec7b7          	lui	a5,0xcafec
-80000264:	abe78793          	addi	a5,a5,-1346 # cafebabe <_stack_top+0x4afd3ace>
-80000268:	fef72e23          	sw	a5,-4(a4) # 80017ffc <_stack_top+0xc>
-8000026c:	10080737          	lui	a4,0x10080
-80000270:	00100793          	li	a5,1
-80000274:	00f72a23          	sw	a5,20(a4) # 10080014 <_start-0x6ff7ffec>
-80000278:	80001737          	lui	a4,0x80001
-8000027c:	00f72023          	sw	a5,0(a4) # 80001000 <_sidata+0xd78>
-80000280:	10500073          	wfi
-80000284:	ffdff06f          	j	80000280 <main+0xd4>
+800001a4 <main>:
+800001a4:	800107b7          	lui	a5,0x80010
+800001a8:	0007a023          	sw	zero,0(a5) # 80010000 <_edata>
+800001ac:	00800793          	li	a5,8
+800001b0:	3047a073          	csrs	mie,a5
+800001b4:	3007a073          	csrs	mstatus,a5
+800001b8:	020007b7          	lui	a5,0x2000
+800001bc:	00100713          	li	a4,1
+800001c0:	00e7a023          	sw	a4,0(a5) # 2000000 <_start-0x7e000000>
+800001c4:	0000c7b7          	lui	a5,0xc
+800001c8:	35078793          	addi	a5,a5,848 # c350 <_start-0x7fff3cb0>
+800001cc:	800106b7          	lui	a3,0x80010
+800001d0:	0006a703          	lw	a4,0(a3) # 80010000 <_edata>
+800001d4:	02071863          	bnez	a4,80000204 <main+0x60>
+800001d8:	fff78793          	addi	a5,a5,-1
+800001dc:	fe079ae3          	bnez	a5,800001d0 <main+0x2c>
+800001e0:	80018737          	lui	a4,0x80018
+800001e4:	deadc7b7          	lui	a5,0xdeadc
+800001e8:	eef78793          	addi	a5,a5,-273 # deadbeef <_stack_top+0x5eac3eff>
+800001ec:	fef72e23          	sw	a5,-4(a4) # 80017ffc <_stack_top+0xc>
+800001f0:	800017b7          	lui	a5,0x80001
+800001f4:	00300713          	li	a4,3
+800001f8:	00e7a023          	sw	a4,0(a5) # 80001000 <_sidata+0xd98>
+800001fc:	10500073          	wfi
+80000200:	ffdff06f          	j	800001fc <main+0x58>
+80000204:	00800793          	li	a5,8
+80000208:	3007b073          	csrc	mstatus,a5
+8000020c:	3047b073          	csrc	mie,a5
+80000210:	800107b7          	lui	a5,0x80010
+80000214:	0007a703          	lw	a4,0(a5) # 80010000 <_edata>
+80000218:	00100793          	li	a5,1
+8000021c:	02f70463          	beq	a4,a5,80000244 <main+0xa0>
+80000220:	80018737          	lui	a4,0x80018
+80000224:	deadc7b7          	lui	a5,0xdeadc
+80000228:	eef78793          	addi	a5,a5,-273 # deadbeef <_stack_top+0x5eac3eff>
+8000022c:	fef72e23          	sw	a5,-4(a4) # 80017ffc <_stack_top+0xc>
+80000230:	800017b7          	lui	a5,0x80001
+80000234:	00500713          	li	a4,5
+80000238:	00e7a023          	sw	a4,0(a5) # 80001000 <_sidata+0xd98>
+8000023c:	10500073          	wfi
+80000240:	ffdff06f          	j	8000023c <main+0x98>
+80000244:	80018737          	lui	a4,0x80018
+80000248:	cafec7b7          	lui	a5,0xcafec
+8000024c:	abe78793          	addi	a5,a5,-1346 # cafebabe <_stack_top+0x4afd3ace>
+80000250:	fef72e23          	sw	a5,-4(a4) # 80017ffc <_stack_top+0xc>
+80000254:	800017b7          	lui	a5,0x80001
+80000258:	00100713          	li	a4,1
+8000025c:	00e7a023          	sw	a4,0(a5) # 80001000 <_sidata+0xd98>
+80000260:	10500073          	wfi
+80000264:	ffdff06f          	j	80000260 <main+0xbc>

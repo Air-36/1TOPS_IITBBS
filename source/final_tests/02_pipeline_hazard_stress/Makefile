@@ -6,8 +6,9 @@ VLIB ?= vlib
 VLOG ?= vlog
 VSIM ?= vsim
 
-CC         := riscv64-unknown-elf-gcc
-OBJCOPY    := riscv64-unknown-elf-objcopy
+RV_GCC     := $(firstword $(shell command -v riscv64-unknown-elf-gcc riscv32-unknown-elf-gcc riscv-none-elf-gcc 2>/dev/null))
+CC         := $(if $(RV_GCC),$(RV_GCC),riscv32-unknown-elf-gcc)
+OBJCOPY    := $(patsubst %gcc,%objcopy,$(CC))
 PYTHON     := python3
 
 ROOT_DIR   := $(abspath ../..)

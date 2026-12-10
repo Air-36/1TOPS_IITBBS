@@ -120,7 +120,8 @@ module tb_debugger_features;
         // ---------------------------------------------------------------------
         repeat (5) @(posedge clk); #1;
         reset = 1'b0;
-        repeat (2) @(posedge clk); #1;
+        // Wait for sysctrl_apb's 2-stage reset synchronizer + 16-cycle hold counter to release core_HRESETn
+        repeat (25) @(posedge clk); #1;
 
         $display("[TEST 1] Power-on reset released. Checking active-low core_HRESETn...");
         if (soc.core_HRESETn !== 1'b1) begin

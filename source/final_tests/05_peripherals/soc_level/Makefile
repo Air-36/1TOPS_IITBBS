@@ -2,9 +2,10 @@
 # Makefile: 1TOPS SoC Peripheral Test Suite (RV32)
 # ==============================================================================
 
-CC      := riscv64-unknown-elf-gcc
-OBJCOPY := riscv64-unknown-elf-objcopy
-OBJDUMP := riscv64-unknown-elf-objdump
+RV_GCC  := $(firstword $(shell command -v riscv64-unknown-elf-gcc riscv32-unknown-elf-gcc riscv-none-elf-gcc 2>/dev/null))
+CC      := $(if $(RV_GCC),$(RV_GCC),riscv32-unknown-elf-gcc)
+OBJCOPY := $(patsubst %gcc,%objcopy,$(CC))
+OBJDUMP := $(patsubst %gcc,%objdump,$(CC))
 PYTHON  := python3
 
 CFLAGS  := -march=rv32i_zicsr -mabi=ilp32 -static -mcmodel=medany -nostdlib -nostartfiles -g -T link.ld -I .

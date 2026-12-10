@@ -26,12 +26,8 @@ IVERILOG ?= iverilog
 VVP      ?= vvp
 PYTHON   ?= python3
 
-RISCV_BIN = /opt/riscv/bin
-ifneq ($(wildcard $(RISCV_BIN)/riscv64-unknown-elf-gcc),)
-  RISCV_PREFIX ?= $(RISCV_BIN)/riscv64-unknown-elf-
-else
-  RISCV_PREFIX ?= riscv64-unknown-elf-
-endif
+RV_GCC := $(firstword $(shell command -v riscv64-unknown-elf-gcc riscv32-unknown-elf-gcc riscv-none-elf-gcc 2>/dev/null))
+RISCV_PREFIX ?= $(if $(RV_GCC),$(patsubst %gcc,%,$(RV_GCC)),riscv32-unknown-elf-)
 
 RTL := $(ROOT_DIR)/components/*.v $(ROOT_DIR)/main/*.v $(ROOT_DIR)/main/soc/*.v \
        $(ROOT_DIR)/uncore/*.sv $(ROOT_DIR)/debugger/*.v $(ROOT_DIR)/debugger/*.sv

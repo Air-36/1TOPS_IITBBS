@@ -32,6 +32,7 @@ compile:
 		$(VIP_DIR)/apb_vip/apb_pkg.sv \
 		$(VIP_DIR)/irq_vip/irq_if.sv \
 		$(VIP_DIR)/irq_vip/irq_pkg.sv \
+		$(RTL_DIR)/uncore/uartPC16550D.sv \
 		$(RTL_DIR)/uncore/uart_apb.sv \
 		tb_uart_unit.sv
 
