@@ -17,7 +17,7 @@ Every test named here was checked against its testbench or runner while this pla
 | [phase5_full_soc.md](phase5_full_soc.md) | Phase 5: full SoC with firmware, VIPs, resets and long runs | G6 6.9–6.19 |
 | [debugger.md](debugger.md) | debugger subsystem, block and full-SoC (cross-phase) | supports G4–G6 |
 | [boot_flow.md](boot_flow.md) | SPI stream boot: ROM loader, stream format, partner, resets (cross-phase) | G6 6.9–6.11, 6.14 |
-| [coverage_plan.md](coverage_plan.md) | functional and code coverage items, what exists, what is missing, how to produce the numbers | 4.9, 4.14, 5.8, 5.9, 6.3, 6.15, 6.16 |
+| [coverage_plan.md](coverage_plan.md) | coverage plan per workbook item (G4/G5/G6/G9): coverage items, goals, runs, evidence; implementation and decisions in [coverage_impl.md](../coverage_impl.md) | 4.1–4.14, 5.3, 5.6, 5.8–5.10, 6.2–6.16, 9.7 |
 
 Test IDs: `U-` unit, `C-` core sanity, `S-` software/random, `X-` SoC without core, `F-` full SoC, `D-` debugger, `B-` boot. Gap IDs: `G1-n` … `G6-n`, `GD-n` (debugger).
 
@@ -84,7 +84,7 @@ Status column: the state of the evidence in this plan, not the checklist cell. *
 | 4.11 | one self-checking test per class | C-HAZ, C-CTL, C-LS, C-BUS; arithmetic via S-ARCH-1 | `suite02`, `std01` | Met (G2-3 note) |
 | 4.12 | reset PC, IRQ at clean boundary, `mtvec`, `mepc` | C-IRQ-1/2, C-EXC-1..3, C-RST-1, `trap_entry_checker` | `suite02`, sweep | Met |
 | 4.13 | RAW, WAR, WAW, control, structural hazards | C-HAZ-1..5, C-CTL-1/2, C-BUS-2 | `suite02`, sweep | Met |
-| 4.14 | 100 % base-ISA opcode coverage, load/store sizes | coverage_plan §2.2 | — | **Open** (G2-1) |
+| 4.14 | 100 % base-ISA opcode coverage, load/store sizes | coverage_plan §1 (`core_cov`) | — | **Open**: model implemented, not measured |
 
 ### G5 (Phase 3)
 
@@ -97,8 +97,8 @@ Status column: the state of the evidence in this plan, not the checklist cell. *
 | 5.5 | riscv-dv regression, N seeds agreed with coach | — | one fixed seed | **Open** (G3-1) |
 | 5.6 | memory latency randomisation, flush/back-pressure | S-LAT-1, S-ARCH-7, S-BRK-2, S-RND-2 | sweep 135/135, waitrand steps | Met (Questa; VCS re-run needed) |
 | 5.7 | Dhrystone/CoreMark with score | S-BM-1..3 | 0.71 DMIPS/MHz; CoreMark ≈ 0.75/MHz (1 iteration) | Met (G3-6 note) |
-| 5.8 | instruction, hazard, delay-bucket coverage | coverage_plan §2.2 | — | **Open** (G3-7) |
-| 5.9 | core code coverage ≥ 95 % | coverage_plan §3 | — | **Open** |
+| 5.8 | instruction, hazard, delay-bucket coverage | coverage_plan §2 (`core_cov`) | — | **Open**: model implemented, not measured |
+| 5.9 | core code coverage ≥ 95 % | coverage_plan §2 | — | **Open**: flow ready (`COV=1`), not measured |
 | 5.10 | P0/P1 bugs fixed and re-verified | N2, N3, N8, N9, N10, N11 regression checks | all pass | Partial: team approval pending; **G3-5** (misaligned load/store) fixed by R14, verification pending |
 
 ### G6 (Phases 4–5)
@@ -119,8 +119,8 @@ Status column: the state of the evidence in this plan, not the checklist cell. *
 | 6.12 | bare-metal C: march, walking ones, interrupts, UART/SPI/GPIO | F-BR-1, F-GPIO-1, F-UART-1, F-SPI-1, F-IRQ-1..3, F-ALL-1, F-C-1..3 | UVM 16–22, 26; suite 07 (log checked by hand, G5-8) | Met |
 | 6.13 | trap robustness under load | F-IRQ-4, F-STR-1, C-IRQ-2 | UVM 23, 35; sweep | Met |
 | 6.14 | random arbitration, resets, back-pressure, wait states | X-FAB-2, X-SOC-8, X-SOC-12..14, F-RST-1/2, F-STR-1, B-E2E-10, D-BLK-15 | UVM 14, 29–31, 33–35; suite 09 s9; suite 08 | Met |
-| 6.15 | address map, interrupt sources, boot modes covered | coverage_plan §2.3 | — | **Open** (G5-1, no archived %) |
-| 6.16 | SoC code coverage ≥ 95 % | coverage_plan §3 | — | **Open** |
+| 6.15 | address map, interrupt sources, boot modes covered | coverage_plan §3 | — | **Open**: models implemented, not measured |
+| 6.16 | SoC code coverage ≥ 95 % | coverage_plan §3 | — | **Open**: flow ready (`COV=1`), not measured |
 | 6.17 | full regression clean on the synthesis RTL | F-REG-1 | 27/27 on the uncommitted tree | Open until the freeze |
 | 6.18 | no deadlocks in long runs | X-SOC-15, F-LONG-1 | UVM 32 (155,746 liveness checks), 36 (10 M cycles) | Met (Questa; VCS re-run needed) |
 | 6.19 | RTL frozen and tagged | F-FRZ-1 | — | Open (after the team review) |
@@ -135,7 +135,7 @@ Ordered by impact on sign-off. Nothing here has been changed in the testbenches 
 | 0 | **Testbench bug: suite 07 can never fail** (a failing or timed-out C program still gives PASS). Current results were checked by hand and are real passes. | 0.7, 6.12 | G5-8 |
 | 1 | **Fixed by R14 (2026-12-10), to be verified:** misaligned loads/stores now trap (cause 4/6, `mtval` = address) and are never issued on the bus. Directed test `test_misaligned_ldst` (suite 02, C-EXC-4); the privilege arch tests `misalign-{lh,lhu,lw,sh,sw}-01` can confirm it against Spike. | 5.10, 5.3 | G3-5 |
 | 2 | Simulation results come from Questa; only VCS is accepted. | every G4–G6 item | G3-8, G5-7 |
-| 3 | No core-level functional coverage; no coverage numbers archived anywhere. | 4.9, 4.14, 5.8, 5.9, 6.3, 6.15, 6.16 | G2-1, G3-7, G4-4, coverage_plan |
+| 3 | No coverage numbers archived anywhere (core-level functional coverage now implemented, coverage_impl.md). | 4.9, 4.14, 5.8, 5.9, 6.3, 6.15, 6.16 | G2-1, G3-7, G4-4, coverage_plan |
 | 4 | "riscv-dv" step is a local generator with one fixed seed; no seed sweep. | 5.4, 5.5 | G3-1 |
 | 5 | Torture runner never compares with Spike (only runs it). | 5.4, 5.5 | G3-2 |
 | 6 | Berkeley tests are local re-implementations; 17 official rv32ui tests missing. | 5.2 | G3-3 |

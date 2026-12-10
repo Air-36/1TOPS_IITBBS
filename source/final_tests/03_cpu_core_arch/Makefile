@@ -64,3 +64,7 @@ test_all: test_alu_arch test_branch_arch test_memory_arch test_priv_arch test_zi
 clean:
 	@rm -rf $(ARCH_DIR)/work $(ARCH_DIR)/transcript $(ARCH_DIR)/work_*/*.dut.sig
 	@echo "Cleaned all architectural test simulation artifacts."
+
+# Simulator / coverage switch: SIM=questa|vcs, COV=0|1 (scripts/sim.mk). Kept last:
+# including it changes $(lastword $(MAKEFILE_LIST)), which the lines above use.
+include $(dir $(lastword $(MAKEFILE_LIST)))../../../scripts/sim.mk

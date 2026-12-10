@@ -38,6 +38,7 @@ RISCV_SEARCH_DIRS = [
     "/cad/mentor/xpack-riscv-none-elf-gcc/bin"
 ]
 QUESTA_SEARCH_DIRS = [
+    os.environ.get("SIM_SHIM_DIR", ""),   # SIM=vcs / COV=1: scripts/simshim (scripts/sim.mk)
     os.environ.get("QUESTA_HOME", ""),
     "/cad/mentor/questa_sim-2023.4_5/questasim/bin",
     "/cad/mentor/questa_sim-2023.4_5/bin"

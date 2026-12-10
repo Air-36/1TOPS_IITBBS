@@ -37,3 +37,7 @@ help:
 	@echo "  make test_sha256         - Run Nettle SHA-256 cryptographic hash kernel"
 	@echo "  make test_edn            - Run EDN finite impulse response filter kernel"
 	@echo "  make clean               - Clean all compilation and simulation artifacts"
+
+# Simulator / coverage switch: SIM=questa|vcs, COV=0|1 (scripts/sim.mk). Kept last:
+# including it changes $(lastword $(MAKEFILE_LIST)), which the lines above use.
+include $(dir $(lastword $(MAKEFILE_LIST)))../../../scripts/sim.mk

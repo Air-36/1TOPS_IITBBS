@@ -89,7 +89,7 @@ Address-map coverage comes from Phase 4 (`soc_bus_cg`).
 
 | # | Gap | Effect on the checklist | Proposed action |
 |---|---|---|---|
-| G5-1 | `cg_boot_modes` has a "direct IRAM" bin (debugger boot to 0x8000_0000) that no full-SoC UVM test hits; the debugger boot is tested in suite 08 S9/S10 and suite 09 s5, which have no covergroup. | 6.15 ("boot modes all covered") will show a hole. | Sample the bin from the debugger-reset scenario, or add a UVM test that boots through `C 0201`/`C 0101`. |
+| G5-1 | *(2026-12-11: the debugger-reset boot is now covered by `soc_cov` `soc_boot` and `core_cov` `core_boot` in every flow incl. suites 08/09.)* `cg_boot_modes` has a "direct IRAM" bin (debugger boot to 0x8000_0000) that no full-SoC UVM test hits; the debugger boot is tested in suite 08 S9/S10 and suite 09 s5, which have no covergroup. | 6.15 ("boot modes all covered") will show a hole. | Sample the bin from the debugger-reset scenario, or add a UVM test that boots through `C 0201`/`C 0101`. |
 | G5-2 | UVM test titles 24/25 still say "Internal ROM Diag" and "SPI Flash → IMEM"; with the SPI stream ROM both are SPI stream boots (mode-0 and mode-1 streams). | Misleading evidence names for 6.9/6.10. | Rename the titles in `run_regression.sh`. |
 | G5-3 | `soc_level/src/tops_soc_periph_01.S` (PLIC + GPIO + UART together through interrupts) exists but no target runs it. | Unused test. | Add a `test_periph` target or delete the file. |
 | G5-4 | Suite 07 has a CoreMark source tree (`src/coremark/`) but no target; CoreMark runs in Phase 3 on the core alone. | Unused code. | Remove it or add `test_coremark` on the full SoC. |

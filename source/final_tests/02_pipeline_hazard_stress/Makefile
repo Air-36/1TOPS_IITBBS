@@ -93,7 +93,7 @@ endef
 # Simulate the program currently in testbench/*.mem; the log decides pass/fail
 define sim_prog
 	@mkdir -p $(TB_DIR)/logs
-	@cd $(TB_DIR) && $(VSIM) -c -voptargs="+acc" -assertdebug $(SIM_ARGS) -do "run -all; quit" work.tb_signal_level \
+	@cd $(TB_DIR) && COV_TEST=$(1)$(RUN_TAG) $(VSIM) -c -voptargs="+acc" -assertdebug $(SIM_ARGS) -do "run -all; quit" work.tb_signal_level \
 		> logs/$(1)$(RUN_TAG).log 2>&1; \
 	 $(CHECK) logs/$(1)$(RUN_TAG).log "Result: PASSED"
 endef
@@ -196,3 +196,7 @@ test_random:
 clean:
 	@rm -rf $(SRC_DIR)/build $(TB_DIR)/work $(TB_DIR)/work_af $(TB_DIR)/compile_af.log $(TB_DIR)/transcript $(TB_DIR)/vsim.wlf $(TB_DIR)/*.mem $(TB_DIR)/logs $(TB_DIR)/compile.log
 	@echo "Cleaned all pipeline stress test artifacts."
+
+# Simulator / coverage switch: SIM=questa|vcs, COV=0|1 (scripts/sim.mk). Kept last:
+# including it changes $(lastword $(MAKEFILE_LIST)), which the lines above use.
+include $(dir $(lastword $(MAKEFILE_LIST)))../../../scripts/sim.mk

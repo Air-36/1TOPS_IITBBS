@@ -216,3 +216,8 @@ HANDOFF_s3.md
 changes_s3.md
 SoC_verification/regression_logs/
 urgent_fix.md
+
+# Coverage databases and reports (scripts/sim.mk COV=1, scripts/cov_report.py)
+coverage_db/
+*.ucdb
+.simshim.json

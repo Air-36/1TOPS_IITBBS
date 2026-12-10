@@ -89,3 +89,6 @@ clean:
 	rm -rf work transcript vsim.wlf block/results_block.txt block/sim_block test_block.log
 	rm -rf soc/work soc/transcript soc/vsim.wlf soc/results_soc.txt soc/sim_soc soc/test_soc.log
 
+# Simulator / coverage switch: SIM=questa|vcs, COV=0|1 (scripts/sim.mk). Kept last:
+# including it changes $(lastword $(MAKEFILE_LIST)), which the lines above use.
+include $(dir $(lastword $(MAKEFILE_LIST)))../../../scripts/sim.mk
