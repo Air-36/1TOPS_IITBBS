@@ -19,9 +19,6 @@ module tops_soc_fpga_top #(
   input  logic                clk,              // 100 MHz on-board oscillator (Pin W5)
   input  logic                reset_btn,        // Pushbutton btnC (Pin U18 - Active High)
 
-  // 1.1 Boot Configuration Pin Strap (Slide Switch SW1)
-  input  logic                boot_mode,        // SW1 (Pin V16: 0=Internal ROM, 1=External SPI Flash)
-
   // 2. Dual-Protocol Hardware Debugger Pins (On-Board Micro-USB B18/A18)
   input  logic                dbg_sel,          // Slide Switch SW0 (Pin V17: 0=UART, 1=FT1248)
   input  logic                uart_rx,          // USB-UART RX (Pin B18: from host PC)
@@ -34,11 +31,26 @@ module tops_soc_fpga_top #(
   // 3. Uncore Application 16550 UART (Connected to PMOD JA)
   input  logic                UARTSin,          // PMOD JA Pin 1 (Pin J1: from host PC)
   output logic                UARTSout,         // PMOD JA Pin 2 (Pin L2: to host PC)
+  // 3.1 16550 modem pins (R13), active low, PMOD JA remaining pins
+  output logic                UARTRTSb,         // PMOD JA Pin 3  (Pin J2: RTS#, request to send)
+  input  logic                UARTCTSb,         // PMOD JA Pin 4  (Pin G2: CTS#, clear to send)
+  output logic                UARTDTRb,         // PMOD JA Pin 7  (Pin H1: DTR#, data terminal ready)
+  input  logic                UARTDSRb,         // PMOD JA Pin 8  (Pin K2: DSR#, data set ready)
+  input  logic                UARTDCDb,         // PMOD JA Pin 9  (Pin H2: DCD#, data carrier detect)
+  input  logic                UARTRIb,          // PMOD JA Pin 10 (Pin G3: RI#, ring indicator)
 
-  // 4. Status LEDs
+  // 4. SPI boot interface: SoC is SPI master, Pico is SPI slave (PMOD JC top row)
+  output logic                spi_cs_n,         // PMOD JC Pin 1 (Pin K17: CS0, active low)
+  output logic                spi_mosi,         // PMOD JC Pin 2 (Pin M18: SoC -> Pico)
+  input  logic                spi_miso,         // PMOD JC Pin 3 (Pin N17: Pico -> SoC)
+  output logic                spi_sclk,         // PMOD JC Pin 4 (Pin P18: SPI clock)
+
+  // 5. Status LEDs
   output logic                led_core_halted,  // LED 0 (Pin U16: Lit when CPU is halted)
   output logic                led_dbg_sel,       // LED 1 (Pin E19: Reflects SW0 dbg_sel state)
-  output logic                led_rx_detect
+  output logic                led_rx_detect,
+  output logic                led_uart_out1,    // LED 2 (Pin U19: lit when 16550 OUT1# is asserted, MCR[2])
+  output logic                led_uart_out2     // LED 3 (Pin V19: lit when 16550 OUT2# is asserted, MCR[3])
 );
 
   // -------------------------------------------------------------------------
@@ -97,6 +109,11 @@ module tops_soc_fpga_top #(
   
   // Visual status LED for protocol switch
   assign led_dbg_sel = dbg_sel;
+
+  // 16550 user outputs OUT1# / OUT2# (R13): shown on LED2 / LED3, lit while asserted (low)
+  wire uart_out1_b, uart_out2_b;
+  assign led_uart_out1 = ~uart_out1_b;
+  assign led_uart_out2 = ~uart_out2_b;
 
   // -------------------------------------------------------------------------
   // Synchronous UART RX Monitor & Activity / Character ']' Detector
@@ -236,10 +253,24 @@ module tops_soc_fpga_top #(
   wire [31:0] GPIOIN = 32'b0;
   wire [31:0] GPIOOUT;
   wire [31:0] GPIOEN;
-  wire        SPIIn  = 1'b0;
+  // SPI boot interface (PMOD JC). SCLK and MOSI come straight from flops inside spi_apb.
+  // CS is decoded combinationally from the SPI controller's state (SPICS = mode ? CSDEF : f(state)),
+  // so it is re-registered here: a CS glitch would reset the Pico's bit position.
+  // The one-cycle delay is far inside the SPI CS-to-SCLK delays (>= half an SCLK period).
+  wire        SPIIn  = spi_miso;
   wire        SPIOut;
   wire [3:0]  SPICS;
   wire        SPICLK;
+
+  logic spi_cs_n_q;
+  always_ff @(posedge clk_soc) begin
+    if (reset_ext) spi_cs_n_q <= 1'b1;          // CS idle (high) during reset
+    else           spi_cs_n_q <= SPICS[0];
+  end
+
+  assign spi_cs_n = spi_cs_n_q;
+  assign spi_mosi = SPIOut;
+  assign spi_sclk = SPICLK;
 
   // Instantiate complete SoC from 1tops_soc/source/main/soc/riscv_soc_ahb.v
   riscv_soc_ahb #(
@@ -251,7 +282,6 @@ module tops_soc_fpga_top #(
   ) soc (
     .clk              (clk_soc),
     .reset            (reset_ext),
-    .boot_mode        (boot_mode),
     .MExtInt          (1'b0),
     .TrapM            (),
     .mretM            (),
@@ -262,6 +292,14 @@ module tops_soc_fpga_top #(
     .GPIOEN           (GPIOEN),
     .UARTSin          (UARTSin),
     .UARTSout         (UARTSout),
+    .UARTCTSb         (UARTCTSb),
+    .UARTDSRb         (UARTDSRb),
+    .UARTDCDb         (UARTDCDb),
+    .UARTRIb          (UARTRIb),
+    .UARTRTSb         (UARTRTSb),
+    .UARTDTRb         (UARTDTRb),
+    .UARTOUT1b        (uart_out1_b),
+    .UARTOUT2b        (uart_out2_b),
     .SPIIn            (SPIIn),
     .SPIOut           (SPIOut),
     .SPICS            (SPICS),

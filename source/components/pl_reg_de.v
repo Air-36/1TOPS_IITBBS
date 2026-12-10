@@ -17,7 +17,7 @@ module pl_reg_de (
     input [19:0]      InstrD_31_12,
     input             InstrD_5,
     input             CSRReadD, CSRWriteD,
-    input             mretD, wfiD, ecallD, ebreakD, IllegalInstrD,
+    input             mretD, ecallD, ebreakD, IllegalInstrD,
     input             FenceID,
     input             ValidD,
     input [31:0]      InstrD,
@@ -32,7 +32,7 @@ module pl_reg_de (
     output reg [19:0] InstrE_31_12,
     output reg        InstrE_5,
     output reg        CSRReadE, CSRWriteE,
-    output reg        mretE, wfiE, ecallE, ebreakE, IllegalInstrE,
+    output reg        mretE, ecallE, ebreakE, IllegalInstrE,
     output reg        FenceIE,
     output reg        ValidE,
     output reg [31:0] InstrE
@@ -62,7 +62,6 @@ always @(posedge clk or posedge reset) begin
         CSRReadE      <= 0;
         CSRWriteE     <= 0;
         mretE         <= 0;
-        wfiE          <= 0;
         ecallE        <= 0;
         ebreakE       <= 0;
         IllegalInstrE <= 0;
@@ -92,7 +91,6 @@ always @(posedge clk or posedge reset) begin
         CSRReadE      <= 0;
         CSRWriteE     <= 0;
         mretE         <= 0;
-        wfiE          <= 0;
         ecallE        <= 0;
         ebreakE       <= 0;
         IllegalInstrE <= 0;
@@ -122,7 +120,6 @@ always @(posedge clk or posedge reset) begin
         CSRReadE      <= CSRReadD;
         CSRWriteE     <= CSRWriteD;
         mretE         <= mretD;
-        wfiE          <= wfiD;
         ecallE        <= ecallD;
         ebreakE       <= ebreakD;
         IllegalInstrE <= IllegalInstrD;

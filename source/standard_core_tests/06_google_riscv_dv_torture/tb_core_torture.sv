@@ -29,6 +29,8 @@ module tb_core_torture;
         .RESET_PC(32'h8000_0000)
     ) dut (
         .HCLK(clk),
+        .DbgBoot(1'b0),
+        .ResetVector(32'h8000_0000),   // R12: core boot address is now an input
         .HRESETn(rst_n),
         .HADDR(HADDR),
         .HWDATA(HWDATA),

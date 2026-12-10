@@ -441,7 +441,7 @@ If you aren't sure which end that is, measure with a multimeter (the Basys power
 
 **Basys switches:**
 - **SW0 (dbg_sel) DOWN.** If it's up, the debugger ignores the USB-UART, and LED1 is on.
-- **SW1 (boot_mode) DOWN.** The SPI boot doesn't use it; it only sets a status bit.
+- **SW1** is unused (the boot_mode pin was removed in R12; any position is fine).
 - The **POWER switch** is ON.
 
 **Power-up order:**

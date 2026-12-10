@@ -38,10 +38,11 @@ class soc_ahb_single_rw_test extends soc_base_test;
         ahb_seq.write_word(32'h8000_0000, 32'hA5A5_5A5A);
         ahb_seq.read_check(32'h8000_0000, 32'hA5A5_5A5A, 32'hFFFF_FFFF, "IRAM word 0");
 
-        // 3. SysCtrl Scratchpad (0x1008_0014)
-        `uvm_info("TEST", "--- Testing SysCtrl Scratchpad R/W at 0x1008_0014 ---", UVM_LOW)
-        ahb_seq.write_word(32'h1008_0014, 32'hFEED_F00D);
-        ahb_seq.read_check(32'h1008_0014, 32'hFEED_F00D, 32'hFFFF_FFFF, "SysCtrl Scratchpad");
+        // 3. SysCtrl RESET_VEC (0x1008_0004; R12: the scratchpad was removed)
+        `uvm_info("TEST", "--- Testing SysCtrl RESET_VEC R/W at 0x1008_0004 ---", UVM_LOW)
+        ahb_seq.write_word(32'h1008_0004, 32'hFEED_F00D);
+        ahb_seq.read_check(32'h1008_0004, 32'hFEED_F00D, 32'hFFFF_FFFF, "SysCtrl RESET_VEC");
+        ahb_seq.write_word(32'h1008_0004, 32'h0000_1000);
 
         // 4. Empty accelerator socket (0x3000_0000): write ignored, reads 0
         `uvm_info("TEST", "--- Testing the empty accelerator socket at 0x3000_0000 ---", UVM_LOW)

@@ -27,7 +27,7 @@ Every other suite overrides both addresses to `0x8000_0000`.
 | `s3` | Partner not armed | Error `0xE1` at `0x8001_7FFC`; a0 = `0xFFFFFFFF`; both values also read back through the debugger (`A`/`R`) |
 | `s4` | First chunk pointed at `0x8000_8000` (gap between the RAMs) | Error `0xE2`; s0/s1 = rejected address/size; program never ran |
 | `s5` | Boot, then debugger `C 0201`/`C 0101` | First fetch `0x8000_0000`; **no SPI activity**; program re-runs from RAM and passes |
-| `s6` | Boot, then SYSCTRL soft core reset (`0x1008_0000` ← 2, then 3) | First fetch `0x1000`; boots again from the reloaded partner |
+| `s6` | Boot, halt, SYSCTRL soft core reset (`0x1008_0000` ← 1, a 16-cycle pulse), resume | First fetch `0x1000`; boots again from the reloaded partner |
 | `s7` | (a) System reset without reloading; (b) reset in mid-load | (a) E1 with magic `0xFFFFFFFF`; (b) E1 with the mid-stream bytes as magic. Shows rule R4: a SoC reset never rewinds the partner. |
 | `s8a` | Mode-1 boot, Pi 4 timed partner (poll 200 ns, latency 300 ns) | As s2 |
 | `s8b` | Mode-0 boot, 5× slower Pi 4 (poll 1000 ns, latency 500 ns) | As s1 |

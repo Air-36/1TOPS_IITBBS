@@ -25,4 +25,4 @@ Or run scripts directly (paths default to this repo):
 
 Verdicts: PASS | FAIL (new bug) | XFAIL{id} (known open bug reproduced) | XPASS{id} (known bug gone: remove the tag).
 Expected today: block 524 PASS / 0 FAIL / 3 XFAIL, soc 75 PASS / 0 FAIL / 9 XFAIL.
-Open tags: none. C11, N2, N3, N8 and N9 were fixed on 2026-12-06 and their checks now pass (A3 closed by design: unmapped reads return OKAY + 0xDEADC0DE).
+Open tags: none. C11, N2, N3, N8 and N9 were fixed on 2026-12-06 and their checks now pass (A3 closed 2026-12-09 by R11: an unmapped read returns an AHB ERROR, the debugger replies `R!0xdeadc0de`; check S11.1).

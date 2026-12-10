@@ -16,11 +16,7 @@ module ram_ahb #(
   input  logic [PA_BITS-1:0]   HADDR,
   input  logic                 HWRITE,
   input  logic                 HREADY,
-  // spyglass disable_block W240
-  // SMD: Input declared but not read
-  // SJ: HTRANS[0] unused; RAM slave qualifies active transfers via HTRANS[1]
   input  logic [1:0]           HTRANS,
-  // spyglass enable_block W240
   input  logic [XLEN-1:0]      HWDATA,
   input  logic [XLEN/8-1:0]    HWSTRB,
   output logic [XLEN-1:0]      HREADRam,
@@ -39,7 +35,9 @@ module ram_ahb #(
 
   // spyglass disable_block W528
   // SMD: Variable set but not read
-  // SJ: Explicitly consume unread port bits to prevent W240 SignalUsageReport warning
+  // SJ: Reads, on purpose, input bits this module does not need, so they are not reported
+  //     as unused (W240); this wire itself is never read (W528, waived here). Unused bits:
+  //     HTRANS[0]: AHB-Lite NONSEQ and SEQ are handled the same way.
   wire unused_ok = &{1'b0, HTRANS[0], 1'b0};
   // spyglass enable_block W528
   logic                 DelayReady;
@@ -107,7 +105,14 @@ module ram_ahb #(
 
   // spyglass disable_block STARC-2.3.4.3 STARC05-2.3.4.3 AsyncResetOrSet Ar_resetcross01
   // SMD: Flip-flop has neither asynchronous set nor asynchronous reset / Unsynchronized reset crossing to unreset memory
-  // SJ: RAM storage arrays are unreset to enable Block RAM / SRAM macro inference; writes gated cleanly by memwriteD
+  // SJ: Covers only the four storage arrays (block RAM / SRAM cannot be reset). Reset crossings
+  //     into them are safe: (1) this RAM's own bus-side flops (memwriteD, address, byte strobes)
+  //     are reset only by the system reset; a core, debugger or soft core reset never reaches
+  //     them, so the RAM contents survive those resets (the debugger and soft-reset flows rely
+  //     on that); (2) the system reset is released synchronously by SYSCTRL (R12), and after it
+  //     the boot ROM reloads the RAM from SPI, so a word disturbed by the asynchronous assertion
+  //     of a system reset is never used; (3) a core reset that hits a store in its data phase can
+  //     only affect the word that store was writing (the instruction being reset).
   always_ff @(posedge HCLK) begin
     if (memwriteD && HWSTRB[0]) mem0[ram_word_addr] <= HWDATA[ 7: 0];
     if (memwriteD && HWSTRB[1]) mem1[ram_word_addr] <= HWDATA[15: 8];

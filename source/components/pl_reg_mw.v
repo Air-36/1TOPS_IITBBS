@@ -12,13 +12,11 @@ module pl_reg_mw (
     input [31:0]      ALUResultM, ReadDataM, PCPlus4M,
     input [4:0]       RdM,
     input [31:0]      PCM, WriteDataM, lAuiPCM, CSRReadValM,
-    input             ValidM,
     output reg        RegWriteW,
     output reg [2:0]  ResultSrcW,
     output reg [31:0] ALUResultW, ReadDataW, PCPlus4W,
     output reg [4:0]  RdW,
-    output reg [31:0] PCW, WriteDataW, lAuiPCW, CSRReadValW,
-    output reg        ValidW
+    output reg [31:0] PCW, WriteDataW, lAuiPCW, CSRReadValW
 );
 
 always @(posedge clk or posedge reset) begin
@@ -33,7 +31,6 @@ always @(posedge clk or posedge reset) begin
         WriteDataW  <= 0;
         lAuiPCW     <= 0;
         CSRReadValW <= 0;
-        ValidW      <= 0;
     end else if (!StallW) begin
         RegWriteW   <= RegWriteM;
         ResultSrcW  <= ResultSrcM;
@@ -45,7 +42,6 @@ always @(posedge clk or posedge reset) begin
         WriteDataW  <= WriteDataM;
         lAuiPCW     <= lAuiPCM;
         CSRReadValW <= CSRReadValM;
-        ValidW      <= ValidM;
     end
 end
 

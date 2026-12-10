@@ -55,8 +55,8 @@ module tb_plic_unit;
         .GPIOIntr(irq_vif.gpio_intr),
         .SPIIntr(irq_vif.spi_intr),
         .SDCIntr(irq_vif.sdc_intr),
-        .MExtInt(irq_vif.mext_int),
-        .SExtInt(irq_vif.sext_int)
+        .MExtInt(irq_vif.mext_int)
+
     );
 
     initial begin

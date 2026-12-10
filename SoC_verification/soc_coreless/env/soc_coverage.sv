@@ -12,11 +12,11 @@ class soc_coverage extends uvm_subscriber #(ahb_transfer#(32, 32));
     ahb_transfer#(32, 32) curr_tr;
 
     // Address region of a transfer (remap off). UNMAPPED covers every hole in the map (6.7):
-    // a read there returns OKAY + 0xDEADC0DE.
+    // an access there gets the AHB ERROR response (R11), reads with data 0xDEADC0DE.
     typedef enum {REG_BOOTROM, REG_CLINT, REG_COREDBG, REG_PLIC, REG_UART, REG_SPI, REG_GPIO,
                   REG_SYSCTRL, REG_EXT, REG_IRAM, REG_DRAM, REG_UNMAPPED} region_e;
     region_e curr_region;
-    bit      curr_unmapped_ok;   // unmapped read returned OKAY + 0xDEADC0DE
+    bit      curr_unmapped_ok;   // unmapped access answered ERROR (reads: + 0xDEADC0DE)
 
     static function region_e classify(bit [31:0] a);
         if (a inside {[32'h0000_1000 : 32'h0000_1FFF]}) return REG_BOOTROM;
@@ -69,10 +69,11 @@ class soc_coverage extends uvm_subscriber #(ahb_transfer#(32, 32));
         cp_region: coverpoint curr_region;
         cross_region_rw: cross cp_region, cp_rw;
 
-        // 6. Unmapped reads answered OKAY + 0xDEADC0DE
-        cp_unmapped_read_ok: coverpoint curr_unmapped_ok iff (curr_region == REG_UNMAPPED && !curr_tr.write) {
-            bins okay_deadc0de = {1'b1};
+        // 6. Unmapped accesses answered with the AHB ERROR response (R11), reads and writes
+        cp_unmapped_err: coverpoint curr_unmapped_ok iff (curr_region == REG_UNMAPPED) {
+            bins error_resp = {1'b1};
         }
+        cross_unmapped_rw: cross cp_unmapped_err, cp_rw;
 
     endgroup
 
@@ -84,7 +85,7 @@ class soc_coverage extends uvm_subscriber #(ahb_transfer#(32, 32));
     virtual function void write(ahb_transfer#(32, 32) t);
         curr_tr          = t;
         curr_region      = classify(t.addr);
-        curr_unmapped_ok = (t.resp == 1'b0) && (t.rdata == 32'hDEAD_C0DE);
+        curr_unmapped_ok = (t.resp == 1'b1) && (t.write || t.rdata == 32'hDEAD_C0DE);
         soc_bus_cg.sample();
     endfunction
 

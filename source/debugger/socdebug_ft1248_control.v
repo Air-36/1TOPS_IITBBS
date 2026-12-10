@@ -19,7 +19,6 @@ module socdebug_ft1248_control #(
   input  wire                    ft_miso_i,     // MISO
   output wire [FT1248_WIDTH-1:0] ft_miosio_o,   // MIOSIO tristate output when enabled
   output reg  [FT1248_WIDTH-1:0] ft_miosio_e,   // MIOSIO tristate output enable (active hi)
-  output reg  [FT1248_WIDTH-1:0] ft_miosio_z,   // MIOSIO tristate output enable (active lo)
   input  wire [FT1248_WIDTH-1:0] ft_miosio_i,   // MIOSIO tristate input
   
   input  wire [7:0] ft_clkdiv,    // divider prescaler to ensure SCLK <1MHz
@@ -30,7 +29,6 @@ module socdebug_ft1248_control #(
   // Ports of Axi Master Bus Interface TXD - To ADP Controller
   output wire       txd_tvalid,
   output wire [7:0] txd_tdata,
-  output wire       txd_tlast,
   input  wire       txd_tready,
 
   // Ports of Axi Slave Bus Interface RXD - To 
@@ -152,7 +150,11 @@ module socdebug_ft1248_control #(
 
   // spyglass disable_block Reset_sync04
   // SMD: Asynchronous reset signal is synchronized at least twice
-  // SJ: Independent 2-FF data synchronizers for external FT1248 MISO and MIOSIO input lines
+  // SJ: False positive. These four flops are two 2-flop DATA synchronisers for the asynchronous
+  //     FT1248 inputs MISO and MIOSIO, not reset synchronisers; they only have an asynchronous
+  //     reset (to the idle level 1). SpyGlass sees two flop chains reset by the same reset and
+  //     reports the reset as "synchronised twice". The system reset itself is synchronised once,
+  //     in SYSCTRL (sysctrl_apb, R12).
   always @(posedge clk or negedge resetn )
   begin
     if (!resetn) begin
@@ -184,7 +186,6 @@ module socdebug_ft1248_control #(
   reg [8:0] txdata;
   assign txd_tdata = txdata[7:0];
   assign txd_tvalid = txdata[8];
-  assign txd_tlast = 1'b0;
 
   // activate if RX channel data and the stream buffer is not full
   wire ft_rxreq = !ft_rxe & !txdata[8];
@@ -225,13 +226,11 @@ module socdebug_ft1248_control #(
     if (!resetn) begin
       ft_state    <= FT_0_IDLE;
       ft_miosio_e <= {FT1248_WIDTH{1'b0}};
-      ft_miosio_z <= {FT1248_WIDTH{1'b1}};
     end else begin
       ft_state    <= ft_next_state;
       // FIX C4: keep driving MIOSIO through FT_ZWD_CLKLO so the last data bit is still
       // valid on the edge where the FTDI device samples it (all lanes, _e and _z)
       ft_miosio_e <= {FT1248_WIDTH{ft_next_state[1] | (ft_next_state == FT_ZWD_CLKLO)}};
-      ft_miosio_z <= ~{FT1248_WIDTH{ft_next_state[1] | (ft_next_state == FT_ZWD_CLKLO)}};
     end
   end
 

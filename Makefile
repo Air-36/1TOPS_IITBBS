@@ -75,12 +75,9 @@ test_07_benchmarks:
 clean:
 	@if [ -d software ]; then $(MAKE) -C software clean; fi
 	@if [ -d source/final_tests ]; then $(MAKE) -C source/final_tests clean; fi
-	@if [ -d source/testbench ]; then $(MAKE) -C source/testbench clean; fi
 	@for d in source/standard_core_tests/*/; do \
 		if [ -f "$${d}Makefile" ]; then $(MAKE) -C "$$d" clean; fi \
 	done
-	@rm -rf schematics/vivado*.log schematics/vivado*.jou schematics/vivado*.str
-	@rm -rf schematics/*.backup.log schematics/*.backup.jou schematics/.Xil
 	@rm -rf fpga/build/vivado_project fpga/build/*.log fpga/build/*.jou fpga/build/.Xil fpga/build/xsim.dir
 	@rm -rf work output_files simulation transcript* vsim.wlf *.wlf
 

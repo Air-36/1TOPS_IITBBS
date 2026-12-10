@@ -7,10 +7,11 @@
 //   2. ADP write / read-back of DMEM; LED2 (UART RX activity)
 //   3. ADP halt / resume -> LED0 (core halted)
 //   4. CPU_RESET button -> banner again
-//   5. DIP SW13.2 boot_mode -> LED3, SYSCTRL strap; boot ROM mode 1 drives SPI on PMOD0,
-//      LED6 (SPI activity)
+//   5. after reset the boot ROM drives SPI on PMOD0, LED6 (SPI activity); LED3 is off
+//      (it showed the boot_mode strap, removed in R12)
 //   6. DIP SW13.1 dbg_sel -> LED1
 //   7. application UART on PMOD1, heartbeat and clock LEDs
+//   8. 16550 modem pins on PMOD1 2..7 and LED3 (R13)
 // =============================================================================
 `timescale 1ns/1ps
 module tb_zcu102_top;
@@ -22,21 +23,24 @@ module tb_zcu102_top;
   always #5 clk = ~clk;                              // 100 MHz (sim bypasses the MMCM)
 
   reg  cpu_reset = 1'b1;                             // SW20 pressed at power-on
-  reg  dip0 = 1'b0, dip1 = 1'b0;                     // SW13.1 dbg_sel, SW13.2 boot_mode
+  reg  dip0 = 1'b0;                                  // SW13.1 dbg_sel (SW13.2 unused since R12)
   reg  host_tx = 1'b1;                               // CP2108 TX -> FPGA RX (HTerm typing)
   wire fpga_tx;                                      // FPGA TX -> CP2108 RX (HTerm display)
   reg  pmod0_2 = 1'b1, pmod0_6 = 1'b1, pmod1_0 = 1'b1;
   wire pmod0_0, pmod0_1, pmod0_3, pmod0_4, pmod0_5, pmod0_7, pmod1_1;
+  wire pmod1_2, pmod1_4;                             // RTS#, DTR# (R13)
+  reg  pmod1_3 = 1'bz, pmod1_5 = 1'bz, pmod1_6 = 1'bz, pmod1_7 = 1'bz; // CTS#, DSR#, DCD#, RI#: open
   wire [7:0] led;
   pullup (pmod0_7);
 
   tops_soc_zcu102_top dut (
     .CLK_125_P(clk), .CLK_125_N(~clk),
-    .CPU_RESET(cpu_reset), .GPIO_DIP_SW0(dip0), .GPIO_DIP_SW1(dip1),
+    .CPU_RESET(cpu_reset), .GPIO_DIP_SW0(dip0),
     .UART2_TXD_O_FPGA_RXD(host_tx), .UART2_RXD_I_FPGA_TXD(fpga_tx),
     .PMOD0_0(pmod0_0), .PMOD0_1(pmod0_1), .PMOD0_2(pmod0_2), .PMOD0_3(pmod0_3),
     .PMOD0_4(pmod0_4), .PMOD0_5(pmod0_5), .PMOD0_6(pmod0_6), .PMOD0_7(pmod0_7),
-    .PMOD1_0(pmod1_0), .PMOD1_1(pmod1_1),
+    .PMOD1_0(pmod1_0), .PMOD1_1(pmod1_1), .PMOD1_2(pmod1_2), .PMOD1_3(pmod1_3),
+    .PMOD1_4(pmod1_4), .PMOD1_5(pmod1_5), .PMOD1_6(pmod1_6), .PMOD1_7(pmod1_7),
     .GPIO_LED_0(led[0]), .GPIO_LED_1(led[1]), .GPIO_LED_2(led[2]), .GPIO_LED_3(led[3]),
     .GPIO_LED_4(led[4]), .GPIO_LED_5(led[5]), .GPIO_LED_6(led[6]), .GPIO_LED_7(led[7]));
 
@@ -174,12 +178,11 @@ module tb_zcu102_top;
     wait_prompt(400_000, seen);
     check(seen && rx_has("0x50c1ab04", 10), "4. CPU_RESET (SW20) -> banner again");
 
-    // 5. boot_mode DIP (SW13.2) = 1, reset -> strap latched; current boot ROM mode 1 uses SPI
-    dip1 = 1'b1; cs_low_cycles = 0; sclk_edges = 0;
+    // 5. reset -> the boot ROM drives SPI (no boot-mode strap since R12)
+    cs_low_cycles = 0; sclk_edges = 0;
     press_cpu_reset();
     repeat (60_000) @(posedge clk);
-    check(led[3] === 1'b1, "5. SW13.2 boot_mode -> LED3 on");
-    check(dut.soc.uncore.boot_mode_latched === 1'b1, "   SYSCTRL latched boot_mode = 1");
+    check(led[3] === 1'b0, "5. LED3 off (OUT1# not asserted; was the boot_mode strap until R12)");
     check(cs_low_cycles > 0 && sclk_edges > 16, "   boot ROM drives SPI CS_n/SCLK on PMOD0_0/PMOD0_3");
     check(led[6] === 1'b1, "   LED6 SPI activity");
     $display("      CS low for %0d cycles, %0d SCLK edges", cs_low_cycles, sclk_edges);
@@ -196,6 +199,24 @@ module tb_zcu102_top;
     check(dut.soc.UARTSin === 1'b1 && pmod1_1 === dut.soc.UARTSout, "   UARTSout drives PMOD1_1 (J87.3)");
     hb0 = dut.heartbeat; repeat (10) @(posedge clk); #1;   // sample after the edge update
     check(dut.heartbeat == hb0 + 10, "   heartbeat counter running (LED7)");
+
+    // 8. 16550 modem pins on PMOD1 2..7, OUT1# on LED3, OUT2# internal (ILA) (R13)
+    check(pmod1_2 === 1'b1 && pmod1_4 === 1'b1 && led[3] === 1'b0 && dut.uart_out2_b === 1'b1,
+          "8. modem outputs inactive after reset (MCR = 0)");
+    clear_rx(); adp_send("A 10000004", 10); wait_prompt(200_000, seen);
+    clear_rx(); adp_send("W 0f", 4);        wait_prompt(200_000, seen);
+    check(pmod1_2 === 1'b0 && pmod1_4 === 1'b0 && led[3] === 1'b1 && dut.uart_out2_b === 1'b0,
+          "   MCR = 0x0F: RTS# (J87.5), DTR# (J87.2) low, LED3 (OUT1#) on, OUT2# asserted");
+    clear_rx(); adp_send("A 10000004", 10); wait_prompt(200_000, seen);
+    clear_rx(); adp_send("W 00", 4);        wait_prompt(200_000, seen);
+    check(pmod1_2 === 1'b1 && pmod1_4 === 1'b1 && led[3] === 1'b0, "   MCR = 0x00: modem outputs released");
+    pmod1_3 = 1'b1; pmod1_5 = 1'b0; pmod1_6 = 1'b0; pmod1_7 = 1'b0;
+    repeat (8) @(posedge clk);
+    check(dut.soc.uncore.gen_uart.uart.uartPC.CTSbsync === 1'b1 &&
+          dut.soc.uncore.gen_uart.uart.uartPC.DSRbsync === 1'b0 &&
+          dut.soc.uncore.gen_uart.uart.uartPC.DCDbsync === 1'b0 &&
+          dut.soc.uncore.gen_uart.uart.uartPC.RIbsync  === 1'b0, "   driven modem inputs (J87.7/.4/.6/.8) reach the 16550");
+    pmod1_3 = 1'bz; pmod1_5 = 1'bz; pmod1_6 = 1'bz; pmod1_7 = 1'bz;
 
     $display("=== RESULT: %0s (%0d failures) ===", fails ? "FAILED" : "ALL PASS", fails);
     $finish;

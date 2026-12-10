@@ -151,22 +151,12 @@ module riscv_debugger_top #(
         .ft_miso_i   (ft1248_miso),
         .ft_miosio_o (ft_miosio_o),
         .ft_miosio_e (ft_miosio_e),
-        // spyglass disable_block W287b
-        // SMD: Instance output port is not connected
-        // SJ: Active-low enable unused in FT1248 stream interface
-        .ft_miosio_z (),
-        // spyglass enable_block W287b
         .ft_miosio_i (ft_miosio_i),
 
         // ADP Interface - Data coming from FTDI to ADP
         .txd_tvalid  (ft_adp_rx_valid),
         .txd_tdata   (ft_adp_rx_data),
         .txd_tready  (ft_adp_rx_ready),
-        // spyglass disable_block W287b
-        // SMD: Instance output port is not connected
-        // SJ: AXI stream tlast unused by ADP protocol
-        .txd_tlast   (),
-        // spyglass enable_block W287b
 
         // ADP Interface - Data from ADP going to FTDI
         .rxd_tvalid  (ft_adp_tx_valid),

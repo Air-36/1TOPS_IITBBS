@@ -3,9 +3,37 @@ current_design "riscv_soc_ahb"
 # 1. Primary System Clock (100 MHz, 10 ns period)
 clock -name "clk" -domain "CLK_100M" -period 10.0 -edge {0.0 5.0}
 
-# 2. Primary Asynchronous Reset (Active HIGH on the top-level pad)
+# 2. Primary Asynchronous Reset (Active HIGH on the top-level pad).
+#    R12: the pad reset is used only by SYSCTRL's reset synchroniser (sysctrl_apb); every block
+#    of the SoC is reset by SYSCTRL's flop outputs (asynchronous assert, synchronous release).
 reset -name "reset" -value 1
 
-# 3. Quasi-Static Configuration Strap Pins (static during execution)
-quasi_static -name "boot_mode"
+# 3. Quasi-static configuration pin (static while the debugger link is in use).
+#    dbg_sel selects the debugger interface (0 = UART, 1 = FT1248). Operating rule, documented in
+#    source/debugger/COMMANDS.md section 0: change it only while the debugger link is idle or the
+#    SoC is in reset. (R12: the boot_mode strap was removed from the SoC; no boot pins remain.)
 quasi_static -name "dbg_sel"
+
+# 4. Asynchronous inputs (R12). These pins have no timing relation to clk. They are put in a
+#    virtual clock domain of their own so that CDC checks the synchroniser on every path from them:
+#      GPIOIN[31:0]  general-purpose inputs (urgent_fix.md U4: no synchroniser yet)
+#      UARTSin       application UART receive (synchronised inside uartPC16550D)
+#      UARTCTSb, UARTDSRb, UARTDCDb, UARTRIb  UART modem status inputs (R13; same 2-flop
+#                    synchroniser inside uartPC16550D)
+#      SPIIn         SPI MISO (sampled on SPI shift edges generated from clk)
+#      MExtInt       external interrupt pin into the core's mip.MEIP (urgent_fix.md U9)
+#      uart_rx       debugger UART receive
+#      ft1248_miso   FT1248 MISO (2-flop synchroniser in socdebug_ft1248_control)
+#      ft1248_miosio FT1248 bidirectional data, input direction (same synchroniser)
+clock -tag "vclk_async_pins" -domain "ASYNC_PINS" -period 10.0
+input -name "GPIOIN"        -clock "vclk_async_pins"
+input -name "UARTSin"       -clock "vclk_async_pins"
+input -name "UARTCTSb"      -clock "vclk_async_pins"
+input -name "UARTDSRb"      -clock "vclk_async_pins"
+input -name "UARTDCDb"      -clock "vclk_async_pins"
+input -name "UARTRIb"       -clock "vclk_async_pins"
+input -name "SPIIn"         -clock "vclk_async_pins"
+input -name "MExtInt"       -clock "vclk_async_pins"
+input -name "uart_rx"       -clock "vclk_async_pins"
+input -name "ft1248_miso"   -clock "vclk_async_pins"
+input -name "ft1248_miosio" -clock "vclk_async_pins"

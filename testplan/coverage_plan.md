@@ -50,11 +50,11 @@ Closure goal: 100 % of `cg_instr` and `cg_ldst` (4.14); all bins of the other gr
 
 | Covergroup | File | Items | Checklist |
 |---|---|---|---|
-| `soc_bus_cg` | `soc_coreless/env/soc_coverage.sv` | slave target × R/W; size; region × R/W; unmapped read answered OKAY + `0xDEADC0DE` | 6.7, 6.15 |
+| `soc_bus_cg` | `soc_coreless/env/soc_coverage.sv` | slave target × R/W; size; region × R/W; unmapped access answered with ERROR (reads: `0xDEADC0DE`), crossed with read/write | 6.7, 6.15 |
 | `reg_read_cg`, `reg_write_cg` | `soc_reg_field_cov.sv` | every register read; every writable register written | 6.2, 6.3 |
-| `sysctrl_cg`, `gpio_cg`, `clint_cg`, `plic_cg`, `uart_cg`, `spi_cg` | same | field value classes per register (reset control bits incl. W1C, reset vector, remap, clock mask, scratchpad; GPIO enables, outputs, IE and IP W1C; CLINT `msip`, `mtimecmp`; PLIC, UART, SPI fields) | 6.3 |
+| `sysctrl_cg`, `gpio_cg`, `clint_cg`, `plic_cg`, `uart_cg`, `spi_cg` | same | field value classes per register (reset control bits incl. W1C, reset vector, remap (R12: clock mask and scratchpad removed); GPIO enables, outputs, IE and IP W1C; CLINT `msip`, `mtimecmp`; PLIC, UART, SPI fields) | 6.3 |
 | `spi_mode_cg` | same | SCKMODE × CSMODE | 6.3 |
-| `cg_boot_modes` | `soc_full_core/env/soc_full_coverage.sv` | boot mode 0, 1, direct IRAM | 6.15 |
+| `cg_boot_modes` | `soc_full_core/env/soc_full_coverage.sv` | boot flow: stream [test], stream [ext ROM][test], direct IRAM (no boot pin since R12) | 6.15 |
 | `cg_interrupts` | same | timer, software, PLIC external, GPIO: active/inactive | 6.15 |
 | `cg_gpio`, `cg_uart` | same | GPIO output/input pattern classes; UART characters | 6.15 |
 

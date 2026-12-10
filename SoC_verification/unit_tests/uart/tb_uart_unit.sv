@@ -37,8 +37,7 @@ module tb_uart_unit;
 
     uart_apb #(
         .XLEN(32),
-        .UART_PRESCALE(1),
-        .USE_REAL_UART(0)
+        .UART_PRESCALE(1)
     ) dut (
         .PCLK(clk),
         .PRESETn(rst_n),

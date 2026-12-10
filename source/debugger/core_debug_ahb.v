@@ -25,12 +25,8 @@ module core_debug_ahb #(
         input  wire                   HRESETn,
         input  wire                   core_reset_i,
         input  wire                   HSEL,
-        // spyglass disable_block W240
-        // SMD: Input declared but not read
-        // SJ: HADDR[31:12] decoded by interconnect; HWDATA[31:16] unused by 16-bit debug registers
         input  wire [31:0]            HADDR,
         input  wire [31:0]            HWDATA,
-        // spyglass enable_block W240
         input  wire                   HWRITE,
         input  wire [ 1:0]            HTRANS,
         input  wire                   HREADY,
@@ -88,7 +84,9 @@ module core_debug_ahb #(
 
     // spyglass disable_block W528
     // SMD: Variable set but not read
-    // SJ: Explicitly consume unread port bits to prevent W240 SignalUsageReport warning
+    // SJ: Reads, on purpose, input bits this module does not need, so they are not reported
+    //     as unused (W240); this wire itself is never read (W528, waived here). Unused bits:
+    //     HADDR[31:12] (window already decoded by the uncore) and HWDATA[31:16] (the writable debug registers are at most 16 bits wide).
     wire unused_ok = &{1'b0, HADDR[31:12], HWDATA[31:16], 1'b0};
     // spyglass enable_block W528
 

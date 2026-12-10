@@ -2,7 +2,7 @@
 
 **Scope:** the complete 5-stage core (`source/components/`, all units together) running real programs: every instruction class, hazards, reset, traps and interrupts, with bus wait states and debugger stalls.
 **Bench:** `source/final_tests/02_pipeline_hazard_stress/` (suite 02).
-**Regression steps:** `suite02_pipeline` (9 programs, no waits) and `suite02_latency_sweep` (the same 9 programs under memory latency and stall randomisation, 135 runs; that sweep is also the Phase 3 item 5.6).
+**Regression steps:** `suite02_pipeline` (9 programs, no waits, plus `test_access_fault` on its own core-only bench) and `suite02_latency_sweep` (the same 9 programs under memory latency and stall randomisation, 135 runs; that sweep is also the Phase 3 item 5.6).
 
 ## 1. Environment (checklist 4.10)
 
@@ -43,6 +43,9 @@
 | C-EXC-1 | `ecall` (cause 11), `ebreak` (cause 3), illegal 0x0000_0000 (cause 2): capture, flush, `mret` | `exception_trap_stress.S` / `test_exceptions` | `mcause`, `mepc`, clean resume | — | 4.12, 5.3 |
 | C-EXC-2 | Every illegal encoding traps with no side effect (N2): 44 encodings, back-to-back, after load-use, after `mret`; wrong-path illegal words do not trap; legal corners do not trap | `illegal_instr_stress.S` (generated) / `test_illegal` | 601 `mcause`, 602 `mepc`, 603 `mtval`, plus rd sentinel, memory around `s0`, no branch taken | — | 4.12, 5.10 |
 | C-EXC-3 | Misaligned branch/jump target traps (N9): JAL ±, BEQ/BGE/BGEU taken, JALR +2/+3; not-taken misaligned branch does not trap; JALR clears bit 0 | `misaligned_jump_stress.S` (generated) / `test_misaligned` | 701–709 (cause, `mepc`, `mtval` = target, rd not written, trap count, shadow not executed, JALR landing and link) | — | 4.12, 5.10 |
+| C-EXC-4 | Misaligned load/store traps (R14): `lw` at +1/+2/+3, `lh`/`lhu` at +1/+3 → cause 4; `sw` at +1/+2/+3, `sh` at +1/+3 → cause 6; `mepc` = the access, `mtval` = address; rd not written (also with a dependent next instruction); memory unchanged; the next instruction runs once; an older valid store still lands; a misaligned access to the unmapped gap gives cause 4/6, not 5/7 (never issued); aligned halfword/byte accesses at every legal offset do not trap | `misaligned_ldst_stress.S` / `test_misaligned_ldst` (also in the 5.6 sweep) | 901–911 | — | 5.10 |
+| C-EXC-4 | **Access faults on AHB ERROR (R10):** load (cause 5) and store (cause 7) faults for every size, `mtval` = effective address; instruction access fault (cause 1) through `jalr` and by falling off IRAM; wrong-path prefetch into an error window does not trap; older instructions retire, the faulting one does not; the fault word never acts | `access_fault_stress.S` on `testbench/tb_access_fault.sv` (core + memory model with two-cycle ERROR windows, random waits and debugger stalls) / `test_access_fault` | 801–810; bench: retire order, no retire in an error window, no stray transfer, AHB hold rule | 3 configs in `test_all`; 27-config sweep locally | 4.12, 5.3, 5.10 |
+| C-AF-SOC | **Access faults through the real uncore (R11):** the same program on the full SoC; both windows are memory-map holes that the uncore default slave answers with the two-cycle AHB ERROR | `access_fault_stress.S` / `test_access_fault_soc`; also in the 5.6 sweep | 801–810 as C-EXC-4 | 10 traps per run (3 × cause 1, 4 × cause 5, 3 × cause 7); Icarus 2026-12-09: 6/6 configurations PASS, pre-R11 uncore FAILS (804) | 4.12, 6.7 |
 | C-RST-1 | First fetch after system/soft reset = 0x1000; after debugger core reset = 0x8000_0000 | every run (`a_reset_pc`) | SVA | — | 4.12 |
 | C-BUS-2 | AHB stability during wait states (N3), no re-issued load/store (N10) | every run, mostly in the sweep (§3) | `ahb_protocol_checker`, `[LSU CHECK]` | 0 violations, 0 re-issues in 135 runs | 4.13, 5.6 |
 
@@ -56,14 +59,14 @@ The arithmetic class (4.11) has no dedicated suite 02 program: ALU instructions 
 |---|---|---|---|---|---|
 | Purpose | baseline | 1 wait state | 3 wait states | random core freezes | both together |
 
-With seeds 1–3: 5 × 3 × 9 = **135 runs**. Every checker in §1 is active in every run.
+With seeds 1–3: 5 × 3 × 10 = **150 runs** (135 until 2026-12-09; `access_fault_stress` added with R11). Every checker in §1 is active in every run.
 
 ## 4. How to run
 
 ```bash
 make -C source/final_tests/02_pipeline_hazard_stress test_all                  # 9 programs
 make -C source/final_tests/02_pipeline_hazard_stress test_irq_bubble RAM_LATENCY=2 EXT_STALL_PCT=25 SEED=3
-make -C source/final_tests/02_pipeline_hazard_stress test_random SEEDS="1 2 3"  # 135 runs
+make -C source/final_tests/02_pipeline_hazard_stress test_random SEEDS="1 2 3"  # 150 runs
 ```
 Logs: `testbench/logs/`. Programs are built with the RISC-V gcc on the server; `illegal_instr_stress.S` and `misaligned_jump_stress.S` are generated (`gen_illegal.py`, `gen_misalign.py`); do not edit them by hand.
 

@@ -25,7 +25,6 @@
 ../source/components/main_decoder.v
 ../source/components/mux2.v
 ../source/components/mux3.v
-../source/components/mux4.v
 ../source/components/mux5.v
 ../source/components/pl_reg_de.v
 ../source/components/pl_reg_em.v

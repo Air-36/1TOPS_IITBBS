@@ -31,6 +31,24 @@ class ahb_base_seq #(parameter ADDR_WIDTH = 32, parameter DATA_WIDTH = 32)
         `uvm_send(tr)
     endtask
 
+    // Helper task: Write 32-bit word and return the response (0 OKAY, 1 ERROR)
+    virtual task write_word_resp(input  bit [ADDR_WIDTH-1:0]   addr,
+                                 input  bit [DATA_WIDTH-1:0]   data,
+                                 output bit                    resp,
+                                 input  bit [DATA_WIDTH/8-1:0] strb = '1);
+        ahb_transfer #(ADDR_WIDTH, DATA_WIDTH) tr;
+        `uvm_create(tr)
+        tr.addr  = addr;
+        tr.data  = data;
+        tr.strb  = strb;
+        tr.write = 1'b1;
+        tr.trans = ahb_transfer#(ADDR_WIDTH, DATA_WIDTH)::TR_NONSEQ;
+        tr.size  = ahb_transfer#(ADDR_WIDTH, DATA_WIDTH)::SZ_WORD;
+        tr.burst = ahb_transfer#(ADDR_WIDTH, DATA_WIDTH)::BURST_SINGLE;
+        `uvm_send(tr)
+        resp = tr.resp;
+    endtask
+
     // Helper task: Read 32-bit word
     virtual task read_word(input  bit [ADDR_WIDTH-1:0] addr,
                            output bit [DATA_WIDTH-1:0] data,

@@ -25,6 +25,9 @@ The debugger subsystem features a physical hardware input pad, **`dbg_sel`** (Sl
 > [!IMPORTANT]
 > The ADP command grammar, syntax, responses, and state machines are **100% identical** across both UART and FT1248 modes. When `dbg_sel = 1`, the UART interface is electrically isolated; conversely, when `dbg_sel = 0`, the FT1248 interface is isolated.
 
+> [!WARNING]
+> **Operating rule for `dbg_sel` (static configuration pin).** Change `dbg_sel` only while the debugger link is idle (no command or reply in transit) or while the SoC is held in reset. `dbg_sel` is not synchronised to the SoC clock: it is a quasi-static pin, and the SpyGlass CDC setup declares it as such (`spyglass/soc_constraints.sgdc`, `quasi_static -name "dbg_sel"`). Switching it in the middle of a byte can garble that byte or the reply; it cannot hang the chip, because the UART and FT1248 receive lines have their own synchronisers. After switching, send a new command (or `Esc`) to resynchronise.
+
 ---
 
 ## 1. Core Execution & System Control Commands
@@ -167,7 +170,7 @@ The debugger automatically adjusts AHB transfer size (`HSIZE` = byte, halfword, 
 | `0x1000_0000 - 0x1000_0FFF` | 4 KB (8 regs at +0..+7, aliased) | 16550-style Uncore UART | Application printf/console UART |
 | `0x1004_0000 - 0x1004_0FFF` | 4 KB (regs +0x00..+0x74) | SPI Master Controller | Uncore SPI master (Flash boot & external peripherals) |
 | `0x1006_0000 - 0x1006_0FFF` | 4 KB (regs +0x00..+0x34) | GPIO Controller | Uncore general-purpose I/O |
-| `0x1008_0000 - 0x1008_0FFF` | 4 KB (regs +0x00..+0x18) | System Control Block | `sysctrl_apb.sv` (soft reset, boot strap, ROM remap, scratchpad, chip ID; reset-vector register not connected) |
+| `0x1008_0000 - 0x1008_0FFF` | 4 KB (regs +0x00..+0x18) | System Control Block | `sysctrl_apb.sv`: SoC reset controller (R12). RESET_CTRL +0x00 (soft core reset pulse, peripheral reset, POR/DBG flags), RESET_VEC +0x04 (first fetch after a system / soft core reset), REMAP +0x0C, SYS_ID +0x18 |
 | `0x3000_0000` | 4 B | Accelerator IP Socket | Operand A / Control (part of uncore) |
 | `0x3000_0004` | 4 B | Accelerator IP Socket | Operand B / Status (part of uncore) |
 | `0x3000_0008` | 4 B | Accelerator IP Socket | Product result (part of uncore) |

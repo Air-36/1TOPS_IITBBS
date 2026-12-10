@@ -37,9 +37,12 @@ module tb_decoder_legality;
         .InstrD(instr), .ResultSrc(ResultSrc), .MemWrite(MemWrite), .ALUSrc(ALUSrc),
         .RegWrite(RegWrite), .Branch(Branch), .Jump(Jump), .Jalr(Jalr), .ImmSrc(ImmSrc),
         .ALUControl(ALUControl), .CSRRead(CSRRead), .CSRWrite(CSRWrite), .mretD(mretD),
-        .wfiD(wfiD), .ecallD(ecallD), .ebreakD(ebreakD), .IllegalInstrD(IllegalInstrD),
+        .ecallD(ecallD), .ebreakD(ebreakD), .IllegalInstrD(IllegalInstrD),
         .FenceID(FenceID)
     );
+    // R12: wfiD is no longer a controller output (WFI is a NOP, nothing used it); the decode is
+    // still checked, from inside the privileged decoder
+    assign wfiD = dut.pd.wfiD;
 
     // ------------------------------------------------------------------ reference model
     // instruction classes

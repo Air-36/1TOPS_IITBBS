@@ -15,7 +15,6 @@ module controller (
     output        CSRRead,
     output        CSRWrite,
     output        mretD,
-    output        wfiD,
     output        ecallD,
     output        ebreakD,
     output        IllegalInstrD,
@@ -93,14 +92,7 @@ module controller (
 
     priv_decoder pd (
         .InstrD(InstrD),
-        // spyglass disable_block W287b
-        // SMD: Instance output port is not connected
-        // SJ: Decoded sub-instruction signals used directly; summary flags unused
-        .PrivilegedD(),
-        .CSRInstrD(),
-        // spyglass enable_block W287b
         .mretD(mretD),
-        .wfiD(wfiD),
         .ecallD(ecallD),
         .ebreakD(ebreakD),
         .IllegalPrivD(IllegalPrivD),

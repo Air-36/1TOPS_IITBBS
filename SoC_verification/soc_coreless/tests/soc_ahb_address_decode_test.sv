@@ -17,6 +17,7 @@ class soc_ahb_address_decode_test extends soc_base_test;
         ahb_base_seq#(32, 32) ahb_seq;
         bit [31:0] rd_val, rom_word;
         bit resp;
+        bit wr_resp;
         int unsigned n_checks, n_fails;
         // Every gap of the memory map (remap off): below/around the ROM, between and after
         // the APB windows, around the EXT socket, the gap between the RAMs, past DRAM, top.
@@ -96,17 +97,17 @@ class soc_ahb_address_decode_test extends soc_base_test;
         ahb_seq.write_word(32'h8001_7FFC, 32'h7777_8888);
         ahb_seq.read_check(32'h8001_7FFC, 32'h7777_8888, 32'hFFFF_FFFF, "DRAM Boundary");
 
-        // 12. Unmapped addresses (6.7). There is no error-responding default slave (G1 1.8,
-        //     item A3 closed by design): an access to a hole gets an OKAY response, writes are
-        //     dropped, and reads return 0xDEADC0DE (uncore.sv UNMAPPED_RDATA).
-        `uvm_info("TEST", "--- Checking every hole in the memory map: OKAY + 0xDEADC0DE ---", UVM_LOW)
+        // 12. Unmapped addresses (6.7, G1 1.8). The uncore default slave (R11) answers every
+        //     active transfer to a hole with the two-cycle AHB ERROR response: writes are
+        //     dropped and get ERROR, reads get ERROR with data 0xDEADC0DE (UNMAPPED_RDATA).
+        `uvm_info("TEST", "--- Checking every hole in the memory map: ERROR (+ 0xDEADC0DE on reads) ---", UVM_LOW)
         foreach (holes[i]) begin
-            ahb_seq.write_word(holes[i], 32'hBAD0_0000 | i);
+            ahb_seq.write_word_resp(holes[i], 32'hBAD0_0000 | i, wr_resp);
             ahb_seq.read_word(holes[i], rd_val, resp);
             n_checks++;
-            if (resp !== 1'b0 || rd_val !== 32'hDEAD_C0DE) begin
+            if (wr_resp !== 1'b1 || resp !== 1'b1 || rd_val !== 32'hDEAD_C0DE) begin
                 n_fails++;
-                `uvm_error("TEST", $sformatf("Unmapped 0x%08h: resp=%0b data=0x%08h (expected OKAY + 0xDEADC0DE)", holes[i], resp, rd_val))
+                `uvm_error("TEST", $sformatf("Unmapped 0x%08h: write resp=%0b, read resp=%0b data=0x%08h (expected ERROR, ERROR + 0xDEADC0DE)", holes[i], wr_resp, resp, rd_val))
             end
         end
 
@@ -137,10 +138,20 @@ class soc_ahb_address_decode_test extends soc_base_test;
         ahb_seq.write_word(32'h1008_000C, 32'h1);
         ahb_seq.read_check(32'h0000_0000, 32'h1111_2222, 32'hFFFF_FFFF, "remap on: 0x0000_0000 = IRAM base");
         ahb_seq.read_check(32'h0000_7FFC, 32'h3333_4444, 32'hFFFF_FFFF, "remap on: 0x0000_7FFC = IRAM end");
-        ahb_seq.read_check(32'h0000_8000, 32'hDEAD_C0DE, 32'hFFFF_FFFF, "remap on: 0x0000_8000 unmapped");
+        ahb_seq.read_word(32'h0000_8000, rd_val, resp);
+        n_checks++;
+        if (resp !== 1'b1 || rd_val !== 32'hDEAD_C0DE) begin
+            n_fails++;
+            `uvm_error("TEST", $sformatf("remap on: 0x0000_8000 resp=%0b data=0x%08h (expected ERROR + 0xDEADC0DE)", resp, rd_val))
+        end
         ahb_seq.read_check(32'h8000_0000, 32'h1111_2222, 32'hFFFF_FFFF, "remap on: IRAM still at 0x8000_0000");
         ahb_seq.write_word(32'h1008_000C, 32'h0);
-        ahb_seq.read_check(32'h0000_0000, 32'hDEAD_C0DE, 32'hFFFF_FFFF, "remap off: 0x0000_0000 unmapped");
+        ahb_seq.read_word(32'h0000_0000, rd_val, resp);
+        n_checks++;
+        if (resp !== 1'b1 || rd_val !== 32'hDEAD_C0DE) begin
+            n_fails++;
+            `uvm_error("TEST", $sformatf("remap off: 0x0000_0000 resp=%0b data=0x%08h (expected ERROR + 0xDEADC0DE)", resp, rd_val))
+        end
         ahb_seq.read_check(32'h0000_1000, rom_word, 32'hFFFF_FFFF, "remap off: boot ROM back at 0x0000_1000");
 
         if (n_fails == 0)

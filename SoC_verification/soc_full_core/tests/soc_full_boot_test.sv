@@ -1,6 +1,7 @@
 // =============================================================================
 // Class: soc_full_boot_test
-// Purpose: Verifies synthesizable Boot ROM execution in Boot Mode 0 & Boot Mode 1
+// Purpose: Verifies synthesizable Boot ROM execution with both SPI stream kinds
+//          ([test] and [ext boot ROM][test]); R12: no boot pin, the stream decides the flow
 // =============================================================================
 
 `ifndef SOC_FULL_BOOT_TEST_SV
@@ -18,12 +19,12 @@ class soc_full_boot_test extends soc_full_base_test;
         phase.raise_objection(this);
         `uvm_info(get_name(), "Starting Full SoC Boot ROM Bring-Up Test...", UVM_LOW)
 
-        if (ctrl_vif.boot_mode_pin) begin
-            env.cov.sample_boot(2'd1); // SPI Flash Boot
-            `uvm_info(get_name(), "Testing Boot Mode 1: stream [ext ROM][test] -> second-stage ROM at 0x8000_7C00 -> test", UVM_LOW)
+        if (ctrl_vif.boot_ext_rom) begin
+            env.cov.sample_boot(2'd1); // SPI boot, stream with the external boot ROM
+            `uvm_info(get_name(), "Testing stream [ext ROM][test] -> second-stage ROM at 0x8000_7C00 -> test", UVM_LOW)
         end else begin
-            env.cov.sample_boot(2'd0); // Internal ROM Boot
-            `uvm_info(get_name(), "Testing Boot Mode 0: stream [test] -> loader copies it to RAM -> test", UVM_LOW)
+            env.cov.sample_boot(2'd0); // SPI boot, test image only
+            `uvm_info(get_name(), "Testing stream [test] -> loader copies it to RAM -> test", UVM_LOW)
         end
 
         // The generated boot ROM pulls a make_image.py stream from the SPI partner at

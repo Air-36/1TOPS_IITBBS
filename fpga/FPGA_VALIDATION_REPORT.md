@@ -94,6 +94,10 @@ The board tops were simulated with Icarus Verilog on the current working tree (s
 
 **ZCU102** (`make -C fpga/zcu102 sim`, `tb_zcu102_top.sv`): `RESULT: ALL PASS (0 failures)`, 17 checks: the same set mapped to the ZCU102 pins (CP2108 UART on F13, PMOD0, PMOD1, SW13, SW20 `CPU_RESET`), plus LED4 (clock locked), LED6 (SPI activity), the `boot_mode` strap latched in SYSCTRL (SW13.2 → LED3), and the heartbeat (LED7).
 
+> **R12 (2026-12-10):** the `boot_mode` pin and the SYSCTRL strap latch were removed. On Basys 3, SW1 / V16 is unused. On ZCU102, SW13.2 / AP14 is unused and LED3 is tied off. Check 5 of `tb_zcu102_top.sv` now checks "LED3 off" instead of the strap; the Basys 3 bench no longer drives SW1. Both board simulations must be re-run on the R12 RTL; the 17/17 results above predate R12.
+
+> **R13 (2026-12-10):** the 16550 modem pins are on board pins (Basys 3: PMOD JA 3/4/7–10, OUT1#/OUT2# on LED2/LED3; ZCU102: PMOD1 2–7 on J87, OUT1# on LED3, OUT2# on the ILA). Both board benches gained a check 8 for them (MCR drives RTS#/DTR#/OUT1#/OUT2#; open and driven inputs reach the 16550's synchronisers). `fpga/soc_test` now uses the same top and XDC as the main flow. No bitstream was built.
+
 ## 6. Hardware tests and results (Basys 3 + Pi 4, 2026-11-14)
 
 All tests follow `Full-Guide.md` Parts K–M. Before each boot test the result words are cleared through the debugger (RAM keeps its content across btnC, so an old PASS could otherwise be read).

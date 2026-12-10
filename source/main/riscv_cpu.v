@@ -10,6 +10,7 @@ module riscv_cpu #(
     input             HCLK,
     input             HRESETn,
     input             DbgBoot,       // 1 = the last core reset came from the debugger (selects DBG_RESET_PC)
+    input      [31:0] ResetVector,   // first fetch after a system / soft core reset (SYSCTRL RESET_VEC, R12)
 
     // AMBA 3 AHB-Lite Master Interface
     output     [31:0] HADDR,
@@ -78,7 +79,7 @@ wire [1:0]  ImmSrc;
 wire [3:0]  ALUControl;
 wire [31:0] InstrD;
 wire        CSRRead, CSRWrite;
-wire        mretD, wfiD, ecallD, ebreakD, IllegalInstrD;
+wire        mretD, ecallD, ebreakD, IllegalInstrD;
 wire        FenceID;
 
 controller c (
@@ -95,7 +96,6 @@ controller c (
     .CSRRead(CSRRead),
     .CSRWrite(CSRWrite),
     .mretD(mretD),
-    .wfiD(wfiD),
     .ecallD(ecallD),
     .ebreakD(ebreakD),
     .IllegalInstrD(IllegalInstrD),
@@ -106,6 +106,7 @@ datapath #(.RESET_PC(RESET_PC), .DBG_RESET_PC(DBG_RESET_PC)) dp (
     .clk(HCLK),
     .reset(~HRESETn),
     .DbgBoot(DbgBoot),
+    .ResetVector(ResetVector),
     .ResultSrc(ResultSrc),
     .ALUSrc(ALUSrc),
     .RegWrite(RegWrite),
@@ -118,7 +119,6 @@ datapath #(.RESET_PC(RESET_PC), .DBG_RESET_PC(DBG_RESET_PC)) dp (
     .CSRRead(CSRRead),
     .CSRWrite(CSRWrite),
     .mretD(mretD),
-    .wfiD(wfiD),
     .ecallD(ecallD),
     .ebreakD(ebreakD),
     .IllegalInstrD(IllegalInstrD),

@@ -31,9 +31,9 @@ module cpu_exec_monitor (
 
     logic [31:0] prev_haddr;
     logic        prev_write;
-    // fail_test() writes the mailbox (0xDEADBEEF) FIRST, then (code<<1)|1 to the SYSCTRL scratchpad
-    // and TOHOST. Firmware may also use the scratchpad as a plain register (fw_boot_bringup writes
-    // 0x5AA54321), so an odd scratchpad/TOHOST value is a failure code only after a mailbox failure.
+    // fail_test() writes the mailbox (0xDEADBEEF) FIRST, then (code<<1)|1 to TOHOST, so an odd
+    // TOHOST value is a failure code only after a mailbox failure. (R12: the SYSCTRL scratchpad,
+    // which used to carry a copy of the code, was removed.)
     logic        fail_seen;
     logic [6:0]  fail_wait;
 
@@ -79,18 +79,6 @@ module cpu_exec_monitor (
                     end else if (HWDATA == 32'hDEAD_BEEF) begin
                         fail_seen <= 1'b1;          // test_failed is set when the code arrives
                         $display("[CPU_MONITOR @ %0t] >>> FAIL DETECTED! Mailbox = 0x%08x <<<", $time, HWDATA);
-                    end
-                end
-
-                // Check SYSCTRL Scratchpad write (0x1008_0014) - Used by Boot ROM for PASS signature
-                if (prev_haddr == 32'h1008_0014) begin
-                    if (HWDATA == 32'd1 || HWDATA == 32'd42) begin
-                        test_passed <= 1'b1;
-                        $display("[CPU_MONITOR @ %0t] >>> PASS DETECTED! Scratchpad = 0x%08x <<<", $time, HWDATA);
-                    end else if (fail_seen && (HWDATA & 1) && HWDATA != 1) begin
-                        test_failed <= 1'b1;
-                        error_code <= HWDATA >> 1;
-                        $display("[CPU_MONITOR @ %0t] >>> FAIL DETECTED! Scratchpad Code = 0x%08x <<<", $time, HWDATA >> 1);
                     end
                 end
 

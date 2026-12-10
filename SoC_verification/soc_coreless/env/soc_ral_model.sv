@@ -70,10 +70,7 @@ class sysctrl_reg_block extends uvm_reg_block;
 
     rand soc_standard_reg reset_ctrl;
     rand soc_standard_reg reset_vec;
-    rand soc_standard_reg boot_status;
     rand soc_standard_reg remap_ctrl;
-    rand soc_standard_reg clk_ctrl;
-    rand soc_standard_reg scratchpad;
     rand soc_standard_reg sys_id;
 
     function new(string name = "sysctrl_reg_block");
@@ -83,27 +80,19 @@ class sysctrl_reg_block extends uvm_reg_block;
     virtual function void build();
         reset_ctrl  = soc_standard_reg::type_id::create("reset_ctrl");
         reset_vec   = soc_standard_reg::type_id::create("reset_vec");
-        boot_status = soc_standard_reg::type_id::create("boot_status");
         remap_ctrl  = soc_standard_reg::type_id::create("remap_ctrl");
-        clk_ctrl    = soc_standard_reg::type_id::create("clk_ctrl");
-        scratchpad  = soc_standard_reg::type_id::create("scratchpad");
         sys_id      = soc_standard_reg::type_id::create("sys_id");
 
         reset_ctrl.configure(this, null, "");  reset_ctrl.build();
         reset_vec.configure(this, null, "");   reset_vec.build();
-        boot_status.configure(this, null, ""); boot_status.build();
         remap_ctrl.configure(this, null, "");  remap_ctrl.build();
-        clk_ctrl.configure(this, null, "");    clk_ctrl.build();
-        scratchpad.configure(this, null, "");  scratchpad.build();
         sys_id.configure(this, null, "");      sys_id.build();
 
         default_map = create_map("sysctrl_map", 'h0, 4, UVM_LITTLE_ENDIAN);
         default_map.add_reg(reset_ctrl,  32'h00, "RW");
         default_map.add_reg(reset_vec,   32'h04, "RW");
-        default_map.add_reg(boot_status, 32'h08, "RO");
         default_map.add_reg(remap_ctrl,  32'h0C, "RW");
-        default_map.add_reg(clk_ctrl,    32'h10, "RW");
-        default_map.add_reg(scratchpad,  32'h14, "RW");
+        // R12: BOOT_STATUS 0x08, CLK_CTRL 0x10, SCRATCHPAD 0x14 removed
         default_map.add_reg(sys_id,      32'h18, "RO");
     endfunction
 endclass : sysctrl_reg_block

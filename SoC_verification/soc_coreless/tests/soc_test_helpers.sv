@@ -56,6 +56,21 @@ class soc_check_test_base extends soc_base_test;
         expect_eq(d & mask, exp & mask, $sformatf("%s [0x%08h] read 0x%08h", desc, a, d));
     endtask
 
+    // R11: counted check that an unmapped address answers with the AHB ERROR response
+    // (uncore default slave); the read data during the response is 0xDEADC0DE.
+    task chk_err(bit [31:0] a, string desc);
+        bit [31:0] d;
+        bit        resp;
+        s.read_word(a, d, resp);
+        n_checks++;
+        if (resp !== 1'b1 || d !== 32'hDEAD_C0DE) begin
+            n_fails++;
+            `uvm_error("CHK", $sformatf("FAIL %s [0x%08h]: resp=%0b data=0x%08h (expected ERROR + 0xDEADC0DE)", desc, a, resp, d))
+        end else begin
+            `uvm_info("CHK", $sformatf("ok   %s [0x%08h] ERROR", desc, a), UVM_HIGH)
+        end
+    endtask
+
     function void expect_eq(bit [31:0] got, bit [31:0] exp, string desc);
         n_checks++;
         if (got !== exp) begin

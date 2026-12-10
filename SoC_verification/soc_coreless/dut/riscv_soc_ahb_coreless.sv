@@ -3,7 +3,9 @@
 // Purpose: Coreless 1TOPS System-on-Chip DUT for AHB-Lite UVM Verification
 //          Replaces CPU core & Debugger masters with an external AHB Master Port.
 //          Retains all real bus fabric, address decoders, bridges, memories,
-//          peripherals, and interrupt controllers.
+//          peripherals, interrupt controllers, and (R12) the SYSCTRL reset controller,
+//          instantiated here as in riscv_soc_ahb: it synchronises the pad reset and
+//          generates the system and peripheral resets.
 // =============================================================================
 
 `timescale 1ns/1ps
@@ -33,9 +35,6 @@ module riscv_soc_ahb_coreless #(
     output logic              test_HREADY,
     output logic              test_HRESP,
 
-    // External Physical Pin Straps
-    input  logic              boot_mode,
-
     // Peripheral I/O Pins
     input  logic [31:0]       GPIOIN,
     output logic [31:0]       GPIOOUT,
@@ -55,15 +54,28 @@ module riscv_soc_ahb_coreless #(
     output logic              UARTIntr,
     output logic              SPIIntr,
 
-    // System Control Telemetry
-    output logic              boot_mode_latched,
+    // System Control Telemetry (R12)
+    output logic              sys_rst_n,       // synchronised system reset (= HRESETn)
+    output logic              core_rst_n,      // core reset (no core here: observe only)
+    output logic              periph_rst_n,    // peripheral reset (RESET_CTRL[1])
     output logic              remap_en,
-    output logic [31:0]       reset_vector,
-    output logic              soft_core_rst_n
+    output logic [31:0]       reset_vector
 );
 
-    wire HCLK    = clk;
-    wire HRESETn = ~reset;
+    wire HCLK      = clk;
+    wire ext_rst_n = ~reset;     // pad reset: only SYSCTRL's synchroniser uses it
+    wire HRESETn;                // system reset from SYSCTRL
+    assign sys_rst_n = HRESETn;
+
+    // SYSCTRL APB port (uncore bridge slot 5)
+    wire        PSEL_SYSCTRL;
+    wire [ 7:0] PADDR_SYSCTRL;
+    wire [31:0] PWDATA_SYSCTRL;
+    wire [ 3:0] PSTRB_SYSCTRL;
+    wire        PWRITE_SYSCTRL;
+    wire        PENABLE_SYSCTRL;
+    wire [31:0] PRDATA_SYSCTRL;
+    wire        PREADY_SYSCTRL;
 
     // External AHB Slave / Accelerator Interface Wires (0x3000_0000 - 0x30FF_FFFF)
     wire        HSELEXT;
@@ -92,7 +104,6 @@ module riscv_soc_ahb_coreless #(
         .DRAM_SIZE_BYTES(DRAM_SIZE_BYTES),
         .XLEN(XLEN),
         .BOOTROM_SUPPORTED(1),
-        .SYSCTRL_SUPPORTED(1),
         .SPI_SUPPORTED(1),
         .CLINT_SUPPORTED(1),
         .PLIC_SUPPORTED(1),
@@ -121,26 +132,62 @@ module riscv_soc_ahb_coreless #(
         .MTimerInt(MTimerInt),
         .MSwInt(MSwInt),
         .MExtInt(MExtInt),
-        .SExtInt(),
         .MTIME_CLINT(),
         .GPIOIN(GPIOIN),
         .GPIOOUT(GPIOOUT),
         .GPIOEN(GPIOEN),
         .UARTSin(UARTSin),
         .UARTSout(UARTSout),
+        // R13: modem pins. Inputs tied to their idle levels (CTS asserted, DSR/DCD/RI inactive);
+        // the outputs are observed through the uncore hierarchy if a test needs them.
+        .UARTCTSb(1'b0),
+        .UARTDSRb(1'b1),
+        .UARTDCDb(1'b1),
+        .UARTRIb(1'b1),
+        .UARTRTSb(),
+        .UARTDTRb(),
+        .UARTOUT1b(),
+        .UARTOUT2b(),
         .SPIIn(SPIIn),
         .SPIOut(SPIOut),
         .SPICS(SPICS),
         .SPICLK(SPICLK),
-        .SDCCmd(),
-        .SDCCS(),
-        .SDCCLK(),
-        .reset_vector(reset_vector),
-        .boot_mode_latched(boot_mode_latched),
+        .PERIPH_RESETn(periph_rst_n),
         .remap_en(remap_en),
-        .boot_mode_pin(boot_mode),
+        .PSEL_SYSCTRL(PSEL_SYSCTRL),
+        .PADDR_SYSCTRL(PADDR_SYSCTRL),
+        .PWDATA_SYSCTRL(PWDATA_SYSCTRL),
+        .PSTRB_SYSCTRL(PSTRB_SYSCTRL),
+        .PWRITE_SYSCTRL(PWRITE_SYSCTRL),
+        .PENABLE_SYSCTRL(PENABLE_SYSCTRL),
+        .PRDATA_SYSCTRL(PRDATA_SYSCTRL),
+        .PREADY_SYSCTRL(PREADY_SYSCTRL)
+    );
+
+    // -------------------------------------------------------------------------
+    // 1b. SYSCTRL reset controller (as in riscv_soc_ahb; no debugger here)
+    // -------------------------------------------------------------------------
+    sysctrl_apb #(
+        .XLEN(XLEN),
+        .RESET_VECTOR_DEFAULT(32'h0000_1000)
+    ) u_sysctrl (
+        .PCLK(HCLK),
+        .ext_rst_n(ext_rst_n),
+        .PSEL(PSEL_SYSCTRL),
+        .PADDR(PADDR_SYSCTRL),
+        .PWDATA(PWDATA_SYSCTRL),
+        .PSTRB(PSTRB_SYSCTRL),
+        .PWRITE(PWRITE_SYSCTRL),
+        .PENABLE(PENABLE_SYSCTRL),
+        .PREADY(PREADY_SYSCTRL),
+        .PRDATA(PRDATA_SYSCTRL),
         .dbg_core_reset_i(1'b0),
-        .soft_core_rst_n(soft_core_rst_n)
+        .sys_rst_n_o(HRESETn),
+        .core_rst_n_o(core_rst_n),
+        .periph_rst_n_o(periph_rst_n),
+        .core_boot_dbg_o(),
+        .remap_en_o(remap_en),
+        .reset_vector_o(reset_vector)
     );
 
     // Tap internal peripheral interrupts from uncore for observation

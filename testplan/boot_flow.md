@@ -20,7 +20,7 @@
 | R3 | It holds CS low and reads a stream: magic `"BOOT"` (0x544F_4F42, little-endian), then chunks `{addr, size, data}`, then the end marker `{entry, 0}`; then releases CS and jumps to `entry`. |
 | R4 | Each chunk must lie entirely in IRAM (0x8000_0000–0x8000_7FFF) or DRAM (0x8001_0000–0x8001_7FFF), size ≤ 32 KB; otherwise error `0xE2`. |
 | R5 | A wrong magic gives error `0xE1`. Errors are written to 0x8001_7FFC; CS is released; the core spins; `a0` (magic) and `s0`/`s1` (address/size) stay readable through the debugger. |
-| R6 | The `boot_mode` strap is latched in SYSCTRL but the ROM ignores it; the stream decides the mode (mode 0: `[test]`; mode 1: `[ext ROM][test]`, the ext ROM at 0x8000_7C00 loads the test image). |
+| R6 | There is no boot-mode pin (removed in R12). The stream decides the mode (mode 0: `[test]`; mode 1: `[ext ROM][test]`, the ext ROM at 0x8000_7C00 loads the test image). |
 | R7 | A SoC reset never rewinds the partner: a reset during or after a boot reads whatever the partner sends next. |
 | R8 | The loader waits on the SPI RX-watermark interrupt bit before reading RXDATA once (work-around for the RXDATA read race found with the Pi model). |
 
@@ -39,8 +39,9 @@
 | B-E2E-9 | Mode-0 boot with a 5× slower Pi 4 (poll 1000 ns, latency 500 ns) | `s8b` | as s1 | R8 |
 | B-E2E-10 | Repeated system resets at random points of the boot, then a clean boot | `s9` (regression default `S9_RESETS=6`, `S9_SEED=1`; also passed locally with 8 resets, seed 7) | clean final boot with the full RAM oracle | 6.14 |
 | B-ROM-1 | The ROM table in `rom_ahb.sv` is the SPI loader | `check_rom` (prerequisite of every suite 09 run) | marker word present, else the suite stops with "run make -C software rom" | — |
-| B-SYS-1 | Strap 0, no partner: strap latched as 0; PC in ROM; CS went low; E1; `a0 = 0xFFFF_FFFF`; core stays in ROM | suite 05 `test_boot_sysctrl` test 1 | `[TB ERROR]`-free | 6.9 |
-| B-SYS-2 | Strap 1, partner with a 1-chunk stream built in the testbench: CS low, whole stream read, IMEM equals the 8 program words, program ran (scratchpad = 42), error word untouched | test 3 | as above | 6.10 |
+| B-SYS-1 | No partner (R12): the system reset is released 2 + 16 clocks after the pad, then the core and peripheral resets; PC in ROM; CS went low; E1; `a0 = 0xFFFF_FFFF`; core stays in ROM | suite 05 `test_boot_sysctrl` test 1 | `[TB ERROR]`-free, `REGRESSION SUMMARY: 26 PASSED` | 6.9 |
+| B-SYS-2 | Partner with a 1-chunk stream built in the testbench: CS low, whole stream read (after CS release), IMEM equals the program words, program ran (writes 42 to `0x8001_4000`), error word untouched | test 3 | as above | 6.10 |
+| B-SYS-3 | SYSCTRL reset controller (R12): SYS_ID, RESET_VEC default, POR flag; soft core reset pulse with RESET_VEC = IRAM reruns the program; peripheral reset holds the peripherals; remap | test 2 | as above | 6.2, 6.11 |
 | B-SOC-1/2 | Mode-0 and mode-1 stream boot in the UVM full-SoC environment (VIPs, protocol and liveness checkers active) | UVM 24, 25 (`soc_full_boot_test`) | `cpu_exec_monitor` sees `0x600DB007` | 6.9, 6.10 |
 | B-PI-1 | Pi slave protocol and core algorithm (host build, no Pi) | `make -C software/rpi4_spi_slave test` (`test/test_protocol.c`, `test/test_slave_core.c`) | unit assertions | — |
 | B-PI-2 | Real SoC SPI master RTL against a timed model of the Pi software slave, two images back to back, registered CS as on the FPGA | `software/rpi4_spi_slave/sim/tb_spi_pi_slave.sv` (`+SCKDIV +POLL +LAT`, `+OLD_RXPOLL` shows the RXDATA race) | stream received intact | R8 |
@@ -71,7 +72,7 @@ make -C software/rpi4_spi_slave test
 
 | # | Gap | Proposed action |
 |---|---|---|
-| G6-1 | Checklist 6.9 says "reaches main()" and 6.10 says "boot mode pin = 1: code fetched from the SPI flash model". With the stream ROM the strap is ignored and both modes come from the SPI partner. | Re-word the evidence for 6.9/6.10 to the stream boot (mode-0 and mode-1 streams), and state in the boot spec that the strap is informational (`changes_s3.md` §10.4.6). |
+| G6-1 | Checklist 6.9 says "reaches main()" and 6.10 says "boot mode pin = 1: code fetched from the SPI flash model". The boot pin was removed in R12; both modes come from the SPI partner. | Re-word the evidence for 6.9/6.10 to the stream boot (mode-0 and mode-1 streams), and state in the boot spec that there is no boot pin (`changes_s3.md` §14). |
 | G6-2 | No boot test uses a plain SPI NOR flash (the loader sends no `0x03` read command). | Only needed if the team decides the ROM must also boot from a bare flash (`changes_s3.md` §10.4.6 item 1); then add a flash-model scenario to suite 09. |
 | G6-3 | The Pi-side tests (B-PI-1, B-PI-2) are not part of `make regress`. | Add a `boot_partner` step (host tests + `tb_spi_pi_slave` run). |
 | G6-4 | No stream-corruption scenario inside the data (a flipped data bit is not detected by design: no checksum). | Document the limitation in the boot spec (`changes_s3.md` §10.4.6 item 3). |

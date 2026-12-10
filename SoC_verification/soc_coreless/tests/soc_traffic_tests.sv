@@ -5,7 +5,7 @@
 //
 //  soc_traffic_test_base : self-checking random AHB traffic. One transfer per operation:
 //      writes/reads to a pool of IRAM/DRAM words, writes/reads of RW peripheral registers,
-//      reads of unmapped holes (OKAY + 0xDEADC0DE), idle gaps. A reference model is kept;
+//      reads of unmapped holes (AHB ERROR + 0xDEADC0DE, R11), idle gaps. A reference model is kept;
 //      a result is compared only if no reset touched the transfer. After every system
 //      reset the register model returns to the reset values (so registers are checked
 //      right after each reset) and the RAM model is dropped (RAM storage is not reset).
@@ -33,9 +33,10 @@ class soc_traffic_test_base extends soc_check_test_base;
     bit        pool_valid[POOL];
 
     // RW registers exercised by the traffic: address, mask, reset value
-    bit [31:0] reg_addr [6] = '{32'h1008_0014, 32'h1006_000C, 32'h1000_0007, 32'h0C20_0000, 32'h1004_0050, 32'h0200_4004};
+    // R12: SYSCTRL RESET_VEC replaces the removed SCRATCHPAD (no core here: no side effect)
+    bit [31:0] reg_addr [6] = '{32'h1008_0004, 32'h1006_000C, 32'h1000_0007, 32'h0C20_0000, 32'h1004_0050, 32'h0200_4004};
     bit [31:0] reg_mask [6] = '{32'hFFFF_FFFF, 32'hFFFF_FFFF, 32'h0000_00FF, 32'h0000_0007, 32'h0000_0007, 32'hFFFF_FFFF};
-    bit [31:0] reg_reset[6] = '{32'h0,         32'h0,         32'h0,         32'h0,         32'h0,         32'hFFFF_FFFF};
+    bit [31:0] reg_reset[6] = '{32'h0000_1000, 32'h0,         32'h0,         32'h0,         32'h0,         32'hFFFF_FFFF};
     bit [31:0] reg_val  [6];
     bit        reg_valid[6];          // 0 after a write that overlapped a reset (value uncertain)
 
@@ -118,7 +119,10 @@ class soc_traffic_test_base extends soc_check_test_base;
         end else if (k < 95) begin                          // unmapped hole
             i = $urandom_range(0, 5);
             s.read_word(holes[i], got, resp);
-            if (quiet_since(r0, q0)) compare(got, 32'hDEAD_C0DE, $sformatf("unmapped 0x%08h", holes[i]));
+            if (quiet_since(r0, q0)) begin
+                compare(got, 32'hDEAD_C0DE, $sformatf("unmapped 0x%08h", holes[i]));
+                compare({31'd0, resp}, 32'd1, $sformatf("unmapped 0x%08h: ERROR response", holes[i]));
+            end
             else n_skipped++;
         end else begin                                      // idle gap
             clk($urandom_range(1, 12));
@@ -142,15 +146,15 @@ class soc_reset_traffic_test extends soc_traffic_test_base;
 
     task post_reset_checks(int round);
         string t = $sformatf("round %0d after reset:", round);
-        chk(32'h1008_0000, 32'h13, 32'h33, {t, " SYSCTRL RESET_CTRL = POR"});
+        chk(32'h1008_0000, 32'h10, 32'h33, {t, " SYSCTRL RESET_CTRL = POR"});
         chk(32'h1008_0018, 32'h1709_50C1, 32'hFFFF_FFFF, {t, " SYSCTRL SYS_ID"});
-        chk(32'h1008_0014, 32'h0, 32'hFFFF_FFFF, {t, " SYSCTRL SCRATCHPAD reset"});
+        chk(32'h1008_0004, 32'h0000_1000, 32'hFFFF_FFFF, {t, " SYSCTRL RESET_VEC reset"});
         chk(32'h1006_000C, 32'h0, 32'hFFFF_FFFF, {t, " GPIO OUTPUT_VAL reset"});
         chk(32'h0C20_0000, 32'h0, 32'hFFFF_FFFF, {t, " PLIC THRESHOLD reset"});
         chk(32'h1004_0050, 32'h0, 32'hFFFF_FFFF, {t, " SPI TXMARK reset"});
         chk(32'h0200_4004, 32'hFFFF_FFFF, 32'hFFFF_FFFF, {t, " CLINT MTIMECMPH reset"});
         chk8(32'h1000_0007, 8'h00, 8'hFF, {t, " UART SCR reset"});
-        chk(32'h4000_0000, 32'hDEAD_C0DE, 32'hFFFF_FFFF, {t, " unmapped read"});
+        chk_err(32'h4000_0000, {t, " unmapped read"});
         wr(32'h8001_7FF0, 32'hA000_0000 | round);
         chk(32'h8001_7FF0, 32'hA000_0000 | round, 32'hFFFF_FFFF, {t, " DRAM write/read"});
         wr(32'h8000_7FF0, 32'hB000_0000 | round);
@@ -188,6 +192,7 @@ class soc_reset_traffic_test extends soc_traffic_test_base;
                     end
                 end
             join
+            wait (!rst_vif.dut_reset);      // R12: system reset released 2 + 16 clocks after the pad
             clk(5);
             `uvm_info("TEST", $sformatf("round %0d: reset after %0d cycles, %0d cycles long%s",
                                         round, delay, len, dbl ? ", then a second reset" : ""), UVM_LOW)

@@ -47,7 +47,6 @@ xsim*.log
 fpga/build/*
 !fpga/build/.gitkeep
 fpga/vivado_project/
-schematics/rv32_core_schematic/
 *.xpr
 
 # 3. RTLvision Logs
@@ -216,3 +215,4 @@ vsim_stacktrace.vstf
 HANDOFF_s3.md
 changes_s3.md
 SoC_verification/regression_logs/
+urgent_fix.md

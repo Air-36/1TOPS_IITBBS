@@ -1,0 +1,34 @@
+QuestaSim-64 vlog 2023.4_5 Compiler 2025.06 Jun 12 2025
+Start time: 11:59:31 on Dec 10,2026
+vlog -sv -timescale 1ns/1ps -work work_af "+incdir+/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/main" "+incdir+/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components" /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/adder.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/ahbinterface.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/alu_decoder.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/alu.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/branching_unit.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/controller.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/csr_file.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/datapath.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/ebu.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/hazard.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/imm_extend.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/main_decoder.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/mux2.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/mux3.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/mux5.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/pl_reg_de.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/pl_reg_em.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/pl_reg_fd.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/pl_reg_mw.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/priv_decoder.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/reg_file.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/reset_ff.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/subword_unit.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/trap_unit.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/main/riscv_cpu.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/final_tests/02_pipeline_hazard_stress/testbench/tb_access_fault.sv 
+-- Compiling module adder
+-- Compiling module ahbinterface
+-- Compiling module alu_decoder
+-- Compiling module alu
+-- Compiling module branching_unit
+-- Compiling module controller
+-- Compiling module csr_file
+-- Compiling module datapath
+-- Compiling module ebu
+-- Compiling module hazard
+-- Compiling module imm_extend
+-- Compiling module main_decoder
+-- Compiling module mux2
+-- Compiling module mux3
+-- Compiling module mux5
+-- Compiling module pl_reg_de
+-- Compiling module pl_reg_em
+-- Compiling module pl_reg_fd
+-- Compiling module pl_reg_mw
+-- Compiling module priv_decoder
+-- Compiling module reg_file
+-- Compiling module reset_ff
+-- Compiling module subword_unit
+-- Compiling module trap_unit
+-- Compiling module riscv_cpu
+-- Compiling module tb_access_fault
+
+Top level modules:
+	tb_access_fault
+End time: 11:59:31 on Dec 10,2026, Elapsed time: 0:00:00
+Errors: 0, Warnings: 0

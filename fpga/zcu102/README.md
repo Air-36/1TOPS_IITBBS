@@ -26,12 +26,14 @@ this is a PL-only design, like the Basys 3 build.
 | Clock | 100 MHz W5 → MMCM → 50 MHz | `CLK_125` G21/F21 (125 MHz) → MMCM → **50 MHz** | U69 oscillator (fixed) |
 | Reset (btnC) | U18 | `CPU_RESET` AM13, active high | **SW20** "CPU_RESET" pushbutton |
 | dbg_sel (SW0) | V17 | `GPIO_DIP_SW0` AN14 | **SW13 position 1** (0 = UART, 1 = FT1248) |
-| boot_mode (SW1) | V16 | `GPIO_DIP_SW1` AP14 | **SW13 position 2** |
 | Debugger UART (HTerm) | USB-UART B18/A18 | CP2108 **channel 2** (PL side): `UART2_TXD_O_FPGA_RXD` E13 (FPGA RX), `UART2_RXD_I_FPGA_TXD` F13 (FPGA TX) | micro-USB **J83** |
 | App UART (UARTSin/out) | PMOD JA 1/2 | `PMOD1_0` D20 (in) / `PMOD1_1` E20 (out) | **J87.1 / J87.3** → USB-UART dongle |
+| App UART RTS# (out) / CTS# (in, pull-down) | PMOD JA 3/4 | `PMOD1_2` D22 / `PMOD1_3` E22 | **J87.5 / J87.7** (R13) |
+| App UART DTR# (out) / DSR# (in, pull-up) | PMOD JA 7/8 | `PMOD1_4` F20 / `PMOD1_5` G20 | **J87.2 / J87.4** (R13) |
+| App UART DCD# / RI# (in, pull-up) | PMOD JA 9/10 | `PMOD1_6` J20 / `PMOD1_7` J19 | **J87.6 / J87.8** (R13) |
 | SPI boot (to the Pico) | PMOD JC 1–4 | `PMOD0_0..3` A20/B20/A22/A21 | **J55.1 / .3 / .5 / .7** |
 | FT1248 | PMOD JB 1–4 | `PMOD0_4..7` B21/C21/C22/D21 | **J55.2 / .4 / .6 / .8** |
-| LEDs | LED0, LED1, LED15 | `GPIO_LED_0..7` | **DS37…DS44** (table below) |
+| LEDs | LED0, LED1, LED2, LED3, LED15 | `GPIO_LED_0..7` | **DS37…DS44** (table below) |
 
 **LEDs (`GPIO_LED_n`):**
 
@@ -40,7 +42,7 @@ this is a PL-only design, like the Basys 3 build.
 | 0 | Core halted (by the debugger, or auto-halt on a trap) | LED0 |
 | 1 | dbg_sel (SW13.1) | LED1 |
 | 2 | Debugger UART RX: blinks on each received byte, latches on `]` | LED15 |
-| 3 | boot_mode (SW13.2) | — |
+| 3 | 16550 OUT1# asserted (`MCR[2]`, R13). OUT2# has no LED on this board; it is ILA `probe2` bit 5 | LED2 (OUT1#); Basys LED3 = OUT2# |
 | 4 | Clock OK (MMCM locked) | — |
 | 5 | A trap happened since the last reset | — |
 | 6 | SPI activity (~200 ms blink while CS is asserted) | — |
@@ -99,7 +101,7 @@ Options:
    set the probes file to `output/tops_soc_zcu102.ltx`. Probes:
    - `probe0` = {SPI cs_n, mosi, miso, sclk, debugger UART rx/tx, app UART in/out};
    - `probe1` = PC;
-   - `probe2` = status {reset, clock locked, boot_mode, dbg_sel, trap seen, halted, TrapM}.
+   - `probe2` = status {reset, clock locked, 0 (was boot_mode), dbg_sel, trap seen, halted, TrapM}.
 
 ## 5. Caveats
 
@@ -128,7 +130,7 @@ Options:
   - ADP write/read-back of DMEM; LED2 on RX activity;
   - `C 0202`/`C 0102` → LED0;
   - CPU_RESET → banner again;
-  - SW13.2 → LED3, SYSCTRL strap latched, the boot ROM driving SPI on PMOD0, LED6;
+  - after reset the boot ROM drives SPI on PMOD0, LED6; LED3 stays off (no boot pin since R12);
   - SW13.1 → LED1;
   - app UART on PMOD1;
   - heartbeat.

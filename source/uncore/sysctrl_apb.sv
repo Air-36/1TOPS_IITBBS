@@ -1,22 +1,49 @@
 // =============================================================================
 // Module: sysctrl_apb
 // Project: 1TOPS RISC-V System-on-Chip
-// Purpose: System Control Block with APB Slave Interface:
-//          1. Synchronous Reset Control (POR, External, Software, Debugger)
-//          2. Boot Mode Pin Strap Sampling & Latching
-//          3. Programmable Reset Vector & ROM Address Remap Control
-//          4. Peripheral Clock Gating & Power Management
-//          5. System Identification & Diagnostics Scratchpad
+// Purpose: System Control = the SoC reset controller, with an APB register interface.
+//          Instantiated at the SoC top (riscv_soc_ahb), not inside the uncore, because it
+//          generates the resets of every block, including the uncore and the APB bridge.
+//
+//   Reset network (all outputs come straight from flops, no logic on any reset net):
+//     ext_rst_n (pad, asynchronous)
+//       -> sys_rst_n_o    system reset: asserted asynchronously with the pad, released
+//                         synchronously 2 + 16 clocks after the pad releases
+//                         (2-flop synchroniser + 16-cycle hold). Resets the debugger, the
+//                         AHB mux, the uncore fabric/memories, the core debug window, and
+//                         the registers of this block.
+//       -> core_rst_n_o   core reset = system reset OR debugger core reset (C 0201 / 0101)
+//                         OR a soft core reset pulse (RESET_CTRL[0]). Registered.
+//       -> periph_rst_n_o peripheral reset = system reset OR RESET_CTRL[1]. Registered.
+//                         Resets CLINT, PLIC, UART, SPI, GPIO (not SYSCTRL, not the core,
+//                         memories or debugger).
+//
+//   Registers (base 0x1008_0000):
+//     0x00 RESET_CTRL  [0] CORE_RST   W1: write 1 -> 16-cycle core reset pulse, then the core
+//                                     restarts at RESET_VEC. Reads 1 while the pulse runs.
+//                      [1] PERIPH_RST RW: 1 holds the peripherals in reset, 0 releases them.
+//                      [4] POR        W1C: set by every system (pad) reset.
+//                      [5] DBG        W1C: set by every debugger core reset.
+//                      reset value 0x0000_0010
+//     0x04 RESET_VEC   RW: first fetch after a system reset or a soft core reset
+//                      (a debugger core reset starts at DBG_RESET_PC instead). Reset value
+//                      RESET_VECTOR_DEFAULT (0x0000_1000, the boot ROM). Reset only by the
+//                      system reset, so a soft core reset uses the programmed value.
+//     0x0C REMAP_CTRL  [0] RW: 1 = IRAM aliased at 0x0000_0000-0x0000_7FFF, boot ROM hidden.
+//     0x18 SYS_ID      RO: 0x1709_50C1.
+//     other offsets    read 0xDEAD_BEEF, writes ignored.
+//   Removed 2026-12-10 (R12): BOOT_STATUS (0x08, boot strap), CLK_CTRL (0x10, clock gating
+//   mask), SCRATCHPAD (0x14). There are no boot pins in the SoC any more.
 // =============================================================================
 
-// `timescale 1ns / 1ps
-
 module sysctrl_apb #(
-    parameter XLEN = 32
+    parameter XLEN                 = 32,
+    parameter [31:0] RESET_VECTOR_DEFAULT = 32'h0000_1000
 )(
-    // APB Bus Interface
     input  logic                 PCLK,
-    input  logic                 PRESETn,
+    input  logic                 ext_rst_n,         // pad reset, active low, asynchronous
+
+    // APB Bus Interface (from the uncore AHB-to-APB bridge, slot 5)
     input  logic                 PSEL,
     input  logic [7:0]           PADDR,
     input  logic [XLEN-1:0]      PWDATA,
@@ -26,205 +53,153 @@ module sysctrl_apb #(
     output logic                 PREADY,
     output logic [XLEN-1:0]      PRDATA,
 
-    // External Physical Pin Straps
-    input  logic                 boot_mode_pin,
-
-    // External Reset & Debugger Hooks
+    // Debugger core reset request (level, from a debugger register: synchronous to PCLK)
     input  logic                 dbg_core_reset_i,
 
-    // Control Outputs to SoC Fabric & Core
-    output logic                 soft_core_rst_n_o,
-    output logic                 soft_periph_rst_n_o,
-    output logic                 boot_mode_latched_o,
-    output logic                 boot_mode_live_o,
+    // Reset network
+    output logic                 sys_rst_n_o,
+    output logic                 core_rst_n_o,
+    output logic                 periph_rst_n_o,
+    output logic                 core_boot_dbg_o,   // 1 = the last core reset came from the debugger
+
+    // Configuration
     output logic                 remap_en_o,
-    output logic [31:0]          reset_vector_o,
-    output logic [7:0]           clk_gate_mask_o
+    output logic [31:0]          reset_vector_o
 );
 
     // =========================================================================
     // Register Map Offsets
     // =========================================================================
-    localparam [7:0] REG_RESET_CTRL  = 8'h00; // [0] Soft Core Reset, [1] Soft Periph Reset, [4] POR, [5] DBG
-    localparam [7:0] REG_RESET_VEC   = 8'h04; // [31:0] Programmable Reset Vector (Default: 0x0000_1000)
-    localparam [7:0] REG_BOOT_STATUS = 8'h08; // [0] Latched Strap, [1] Live Pin Level
-    localparam [7:0] REG_REMAP_CTRL  = 8'h0C; // [0] ROM/RAM Remap Enable
-    localparam [7:0] REG_CLK_CTRL    = 8'h10; // [7:0] Clock Gating Enables
-    localparam [7:0] REG_SCRATCHPAD  = 8'h14; // [31:0] General Purpose R/W Scratchpad
-    localparam [7:0] REG_SYS_ID      = 8'h18; // [31:0] Read-Only SoC Identification Word
+    localparam [7:0] REG_RESET_CTRL  = 8'h00;
+    localparam [7:0] REG_RESET_VEC   = 8'h04;
+    localparam [7:0] REG_REMAP_CTRL  = 8'h0C;
+    localparam [7:0] REG_SYS_ID      = 8'h18;
 
     localparam [31:0] SYS_ID_VAL     = 32'h1709_50C1; // "1TOPS SOC 1"
 
     // =========================================================================
-    // 1. Reset Conditioning & Strap Sampling Circuit
+    // 1. System reset synchroniser: asynchronous assert, synchronous release
     // =========================================================================
-    // 2-stage synchronizer and 4-bit hold counter to guarantee clean,
-    // glitch-free de-assertion of the internal system reset.
     logic [1:0] rst_sync;
     logic [3:0] rst_hold_cnt;
-    logic       internal_rst_n;
+    logic       sys_rst_n_q;
 
-    always_ff @(posedge PCLK or negedge PRESETn) begin
-        if (!PRESETn) begin
-            rst_sync       <= 2'b00;
-            rst_hold_cnt   <= 4'd0;
-            internal_rst_n <= 1'b0;
+    always_ff @(posedge PCLK or negedge ext_rst_n) begin
+        if (!ext_rst_n) begin
+            rst_sync     <= 2'b00;
+            rst_hold_cnt <= 4'd0;
+            sys_rst_n_q  <= 1'b0;
         end else begin
             rst_sync <= {rst_sync[0], 1'b1};
             if (rst_sync[1]) begin
-                if (rst_hold_cnt < 4'd15) begin
-                    rst_hold_cnt   <= rst_hold_cnt + 1'b1;
-                    internal_rst_n <= 1'b0;
-                end else begin
-                    internal_rst_n <= 1'b1;
-                end
+                if (rst_hold_cnt != 4'hF) rst_hold_cnt <= rst_hold_cnt + 4'd1;
+                else                      sys_rst_n_q  <= 1'b1;
             end
         end
     end
 
-    // Boot Strap Latch:
-    // Tracks the external pin while in reset; latches and freezes on the rising
-    // edge of internal_rst_n, ensuring rock-solid stability during active execution.
-    logic strap_boot_mode_latched;
+    assign sys_rst_n_o = sys_rst_n_q;
 
-    always_ff @(posedge PCLK or negedge PRESETn) begin
-        if (!PRESETn) begin
-            strap_boot_mode_latched <= 1'b0;
-        end else if (!internal_rst_n) begin
-            strap_boot_mode_latched <= boot_mode_pin;
-        end
-    end
-
-    assign boot_mode_latched_o = strap_boot_mode_latched;
-    assign boot_mode_live_o    = boot_mode_pin;
-
-    // Latch reset cause indicators
-    logic por_occurred;
-    logic dbg_reset_occurred;
-
-    always_ff @(posedge PCLK or negedge PRESETn) begin
-        if (!PRESETn) begin
-            por_occurred       <= 1'b1;
-            dbg_reset_occurred <= 1'b0;
-        end else begin
-            if (dbg_core_reset_i) begin
-                dbg_reset_occurred <= 1'b1;
-            end else if (PSEL && PENABLE && PWRITE && (PADDR[7:0] == REG_RESET_CTRL) && PSTRB[0] && PWDATA[5]) begin
-                dbg_reset_occurred <= 1'b0; // Write 1 to clear DBG reset flag
-            end
-
-            if (PSEL && PENABLE && PWRITE && (PADDR[7:0] == REG_RESET_CTRL) && PSTRB[0] && PWDATA[4]) begin
-                por_occurred <= 1'b0; // Write 1 to clear POR flag
-            end
-        end
-    end
+    // APB write strobe
+    wire apb_wr = PSEL && PENABLE && PWRITE;
 
     // =========================================================================
-    // 2. Control & Configuration Registers
+    // 2. Control registers (reset by the system reset)
     // =========================================================================
-    logic        reg_soft_core_rst_n;
-    logic        reg_soft_periph_rst_n;
+    logic        reg_periph_rst;
     logic [31:0] reg_reset_vector;
     logic        reg_remap_en;
-    logic [7:0]  reg_clk_gate_mask;
-    logic [31:0] reg_scratchpad;
+    logic [3:0]  soft_core_cnt;      // soft core reset pulse: 16 cycles
+    logic        por_occurred;
+    logic        dbg_reset_occurred;
+    logic        core_boot_dbg_q;
 
-    // APB Write Handling
-    always_ff @(posedge PCLK or negedge PRESETn) begin
-        if (!PRESETn) begin
-            reg_soft_core_rst_n   <= 1'b1;              // Normal running
-            reg_soft_periph_rst_n <= 1'b1;              // Normal running
-            reg_reset_vector      <= 32'h0000_1000;     // Default: Boot ROM base
-            reg_remap_en          <= 1'b0;              // Default: Normal memory map
-            reg_clk_gate_mask     <= 8'hFF;             // Default: All peripheral clocks enabled
-            reg_scratchpad        <= 32'h0000_0000;
-        end else if (PSEL && PENABLE && PWRITE) begin
-            case (PADDR[7:0])
-                REG_RESET_CTRL: begin
-                    if (PSTRB[0]) begin
-                        reg_soft_core_rst_n   <= PWDATA[0];
-                        reg_soft_periph_rst_n <= PWDATA[1];
+    wire soft_core_trigger = apb_wr && (PADDR == REG_RESET_CTRL) && PSTRB[0] && PWDATA[0];
+    wire soft_core_active  = (soft_core_cnt != 4'd0);
+
+    always_ff @(posedge PCLK or negedge sys_rst_n_q) begin
+        if (!sys_rst_n_q) begin
+            reg_periph_rst     <= 1'b0;
+            reg_reset_vector   <= RESET_VECTOR_DEFAULT;
+            reg_remap_en       <= 1'b0;
+            soft_core_cnt      <= 4'd0;
+            por_occurred       <= 1'b1;
+            dbg_reset_occurred <= 1'b0;
+            core_boot_dbg_q    <= 1'b0;
+        end else begin
+            // soft core reset pulse
+            if (soft_core_trigger)     soft_core_cnt <= 4'hF;
+            else if (soft_core_active) soft_core_cnt <= soft_core_cnt - 4'd1;
+
+            // which source reset the core last (picks the first-fetch address)
+            if (dbg_core_reset_i)       core_boot_dbg_q <= 1'b1;
+            else if (soft_core_trigger) core_boot_dbg_q <= 1'b0;
+
+            // reset-cause flags (W1C)
+            if (dbg_core_reset_i)
+                dbg_reset_occurred <= 1'b1;
+            else if (apb_wr && (PADDR == REG_RESET_CTRL) && PSTRB[0] && PWDATA[5])
+                dbg_reset_occurred <= 1'b0;
+            if (apb_wr && (PADDR == REG_RESET_CTRL) && PSTRB[0] && PWDATA[4])
+                por_occurred <= 1'b0;
+
+            // RW registers
+            if (apb_wr) begin
+                case (PADDR)
+                    REG_RESET_CTRL: if (PSTRB[0]) reg_periph_rst <= PWDATA[1];
+                    REG_RESET_VEC: begin
+                        if (PSTRB[0]) reg_reset_vector[ 7: 0] <= PWDATA[ 7: 0];
+                        if (PSTRB[1]) reg_reset_vector[15: 8] <= PWDATA[15: 8];
+                        if (PSTRB[2]) reg_reset_vector[23:16] <= PWDATA[23:16];
+                        if (PSTRB[3]) reg_reset_vector[31:24] <= PWDATA[31:24];
                     end
-                end
-
-                REG_RESET_VEC: begin
-                    if (PSTRB[0]) reg_reset_vector[ 7: 0] <= PWDATA[ 7: 0];
-                    if (PSTRB[1]) reg_reset_vector[15: 8] <= PWDATA[15: 8];
-                    if (PSTRB[2]) reg_reset_vector[23:16] <= PWDATA[23:16];
-                    if (PSTRB[3]) reg_reset_vector[31:24] <= PWDATA[31:24];
-                end
-
-                REG_REMAP_CTRL: begin
-                    if (PSTRB[0]) reg_remap_en <= PWDATA[0];
-                end
-
-                REG_CLK_CTRL: begin
-                    if (PSTRB[0]) reg_clk_gate_mask <= PWDATA[7:0];
-                end
-
-                REG_SCRATCHPAD: begin
-                    if (PSTRB[0]) reg_scratchpad[ 7: 0] <= PWDATA[ 7: 0];
-                    if (PSTRB[1]) reg_scratchpad[15: 8] <= PWDATA[15: 8];
-                    if (PSTRB[2]) reg_scratchpad[23:16] <= PWDATA[23:16];
-                    if (PSTRB[3]) reg_scratchpad[31:24] <= PWDATA[31:24];
-                end
-
-                default: begin end
-            endcase
+                    REG_REMAP_CTRL: if (PSTRB[0]) reg_remap_en <= PWDATA[0];
+                    default: ;
+                endcase
+            end
         end
     end
 
-    // Register Outputs
-    assign soft_core_rst_n_o   = reg_soft_core_rst_n;
-    assign soft_periph_rst_n_o = reg_soft_periph_rst_n;
-    assign reset_vector_o      = reg_reset_vector;
-    assign remap_en_o          = reg_remap_en;
-    assign clk_gate_mask_o     = reg_clk_gate_mask;
+    // =========================================================================
+    // 3. Core and peripheral resets: registered, cleared asynchronously by the
+    //    system reset, set/released on the clock (no combinational reset logic)
+    // =========================================================================
+    logic core_rst_n_q;
+    logic periph_rst_n_q;
+
+    always_ff @(posedge PCLK or negedge sys_rst_n_q) begin
+        if (!sys_rst_n_q) begin
+            core_rst_n_q   <= 1'b0;
+            periph_rst_n_q <= 1'b0;
+        end else begin
+            core_rst_n_q   <= ~(dbg_core_reset_i | soft_core_active);
+            periph_rst_n_q <= ~reg_periph_rst;
+        end
+    end
+
+    assign core_rst_n_o    = core_rst_n_q;
+    assign periph_rst_n_o  = periph_rst_n_q;
+    assign core_boot_dbg_o = core_boot_dbg_q;
+    assign remap_en_o      = reg_remap_en;
+    assign reset_vector_o  = reg_reset_vector;
 
     // =========================================================================
-    // 3. APB Read Multiplexer
+    // 4. APB read multiplexer
     // =========================================================================
-    assign PREADY = 1'b1; // Zero-wait state single cycle peripheral response
+    assign PREADY = 1'b1; // zero-wait-state peripheral
 
     always_comb begin
         PRDATA = '0;
         if (PSEL) begin
-            case (PADDR[7:0])
-                REG_RESET_CTRL: begin
-                    PRDATA = {26'd0, dbg_reset_occurred, por_occurred, 2'b00,
-                              reg_soft_periph_rst_n, reg_soft_core_rst_n};
-                end
-
-                REG_RESET_VEC: begin
-                    PRDATA = reg_reset_vector;
-                end
-
-                REG_BOOT_STATUS: begin
-                    PRDATA = {30'd0, boot_mode_pin, strap_boot_mode_latched};
-                end
-
-                REG_REMAP_CTRL: begin
-                    PRDATA = {31'd0, reg_remap_en};
-                end
-
-                REG_CLK_CTRL: begin
-                    PRDATA = {24'd0, reg_clk_gate_mask};
-                end
-
-                REG_SCRATCHPAD: begin
-                    PRDATA = reg_scratchpad;
-                end
-
-                REG_SYS_ID: begin
-                    PRDATA = SYS_ID_VAL;
-                end
-
-                default: begin
-                    PRDATA = 32'hDEAD_BEEF;
-                end
+            case (PADDR)
+                REG_RESET_CTRL: PRDATA = {26'd0, dbg_reset_occurred, por_occurred, 2'b00,
+                                          reg_periph_rst, soft_core_active};
+                REG_RESET_VEC:  PRDATA = reg_reset_vector;
+                REG_REMAP_CTRL: PRDATA = {31'd0, reg_remap_en};
+                REG_SYS_ID:     PRDATA = SYS_ID_VAL;
+                default:        PRDATA = 32'hDEAD_BEEF;
             endcase
         end
     end
 
 endmodule
-

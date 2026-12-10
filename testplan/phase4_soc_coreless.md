@@ -44,7 +44,7 @@ Pass criteria: `UVM_ERROR : 0`, `UVM_FATAL : 0`, the test's own PASS line, no li
 | X-IP-1 | GPIO | `gpio_unit_test` (1) | reset values; output direction/value; input via GPIO VIP and APB read-back; rising-edge and falling-edge interrupts with W1C clear | 6.2, 6.4, 6.5 |
 | X-IP-2 | CLINT | `clint_unit_test` (2) | reset values; `mtime` counting; timer interrupt via `mtimecmp`; software interrupt via `msip` (IRQ VIP) | 6.2, 6.4, 6.5 |
 | X-IP-3 | PLIC | `plic_unit_test` (3) | reset values; disabled source masked; enable + claim; priority arbitration of simultaneous sources; threshold filtering | 6.2, 6.5 |
-| X-IP-4 | SYSCTRL | `sysctrl_unit_test` (4) | read-only `SYS_ID` (write ignored); scratchpad; reset vector register; remap control; clock-gate mask | 6.2, 6.11 |
+| X-IP-4 | SYSCTRL | `sysctrl_unit_test` (4) | read-only `SYS_ID` (write ignored); RESET_CTRL reset value and POR W1C; reset vector register; remap control; peripheral reset bit; soft core reset pulse self-clears; removed offsets 0x08/0x10/0x14 read `0xDEAD_BEEF` (R12) | 6.2, 6.11 |
 | X-IP-5 | 16550 UART | `uart_unit_test` (5) | LSR; scratchpad; baud divisor latches (DLAB); transmitter interrupt | 6.2, 6.4 |
 | X-IP-6 | SPI controller | `spi_unit_test` (6) | clock divider; chip select and mode registers; watermark and interrupt configuration | 6.2, 6.4 |
 
@@ -54,7 +54,7 @@ Pass criteria: `UVM_ERROR : 0`, `UVM_FATAL : 0`, the test's own PASS line, no li
 |---|---|---|---|---|
 | X-SOC-1 | Reset values through the fabric; empty accelerator socket reads 0 with OKAY; interrupt lines idle | `soc_reset_test` (7) | expected values | 6.2 |
 | X-SOC-2 | Single read/write to IRAM, DRAM and peripheral registers | `soc_ahb_single_rw_test` (8) | read-back | 6.6 |
-| X-SOC-3 | **Address decode**: every mapped window incl. its last word (11 windows), 27 holes (around the ROM, between and after the APB windows, around the EXT socket, the gap between the RAMs, past DRAM, top of memory), remap on and off | `soc_ahb_address_decode_test` (9) | mapped: data path to the right slave; hole: OKAY + `0xDEADC0DE`, writes dropped | **6.7** |
+| X-SOC-3 | **Address decode**: every mapped window incl. its last word (11 windows), 27 holes (around the ROM, between and after the APB windows, around the EXT socket, the gap between the RAMs, past DRAM, top of memory), remap on and off | `soc_ahb_address_decode_test` (9) | mapped: data path to the right slave, OKAY; hole: **AHB ERROR** on read and write (R11), read data `0xDEADC0DE`, writes dropped | **6.7** |
 | X-SOC-4 | GPIO through the fabric: output via AHB, input via GPIO VIP, edge interrupt | `soc_gpio_vip_test` (10) | pin values, interrupt line | 6.4, 6.5 |
 | X-SOC-5 | CLINT timer and software interrupt via AHB | `soc_clint_irq_test` (11) | IRQ VIP | 6.5 |
 | X-SOC-6 | Peripheral → PLIC → core input: GPIO pin 2 rising edge, threshold and enable masking, claim, complete, de-assertion after clearing the source | `soc_plic_irq_test` (12) | `MExtInt` line, claim ID | 6.5 |
@@ -82,7 +82,7 @@ make -C SoC_verification/unit_tests/gpio run
 
 | Covergroup | Items | Used for |
 |---|---|---|
-| `soc_bus_cg` (`soc_coverage.sv`) | slave target × read/write; transfer size; address region × read/write; unmapped read answered OKAY + `0xDEADC0DE` | 6.7, 6.15 (address map) |
+| `soc_bus_cg` (`soc_coverage.sv`) | slave target × read/write; transfer size; address region × read/write; unmapped access answered with ERROR (reads: `0xDEADC0DE`), crossed with read/write | 6.7, 6.15 (address map) |
 | `reg_read_cg`, `reg_write_cg` | every register read; every writable register written | 6.2 |
 | `sysctrl_cg`, `gpio_cg`, `clint_cg`, PLIC/UART/SPI groups, `spi_mode_cg` (SCKMODE × CSMODE) | field value classes (zero / all ones / some; enable and mode combinations; W1C) | 6.3 |
 
@@ -98,7 +98,7 @@ make -C SoC_verification/unit_tests/gpio run
 |---|---|---|---|
 | G4-1 | **UART RX is not driven by a VIP.** `uart_vip` is a monitor only; the Level 1 UART test checks registers and the TX interrupt. RX is exercised only through the 16550 internal loopback (suite 05 `test_uart`). | 6.4 asks for "TX and RX path for each peripheral against its VIP". | Add a driver to `uart_vip` and an RX phase (byte in → RBR, LSR.DR, RX interrupt, FIFO levels) to `uart_unit_test`. |
 | G4-2 | **SPI has no VIP.** SPI data transfer is checked by `soc_reg_all_test` (TX→RX loopback frames), the full-SoC flash model test (Phase 5) and the boot partner model (boot plan); the Level 1 SPI test checks registers only. | 6.4 is weaker for SPI. | Accept the slave models as the SPI "VIP" (state it in 6.4), or add a mode-0..3 SPI slave VIP to `unit_tests/spi`. |
-| G4-3 | The 6.7 criterion is "unmapped access returns the **defined error**"; the design answers OKAY + `0xDEADC0DE`. | Depends on the team/coach decision (`changes_s3.md` §10.4.3). | Keep X-SOC-3 as is (option A) or change its expectation to an AHB ERROR (options B/C). |
+| G4-3 | **Closed 2026-12-09 (R11):** unmapped accesses now get an AHB ERROR response; X-SOC-3, X-SOC-11 (`chk_err`), X-SOC-12..15 (traffic reads of holes) and suite 08 S11.1 expect it. | 6.7 can close once the G1 1.8 text says "ERROR" and the Questa/VCS run passes. | — |
 | G4-4 | Coverage percentages are not stored anywhere. | 6.3 and 6.15 need a number. | Run with coverage on the frozen RTL (VCS/urg, or Questa until the port) and archive the report under `SoC_verification/regression_logs/`. |
 | G4-6 | `soc_coreless/tb/apb_protocol_checker.sv` exists but the coreless top does not instantiate it, so APB rules are not checked in the Level 2 tests (the full-SoC top does instantiate its APB checker). | 6.6 evidence is weaker for the coreless runs. | Instantiate it in `tb_soc_coreless_top.sv`. |
 | G4-5 | Suite 04 checks the mux and bridge with 20–50 transfers per class, no functional coverage. | Low depth, but the same blocks see millions of transfers in X-SOC-12..15 and Phase 5. | Accept; mention in 6.6 evidence. |

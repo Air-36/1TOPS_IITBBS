@@ -105,13 +105,12 @@
 // System Controller Registers
 // -----------------------------------------------------------------------------
 // Offsets as in source/uncore/sysctrl_apb.sv (REG_*)
-#define SYSCTRL_RESET_CTRL  REG32(SYSCTRL_BASE + 0x0000) // [0] soft core reset, [1] soft periph reset, [4] POR, [5] DBG
+// R12: SYSCTRL is the reset controller only. BOOT_STATUS (0x08), CLK_CTRL (0x10) and
+// SCRATCHPAD (0x14) were removed; those offsets read 0xDEAD_BEEF.
+#define SYSCTRL_RESET_CTRL  REG32(SYSCTRL_BASE + 0x0000) // [0] W1: 16-cycle soft core reset pulse, [1] RW: 1 = peripherals in reset, [4] POR W1C, [5] DBG W1C
 #define SYSCTRL_SOFT_RESET  SYSCTRL_RESET_CTRL           // old name
-#define SYSCTRL_RESET_VEC   REG32(SYSCTRL_BASE + 0x0004) // programmable reset vector (default 0x0000_1000)
-#define SYSCTRL_BOOT_STATUS REG32(SYSCTRL_BASE + 0x0008) // [0] latched boot strap, [1] live pin
+#define SYSCTRL_RESET_VEC   REG32(SYSCTRL_BASE + 0x0004) // first fetch after a system / soft core reset (default 0x0000_1000)
 #define SYSCTRL_REMAP       REG32(SYSCTRL_BASE + 0x000C) // [0] ROM/RAM remap enable
-#define SYSCTRL_CLK_CTRL    REG32(SYSCTRL_BASE + 0x0010) // [7:0] clock gate enables (default 0xFF)
-#define SYSCTRL_SCRATCHPAD  REG32(SYSCTRL_BASE + 0x0014)
 #define SYSCTRL_SYS_ID      REG32(SYSCTRL_BASE + 0x0018) // read-only 0x170950C1
 
 // -----------------------------------------------------------------------------
@@ -169,7 +168,6 @@ static inline uint32_t read_csr_mepc(void) {
 // Test result helper
 static inline void pass_test(void) {
     REG32(MAILBOX_STATUS_ADDR) = STATUS_PASS;
-    SYSCTRL_SCRATCHPAD         = 0x1;
     REG32(TOHOST_ADDR)         = 0x1;
     while (1) {
         __asm__ volatile ("wfi");
@@ -178,7 +176,6 @@ static inline void pass_test(void) {
 
 static inline void fail_test(uint32_t err_code) {
     REG32(MAILBOX_STATUS_ADDR) = STATUS_FAIL;
-    SYSCTRL_SCRATCHPAD         = (err_code << 1) | 1;
     REG32(TOHOST_ADDR)         = (err_code << 1) | 1;
     while (1) {
         __asm__ volatile ("wfi");

@@ -27,7 +27,6 @@ source/components/imm_extend.v
 source/components/main_decoder.v
 source/components/mux2.v
 source/components/mux3.v
-// mux4.v: not instantiated anywhere, not part of the design (kept in source/ for reference)
 source/components/mux5.v
 source/components/pl_reg_de.v
 source/components/pl_reg_em.v

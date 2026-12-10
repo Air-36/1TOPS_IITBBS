@@ -26,8 +26,8 @@ The verification environment is architected in **three progressive verification 
    - **Cross-Compiled Bare-Metal Firmware**: Real C and RISC-V assembly programs (compiled using `xPack GNU RISC-V Embedded GCC`) run natively on the CPU.
    - **Interrupt Routing & Handling**: Core Local Interruptor (`MTimerInt` and `MSwInt`) and Platform-Level Interrupt Controller (`MExtInt` via GPIO/UART/SPI) are connected directly to the CPU's trap unit, exercising vector tables, ISRs, `mcause`, `mepc`, and `mret`.
    - **Peripheral Verification via VIPs**: While software runs on the core, external UVM VIPs (GPIO VIP, UART VIP Monitor, SPI Flash Behavioral Model, IRQ VIP Monitor) stimulate and observe peripheral pins concurrently.
-   - **Multi-Channel Verification Handshake**: Mailbox status signature (`0x8001_7FFC`), SysCtrl scratchpad (`0x1008_0014`), and TOHOST (`0x8000_1000`) provide deterministic pass/fail telemetry to the UVM testbench and scoreboard.
-   - **Dual Boot Modes**: Validates Boot Mode 0 (Internal ROM diagnostics) and Boot Mode 1 (SPI Flash Bootloader reading 32 bytes from external SPI Flash, remapping to IMEM, and jumping to execution).
+   - **Multi-Channel Verification Handshake**: Mailbox status signature (`0x8001_7FFC`) and TOHOST (`0x8000_1000`) (the SysCtrl scratchpad was removed in R12) provide deterministic pass/fail telemetry to the UVM testbench and scoreboard.
+   - **SPI Boot (both stream kinds)**: the generated boot ROM loads a `[test]` stream or an `[ext boot ROM][test]` stream from the SPI partner and runs it. There is no boot-mode pin (R12); the `test_boot_mode0/1` target names are kept.
 
 ```
 +-----------------------------------------------------------------------------------------------------------------------+
@@ -114,7 +114,7 @@ SoC_verification/
     │   └── elf2mems.py               # Pure Python ELF segment extractor -> Verilog $readmemh .mem
     ├── firmware/                     # Bare-Metal C Programs & Preloaded Images
     │   ├── Makefile                  # Cross-compilation rules using riscv-none-elf-gcc
-    │   ├── fw_boot_bringup.c         # Memory march, walking ones, scratchpad, accelerator socket
+    │   ├── fw_boot_bringup.c         # Memory march, walking ones, SYSCTRL RESET_VEC/SYS_ID, accelerator socket
     │   ├── fw_gpio_vip.c             # GPIO output driving + VIP input polling handshake
     │   ├── fw_uart_stream.c          # 16550 UART string transmission to UART VIP
     │   ├── fw_spi_loopback.c         # SPI Controller & Flash 0x03 byte read & verify
@@ -125,15 +125,15 @@ SoC_verification/
     │   └── fw_all_periph_suite.c     # Comprehensive master suite (all peripherals + IRQs)
     ├── tb/
     │   ├── tb_soc_full_top.sv        # Top module instantiating riscv_soc_ahb & all VIPs
-    │   ├── soc_ctrl_if.sv            # Test control interface (pass, fail, arm, boot_mode)
-    │   ├── cpu_exec_monitor.sv       # Monitors AHB writes for Mailbox, Scratchpad, TOHOST
+    │   ├── soc_ctrl_if.sv            # Test control interface (pass, fail, arm, boot stream kind)
+    │   ├── cpu_exec_monitor.sv       # Monitors AHB writes for Mailbox, TOHOST, boot result word
     │   ├── spi_flash_model.sv        # W25Q-series SPI Flash model with preloaded bootloader
     │   ├── ahb_protocol_checker.sv   # SVA protocol checkers for AHB bus
     │   └── apb_protocol_checker.sv   # SVA protocol checkers for APB bus
     ├── env/
     │   ├── soc_full_env.sv           # UVM Environment integrating GPIO, IRQ, UART VIPs
     │   ├── soc_full_scoreboard.sv    # Correlates CPU events, VIP transactions, IRQs, strings
-    │   ├── soc_full_coverage.sv      # Functional coverage for boot modes, IRQs, GPIO, UART
+    │   ├── soc_full_coverage.sv      # Functional coverage for boot flows, IRQs, GPIO, UART
     │   └── soc_full_env_pkg.sv       # Full SoC environment package
     └── tests/
         ├── soc_full_base_test.sv     # Base test with wait_for_completion and timeout logic
@@ -144,7 +144,7 @@ SoC_verification/
         ├── soc_full_clint_test.sv    # CLINT Timer and Software interrupt test
         ├── soc_full_plic_test.sv     # PLIC external interrupt routing test
         ├── soc_full_stress_test.sv   # Robustness under load & nested interrupt test
-        ├── soc_full_boot_test.sv     # Boot Mode 0 (Internal ROM) and Boot Mode 1 (SPI Flash)
+        ├── soc_full_boot_test.sv     # SPI boot: [test] stream and [ext boot ROM][test] stream
         ├── soc_full_suite_test.sv    # Comprehensive master integration test
         └── soc_full_tests_pkg.sv     # Full SoC tests package
 ```
@@ -162,7 +162,7 @@ SoC_verification/
 | **UART 16550** | `0x1000_0000` | `0x1000_0FFF` | APB | 16550-compatible Serial Controller (Byte-addressed) |
 | **SPI Controller** | `0x1004_0000` | `0x1004_0FFF` | APB | SPI Flash Controller (SiFive FU540 register model) |
 | **GPIO** | `0x1006_0000` | `0x1006_0FFF` | APB | 32-bit Bidirectional General-Purpose I/O |
-| **SysCtrl** | `0x1008_0000` | `0x1008_0FFF` | APB | System Reset, Boot Mode, Remap, Device ID (`0x170950C1`) |
+| **SysCtrl** | `0x1008_0000` | `0x1008_0FFF` | APB | Reset controller (resets, reset vector), Remap, Device ID (`0x170950C1`) |
 | **Accelerator Socket** | `0x3000_0000` | `0x30FF_FFFF` | AHB | Reserved for a future accelerator; empty (OKAY, reads 0) |
 | **Instruction RAM** | `0x8000_0000` | `0x8000_7FFF` | AHB | 32 KB High-speed SRAM for program instructions |
 | **Data RAM** | `0x8001_0000` | `0x8001_7FFF` | AHB | 32 KB High-speed SRAM for data, BSS, and stack |
@@ -191,13 +191,13 @@ SoC_verification/
 | `soc_clint_irq` | `make -C soc_coreless test_clint_irq` | End-to-end `MTimerInt` and `MSwInt` interrupt assertion and clearance through AHB. | **PASSED** |
 | `soc_plic_irq` | `make -C soc_coreless test_plic_irq` | Peripheral event (GPIO) routing through PLIC to `MExtInt` at SoC boundary and claim read. | **PASSED** |
 | `soc_remap` | `make -C soc_coreless test_remap` | Boot ROM address space (`0x0000_0000`) dynamically remapped to IRAM via SysCtrl register. | **PASSED** |
-| `soc_stress` | `make -C soc_coreless test_stress` | Concurrent traffic streams to IRAM, DRAM, SYSCTRL scratchpad, the accelerator socket, and asynchronous GPIO pin driving. | **PASSED** |
+| `soc_stress` | `make -C soc_coreless test_stress` | Concurrent traffic streams to IRAM, DRAM, SYSCTRL RESET_VEC, the accelerator socket, and asynchronous GPIO pin driving. | **PASSED** |
 | `soc_all` | `make -C soc_coreless test_all_suite` | Master regression test suite executing all 8 integration phases sequentially. | **PASSED** |
 
 ### Level 3: Full SoC with RISC-V CPU Core Tests (11 Tests)
 | Test Target | Test Target Command | Firmware Source | Key Scenarios Verified | Status |
 |:---|:---|:---|:---|:---:|
-| `full_bringup` | `make -C soc_full_core test_bringup` | `fw_boot_bringup.c` | Memory march (0x00, 0xFF, 0xAA, 0x55), walking ones/zeros, SysCtrl scratchpad, accelerator socket reads 0. | **PASSED** |
+| `full_bringup` | `make -C soc_full_core test_bringup` | `fw_boot_bringup.c` | Memory march (0x00, 0xFF, 0xAA, 0x55), walking ones/zeros, SysCtrl RESET_VEC read/write and SYS_ID, accelerator socket reads 0. | **PASSED** |
 | `full_gpio` | `make -C soc_full_core test_gpio` | `fw_gpio_vip.c` | Core drives GPIO outputs; VIP samples pins and returns sequence; 2-way handshake verified. | **PASSED** |
 | `full_uart` | `make -C soc_full_core test_uart` | `fw_uart_stream.c` | Core streams `"HELLO_1TOPS_RISCV_SOC_UART_OK\n"` to 16550 UART; UART VIP verifies string. | **PASSED** |
 | `full_spi` | `make -C soc_full_core test_spi` | `fw_spi_loopback.c` | Core issues command 0x03 to SPI Flash; reads 4 bytes (`13 05 a0 02`) from behavioral model. | **PASSED** |
@@ -205,8 +205,8 @@ SoC_verification/
 | `full_clint_sw` | `make -C soc_full_core test_clint_sw` | `fw_clint_sw_irq.c` | `msip` write fires `MSwInt`; CPU trap unit vectors to ISR, clears `msip`, executes `mret`. | **PASSED** |
 | `full_plic` | `make -C soc_full_core test_plic` | `fw_plic_gpio_irq.c` | GPIO bit 3 rising edge from VIP -> PLIC -> CPU `MExtInt` -> Core ISR claims ID 2 and completes. | **PASSED** |
 | `full_stress` | `make -C soc_full_core test_stress` | `fw_nested_irq_stress.c` | Intensive ALU & memory loops under continuous timer IRQs and software interrupts (27 IRQs verified). | **PASSED** |
-| `full_boot_mode0`| `make -C soc_full_core test_boot_mode0`| Boot ROM Mode 0 | CPU boots at `0x0000_1000`, executes internal diagnostics, writes PASS to Scratchpad & TOHOST. | **PASSED** |
-| `full_boot_mode1`| `make -C soc_full_core test_boot_mode1`| Boot ROM Mode 1 | CPU boots at `0x0000_1000`, issues SPI read to Flash, copies 32 bytes to IMEM, jumps & executes. | **PASSED** |
+| `full_boot_mode0`| `make -C soc_full_core test_boot_mode0`| SPI boot, stream [test] | CPU boots at `0x0000_1000`, the boot ROM loads the test image over SPI and runs it; PASS word `0x600DB007`. | **PASSED** |
+| `full_boot_mode1`| `make -C soc_full_core test_boot_mode1`| SPI boot, stream [ext ROM][test] | CPU boots at `0x0000_1000`, loads the second-stage ROM, which loads and runs the test image. | **PASSED** |
 | `full_suite` | `make -C soc_full_core test_suite` | `fw_all_periph_suite.c` | Master integration suite: accelerator socket + GPIO + UART (26 chars) + SPI Flash + Timer IRQ + PLIC IRQ. | **PASSED** |
 
 ---
