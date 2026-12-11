@@ -560,7 +560,8 @@ module riscv_soc_ahb #(
         .PWRITE_SYSCTRL(PWRITE_SYSCTRL),
         .PENABLE_SYSCTRL(PENABLE_SYSCTRL),
         .PRDATA_SYSCTRL(PRDATA_SYSCTRL),
-        .PREADY_SYSCTRL(PREADY_SYSCTRL)
+        .PREADY_SYSCTRL(PREADY_SYSCTRL),
+        .ACCELINTR(accel_irq) // Inside the uncore instantiation (Section 2):
     );
 
     // =========================================================================
@@ -654,8 +655,44 @@ module riscv_soc_ahb #(
     // No accelerator is fitted today: the socket answers every transfer at once with
     // OKAY and reads 0; writes are ignored. To fit an accelerator, instantiate it here on
     // HSELEXT/HADDR/HWDATA/HWRITE/HTRANS/HSIZE/HREADY and drive HREADYEXT/HRESPEXT/HRDATAEXT.
+    /*
     assign HREADYEXT = 1'b1;
     assign HRESPEXT  = 1'b0;
     assign HRDATAEXT = 32'h0000_0000;
+    */
+    
+    // =========================================================================
+    // 4. External AHB Slave / Accelerator Socket (0x3000_0000 - 0x30FF_FFFF)
+    // =========================================================================
+    
+    // Alongside the HSELEXT wires (around line 139):
+    wire        accel_irq;
+    
+    ahb_wrapper_rconvcotm #(
+        .MAX_CLAUSEN (140),
+        .MAX_CLASSN  (10),
+        .STALL_LIMIT (8)
+    ) u_rconvcotm_wrap (
+        .ahb_hclk      (HCLK),
+        .ahb_hresetn   (PERIPH_RESETn), // Allows SYSCTRL RESET_CTRL[1] soft reset (or use HRESETn)
+        .ahb_hsel      (HSELEXT),
+        .ahb_haddr16   (HADDR[15:0]),
+        .ahb_htrans    (HTRANS),
+        .ahb_hwrite    (HWRITE),
+        .ahb_hwdata    (HWDATA),
+        .ahb_hready    (HREADY),
+        .ahb_hreadyout (HREADYEXT),
+        .ahb_hrdata    (HRDATAEXT),
+        .ahb_hresp     (HRESPEXT),
+        // spyglass disable_block W287b
+        // SMD: Instance output port is not connected
+        // SJ: irq_result and irq_error are aggregated into irq_merged for the PLIC
+        .irq_result    (),
+        .irq_error     (),
+        // spyglass enable_block W287b
+        .irq_merged    (accel_irq)
+    );
+    
+    
 
 endmodule
