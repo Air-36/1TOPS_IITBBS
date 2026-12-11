@@ -206,7 +206,11 @@ def cmd_check(a):
     if not r or r.startswith("ERR"):
         hint = ""
         if r and ("ermission" in r or "denied" in r):
-            hint = " (no permission: add yourself to the 'dialout' group and log in again; see README)"
+            if os.name == "nt":
+                hint = (" (Windows: the COM port is in use: close HTerm / PuTTY / Arduino IDE or any "
+                        "other program that has it open)")
+            else:
+                hint = " (no permission: add yourself to the 'dialout' group and log in again; see README)"
         die("no answer from the Pi on %s: %s%s. Check: Pi powered and booted (banner "
             "'RPI4-SPI-SLAVE ready'), adapter TX->Pi pin 10, RX<-Pi pin 8, GND, 115200 baud."
             % (dev, r or "silence", hint))

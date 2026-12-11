@@ -114,10 +114,24 @@ make -C software host_images      # -> software/rpi4_spi_slave/host/images/*.bin
 
 ## Windows
 
-Install Python 3 from python.org, then in this folder:
-```
-py -m pip install -r requirements.txt
-py spi_host.py check
-py spi_host.py load images\step_test_mode0.bin
-```
-The adapter shows up as `COMn`. Give `--port COM5` if it is not picked automatically.
+Everything works on Windows. `spi_host.py` is plain Python and `pyserial`; `setup.bat` and `spi_host.bat` replace
+the Linux scripts.
+
+1. Install **Python 3** from python.org (tick "Add python.exe to PATH") and **Git for Windows**.
+2. The USB-UART adapter needs its driver. CP210x and FTDI usually install automatically; a CH340 may need the WCH
+   driver. Check Device Manager → Ports (COM & LPT): the adapter appears as `COMn`.
+3. In a Command Prompt:
+   ```
+   git clone -b bootrom-flow https://github.com/Air-36/1TOPS_IITBBS.git
+   cd 1TOPS_IITBBS\software\rpi4_spi_slave\host
+   setup.bat
+   spi_host check
+   spi_host load images\step_test_mode0.bin
+   spi_host stat
+   ```
+4. Windows lets only **one program** open a COM port at a time. Close HTerm, PuTTY or any terminal that has the
+   Pi's adapter open before running `spi_host`. HTerm on the ZCU102's own port (CP2108) is fine: that's a different
+   COM port.
+5. If the adapter is not picked automatically: `spi_host ports`, then `spi_host check --port COM5`.
+6. To verify the images after cloning (no `sha256sum` on Windows): `certutil -hashfile images\step_test_mode0.bin
+   SHA256` and compare with `images\SHA256SUMS`.

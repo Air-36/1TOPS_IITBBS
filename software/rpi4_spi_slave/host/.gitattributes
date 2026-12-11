@@ -1,0 +1,4 @@
+# Windows batch files need CRLF line endings, whatever core.autocrlf is set to
+*.bat text eol=crlf
+# boot images are binary
+*.bin binary
