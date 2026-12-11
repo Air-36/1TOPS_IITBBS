@@ -77,7 +77,10 @@ module uncore #(
     output logic                 PWRITE_SYSCTRL,
     output logic                 PENABLE_SYSCTRL,
     input  logic [XLEN-1:0]      PRDATA_SYSCTRL,
-    input  logic                 PREADY_SYSCTRL
+    input  logic                 PREADY_SYSCTRL,
+    
+    // Inside the uncore instantiation (Section 2):
+     input logic  		 ACCELINTR
 );
 
     // =========================================================================
@@ -334,7 +337,7 @@ module uncore #(
             .UARTIntr(UARTIntr),
             .GPIOIntr(GPIOIntr),
             .SPIIntr(SPIIntr),
-            .SDCIntr(1'b0),
+            .SDCIntr(ACCELINTR),
             .MExtInt(MExtInt)
         );
     end else begin : gen_no_plic
