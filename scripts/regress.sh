@@ -10,6 +10,10 @@
 #   LONG=1                                also run the 10 M-cycle UVM long runs (6.18)
 #   ONLY="suite02 uvm"                    run only the steps whose name contains a word
 #   LIST=1                                print the steps and exit
+#   SIM=questa|vcs                        simulator (default questa; vcs needs vcs/urg on PATH)
+#   COV=1                                 code + functional coverage of every step; databases in
+#                                         regression_logs/<date_time>/coverage_db, report by
+#                                         scripts/cov_report.py at the end (coverage_summary.md)
 #
 # Every step is judged by its exit code; every suite/UVM Makefile judges its simulations
 # from the logs (scripts/check_sim_log.sh), so a failing simulation can never print PASS.
@@ -28,6 +32,9 @@ SEEDS="${SEEDS:-1 2 3}"
 LONG="${LONG:-0}"
 STAMP="$(date +%Y%m%d_%H%M%S)"
 OUT="$REPO/regression_logs/$STAMP"
+SIM="${SIM:-questa}"
+COV="${COV:-0}"
+export SIM COV
 
 # step table: group | name | command
 STEPS=()
@@ -78,12 +85,25 @@ if [ "${LIST:-0}" = "1" ]; then
     exit 0
 fi
 
+if [ "$SIM" = "vcs" ]; then
+    command -v vcs >/dev/null 2>&1 || { echo "ERROR: vcs not found (load the Synopsys VCS environment first)"; exit 2; }
+    [ "$COV" = "1" ] && { command -v urg >/dev/null 2>&1 || { echo "ERROR: urg not found (VCS coverage reports)"; exit 2; }; }
+else
 if ! command -v vsim >/dev/null 2>&1; then
     # environment modules are a shell function: source the init script if needed
     [ -z "$(type -t module)" ] && [ -f /etc/profile.d/modules.sh ] && . /etc/profile.d/modules.sh
     module load mentor/questasim/2023.4_5 >/dev/null 2>&1 || true
 fi
 command -v vsim >/dev/null 2>&1 || { echo "ERROR: vsim not found (module load mentor/questasim/2023.4_5)"; exit 2; }
+fi
+# after the tool check (the shim calls the real tools found above):
+if [ "$SIM" = "vcs" ] || [ "$COV" = "1" ]; then
+    # every vlib/vlog/vsim of every step goes through scripts/simshim (scripts/sim.mk does the
+    # same for the Makefiles; the python runners look at SIM_SHIM_DIR)
+    export SIM_SHIM_DIR="$REPO/scripts/simshim"
+    export PATH="$SIM_SHIM_DIR:$PATH"
+    [ "$COV" = "1" ] && export COV_DIR="${COV_DIR:-$OUT/coverage_db}"
+fi
 
 if ! command -v riscv64-unknown-elf-gcc >/dev/null 2>&1 && \
    ! command -v riscv32-unknown-elf-gcc >/dev/null 2>&1 && \
@@ -97,7 +117,9 @@ SUMMARY="$OUT/regress_summary.txt"
 {
   echo "1TOPS SoC regression  $STAMP"
   echo "git: $(git -c safe.directory='*' log --oneline -1 2>/dev/null)  $(git -c safe.directory='*' status --porcelain 2>/dev/null | grep -c . ) uncommitted file(s)"
-  echo "simulator: $(vsim -version 2>/dev/null | head -1)"
+  if [ "$SIM" = "vcs" ]; then echo "simulator: $(vcs -ID 2>/dev/null | grep -m1 -i 'version')  (SIM=vcs)"
+  else echo "simulator: $(vsim -version 2>/dev/null | head -1)"; fi
+  [ "$COV" = "1" ] && echo "coverage: on, databases in ${COV_DIR#$REPO/}"
   echo "groups: $SETS   seeds: $SEEDS   long runs: $LONG"
   echo
   printf "%-8s %-26s %-6s %8s %6s  %s\n" GROUP STEP RESULT SECONDS XFAIL LOG
@@ -144,6 +166,13 @@ done
   elif [ $n_skip -ne 0 ]; then echo "REGRESSION INCOMPLETE: no failures, $n_skip step(s) not run"
   else echo "REGRESSION PASSED"; fi
 } >> "$SUMMARY"
+if [ "$COV" = "1" ]; then
+    # coverage of everything that ran (failing steps included: their holes are real)
+    python3 "$REPO/scripts/cov_report.py" --sim "$SIM" --cov-dir "$COV_DIR" --out "$OUT/coverage" \
+        > "$OUT/coverage_report.log" 2>&1 \
+        && echo "coverage: $OUT/coverage/coverage_summary.md" >> "$SUMMARY" \
+        || echo "coverage: report FAILED, see ${OUT#$REPO/}/coverage_report.log" >> "$SUMMARY"
+fi
 cp "$SUMMARY" "$REPO/regression_logs/latest_summary.txt"
 echo; tail -n 2 "$SUMMARY"; echo "summary: ${SUMMARY#$REPO/}"
 [ $n_fail -ne 0 ] && exit 1

@@ -203,3 +203,11 @@ clean:
 	rm -rf work transcript *.wlf
 	$(MAKE) -C $(FW_DIR) clean
 
+# Simulator / coverage switch: SIM=questa|vcs, COV=0|1 (scripts/sim.mk). Kept last:
+# including it changes $(lastword $(MAKEFILE_LIST)), which the lines above use.
+include $(dir $(lastword $(MAKEFILE_LIST)))../../scripts/sim.mk
+# SIM=vcs or COV=1: the scripts/simshim tools instead of plain Questa
+ifeq ($(SIM_SHIM_ON),1)
+VSIM_CMD      := $(VSIM)
+VLOG_CMD      := $(VLOG)
+endif

@@ -44,6 +44,7 @@ SPIKE_SEARCH_DIRS = [
     "/home/23EC01009/cvw/1tops_soc/1tops_iitbbs/spike_iss/install/bin",
 ]
 QUESTA_SEARCH_DIRS = [
+    os.environ.get("SIM_SHIM_DIR", ""),   # SIM=vcs / COV=1: scripts/simshim (scripts/sim.mk)
     os.environ.get("QUESTA_HOME", ""),
     "/cad/mentor/questa_sim-2023.4_5/questasim/bin",
     "/cad/mentor/questa_sim-2023.4_5/bin",

@@ -53,7 +53,7 @@ All benches compile the RTL in place from `source/components/` (no copies).
 ```bash
 make -C unit_verification                    # all 5 UVM units, seeds 1 2 3
 make -C unit_verification alu SEEDS="1 2 3 4 5"
-make -C unit_verification COV=1              # code + functional coverage -> cov/report.txt
+make -C unit_verification COV=1 [SIM=vcs]    # code + functional coverage -> coverage_db/; make cov_report
 make -C source/final_tests/01_core_modules test_all
 ```
 
@@ -61,7 +61,7 @@ make -C source/final_tests/01_core_modules test_all
 
 - `unit_uvm`: PASS, seeds 1–3, all 5 units (`regression_logs/20261207_211356/unit_uvm.log`).
 - `suite01_core_modules`: PASS, 5 benches, incl. the exhaustive decoder check (1,557,092 words, 0 errors).
-- Coverage: `COV=1` exists (Questa `+cover=bcesf`, merged UCDB), but no coverage report has been archived yet (4.9 comment "coverage report to be done").
+- Coverage: `COV=1` goes through the common coverage flow (scripts/sim.mk, Questa or VCS; coverage_impl.md). No coverage report has been archived yet (4.9 comment "coverage report to be done"). The ALU corner crosses (G1-2/G1-3) and the size × offset matrix (G1-5) are now also measured at core level (`core_cov`: `cg_alu_r`, `cg_shift`, `cg_ldst`).
 
 ## 6. Gaps found while writing this plan
 

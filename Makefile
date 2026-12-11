@@ -2,7 +2,7 @@
 # 1TOPS RISC-V SoC Master Makefile
 # =============================================================================
 
-.PHONY: all help regress regress_list test_all test_subsystems clean clean-all software \
+.PHONY: all help regress regress_list cov_report cov_clean test_all test_subsystems clean clean-all software \
         test_01_core_modules test_02_pipeline_hazard test_03_cpu_core_arch \
         test_04_bus_fabric test_05_peripherals test_06_debugger test_07_benchmarks
 
@@ -18,6 +18,9 @@ help:
 	@echo "                                  standard core tests + UVM (QuestaSim). Options:"
 	@echo "                                  SETS='unit suites random std uvm' SEEDS='1 2 3' LONG=1 ONLY=word"
 	@echo "   make regress_list            - List the regression steps without running them"
+	@echo "   make regress COV=1 [SIM=vcs] - The same with code + functional coverage (coverage_impl.md)"
+	@echo "   make cov_report [SIM=vcs]    - Merge + report coverage_db/ (runs made with COV=1)"
+	@echo "   make cov_clean               - Delete coverage_db/"
 	@echo "   make test_all                - Run all 7 complete subsystem verification suites"
 	@echo "   make test_01_core_modules    - Subsystem 1: Core Datapath & ALU"
 	@echo "   make test_02_pipeline_hazard - Subsystem 2: Microarchitectural Stress & SVA"
@@ -37,6 +40,16 @@ regress:
 
 regress_list:
 	@LIST=1 bash scripts/regress.sh
+
+# Coverage (coverage_impl.md): any flow run with COV=1 (and SIM=questa|vcs) writes its
+# databases to COV_DIR (default coverage_db/); cov_report merges and reports them per
+# checklist item. make regress COV=1 keeps its own databases under regression_logs/.
+SIM ?= questa
+cov_report:
+	@python3 scripts/cov_report.py --sim $(SIM) $(if $(COV_DIR),--cov-dir $(COV_DIR))
+
+cov_clean:
+	rm -rf coverage_db
 
 # 1. Bare-metal Software Compilation
 software:

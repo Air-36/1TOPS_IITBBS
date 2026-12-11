@@ -30,9 +30,10 @@ OBJCOPY = _rv_tool("objcopy")
 OBJDUMP = _rv_tool("objdump")
 NM = _rv_tool("nm")
 
-VSIM = shutil.which("vsim") or "/cad/mentor/questa_sim-2023.4_5/questasim/bin/vsim"
-VLOG = shutil.which("vlog") or "/cad/mentor/questa_sim-2023.4_5/questasim/bin/vlog"
-VLIB = shutil.which("vlib") or "/cad/mentor/questa_sim-2023.4_5/questasim/bin/vlib"
+_SHIM = os.environ.get("SIM_SHIM_DIR", "")   # SIM=vcs / COV=1: scripts/simshim (scripts/sim.mk)
+VSIM = (_SHIM and os.path.join(_SHIM, "vsim")) or shutil.which("vsim") or "/cad/mentor/questa_sim-2023.4_5/questasim/bin/vsim"
+VLOG = (_SHIM and os.path.join(_SHIM, "vlog")) or shutil.which("vlog") or "/cad/mentor/questa_sim-2023.4_5/questasim/bin/vlog"
+VLIB = (_SHIM and os.path.join(_SHIM, "vlib")) or shutil.which("vlib") or "/cad/mentor/questa_sim-2023.4_5/questasim/bin/vlib"
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.dirname(os.path.dirname(SCRIPT_DIR))
