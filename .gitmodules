@@ -1,3 +1,6 @@
 [submodule "tools/riscv-arch-test"]
 	path = tools/riscv-arch-test
 	url = https://github.com/riscv-non-isa/riscv-arch-test
+[submodule "rconvcotm"]
+	path = rconvcotm
+	url = https://github.com/agstark01/1-TOPS-Accelerator.git
