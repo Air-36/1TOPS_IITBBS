@@ -61,11 +61,9 @@ module riscv_soc_ahb #(
     output            ft1248_clk,      // SCLK output to FT232H
     output            ft1248_ss_n,     // SS# output to FT232H
     input             ft1248_miso,     // MISO / RXF# input (idle HIGH)
-    // spyglass disable_block STARC05-2.5.1.2 STARC-2.5.1.2 LogicInTriEnable TristatePort-ML
-    // SMD: Tristate port detected on top level
-    // SJ: External FT1248 bidirectional PMOD pad connected to package pin
-    inout      [0:0]  ft1248_miosio,   // Bidirectional MIOSIO data bus
-    // spyglass enable_block STARC05-2.5.1.2 STARC-2.5.1.2 LogicInTriEnable TristatePort-ML
+    input  [FT_WIDTH-1:0] ft1248_miosio_i,  // MIOSIO input data from pad
+    output [FT_WIDTH-1:0] ft1248_miosio_o,  // MIOSIO output data to pad
+    output [FT_WIDTH-1:0] ft1248_miosio_oe, // MIOSIO output enable (1 = drive)
     output            core_halted_led  // LED output indicating core is halted
 );
 
@@ -164,6 +162,7 @@ module riscv_soc_ahb #(
     wire        dbg_sel_safe      = dbg_sel;
     wire        uart_rx_safe      = uart_rx;
     wire        ft1248_miso_safe  = ft1248_miso;
+    wire [FT_WIDTH-1:0] ft1248_miosio_i_safe = ft1248_miosio_i;
 `elsif SYNTHESIS
     wire [31:0] gpio_in_safe      = GPIOIN;
     wire        uart_sin_safe     = UARTSin;
@@ -175,6 +174,7 @@ module riscv_soc_ahb #(
     wire        dbg_sel_safe      = dbg_sel;
     wire        uart_rx_safe      = uart_rx;
     wire        ft1248_miso_safe  = ft1248_miso;
+    wire [FT_WIDTH-1:0] ft1248_miosio_i_safe = ft1248_miosio_i;
 `elsif VERILATOR
     wire [31:0] gpio_in_safe      = GPIOIN;
     wire        uart_sin_safe     = UARTSin;
@@ -186,6 +186,7 @@ module riscv_soc_ahb #(
     wire        dbg_sel_safe      = dbg_sel;
     wire        uart_rx_safe      = uart_rx;
     wire        ft1248_miso_safe  = ft1248_miso;
+    wire [FT_WIDTH-1:0] ft1248_miosio_i_safe = ft1248_miosio_i;
 `else
     // synthesis translate_off
     wire [31:0] gpio_in_safe      = (GPIOIN  === 32'bzzzz_zzzz_zzzz_zzzz_zzzz_zzzz_zzzz_zzzz || GPIOIN === 32'bxxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx) ? 32'd0 : GPIOIN;
@@ -199,6 +200,7 @@ module riscv_soc_ahb #(
     wire        dbg_sel_safe      = (dbg_sel === 1'bz || dbg_sel === 1'bx) ? 1'b0 : dbg_sel;
     wire        uart_rx_safe      = (uart_rx === 1'bz || uart_rx === 1'bx) ? 1'b1 : uart_rx;
     wire        ft1248_miso_safe  = (ft1248_miso === 1'bz || ft1248_miso === 1'bx) ? 1'b1 : ft1248_miso;
+    wire [FT_WIDTH-1:0] ft1248_miosio_i_safe = (ft1248_miosio_i === {FT_WIDTH{1'bz}} || ft1248_miosio_i === {FT_WIDTH{1'bx}}) ? {FT_WIDTH{1'b1}} : ft1248_miosio_i;
     // synthesis translate_on
 `endif
 
@@ -224,20 +226,6 @@ module riscv_soc_ahb #(
     wire        ahb_ft_clkdiv_we;
     wire [ 7:0] ahb_ft_clkdiv_val;
 
-    // Top-Level Bidirectional I/O Pad Interface for FT1248
-    wire [FT_WIDTH-1:0] dbg_ft1248_miosio_o;
-    wire [FT_WIDTH-1:0] dbg_ft1248_miosio_oe;
-
-    // spyglass disable_block STARC05-2.5.1.2 STARC-2.5.1.2 LogicInTriEnable SigAssignZ-ML TristatePort-ML W444
-    // SMD: Tristate buffer and Z assignment detected on bidirectional pad
-    // SJ: External FT1248 bidirectional PMOD pad driven by on-chip transceiver output enable
-    wire [FT_WIDTH-1:0] dbg_ft1248_miosio_i = ft1248_miosio;
-    wire                ft1248_oe           = dbg_ft1248_miosio_oe[0];
-    wire                ft1248_out          = dbg_ft1248_miosio_o[0];
-
-    assign ft1248_miosio[0] = ft1248_oe ? ft1248_out : 1'bz;
-    // spyglass enable_block STARC05-2.5.1.2 STARC-2.5.1.2 LogicInTriEnable SigAssignZ-ML TristatePort-ML W444
-
     // 1. Dual-Protocol Hardware Debugger Subsystem (UART + FT1248)
     riscv_debugger_top #(
         .CLK_FREQ(CLK_FREQ),
@@ -254,9 +242,9 @@ module riscv_soc_ahb #(
         .ft1248_clk(ft1248_clk),
         .ft1248_ss_n(ft1248_ss_n),
         .ft1248_miso(ft1248_miso_safe),
-        .ft1248_miosio_o(dbg_ft1248_miosio_o),
-        .ft1248_miosio_oe(dbg_ft1248_miosio_oe),
-        .ft1248_miosio_i(dbg_ft1248_miosio_i),
+        .ft1248_miosio_o(ft1248_miosio_o),
+        .ft1248_miosio_oe(ft1248_miosio_oe),
+        .ft1248_miosio_i(ft1248_miosio_i_safe),
         .core_halt_o(dbg_core_halt),
         .core_reset_o(dbg_core_reset),
         .core_halted_i(dbg_core_halt_status),

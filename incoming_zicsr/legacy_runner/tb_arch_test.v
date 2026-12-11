@@ -42,7 +42,9 @@ module tb_arch_test;
         .ft1248_clk(),
         .ft1248_ss_n(),
         .ft1248_miso(1'b1),
-        .ft1248_miosio(),
+        .ft1248_miosio_i(1'b1),
+        .ft1248_miosio_o(),
+        .ft1248_miosio_oe(),
         .core_halted_led()
     );
 

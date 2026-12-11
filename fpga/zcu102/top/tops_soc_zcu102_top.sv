@@ -392,9 +392,18 @@ module tops_soc_zcu102_top #(
     .ft1248_clk       (PMOD0_4),
     .ft1248_ss_n      (PMOD0_5),
     .ft1248_miso      (PMOD0_6),
-    .ft1248_miosio    (PMOD0_7),
+    .ft1248_miosio_i  (ft1248_miosio_i),
+    .ft1248_miosio_o  (ft1248_miosio_o),
+    .ft1248_miosio_oe (ft1248_miosio_oe),
     .core_halted_led  (led_core_halted)
   );
+
+  // Bidirectional I/O tristate mux for FT1248 MIOSIO pad (PMOD0_7)
+  wire ft1248_miosio_i;
+  wire ft1248_miosio_o;
+  wire ft1248_miosio_oe;
+  assign PMOD0_7         = ft1248_miosio_oe ? ft1248_miosio_o : 1'bz;
+  assign ft1248_miosio_i = PMOD0_7;
 
 `ifdef ZCU102_ILA
   // -------------------------------------------------------------------------

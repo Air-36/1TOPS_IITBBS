@@ -34,11 +34,11 @@ module sysctrl_cov (
     cp_vec_partial: coverpoint partial iff (wr && r == SR_VEC) { bins byte_strobed = {1}; }
   endgroup
 
-  covergroup cg_ctl with function sample(bit soft, bit prst_on, bit prst_off, bit remap_on, bit remap_off,
+  covergroup cg_ctl with function sample(bit soft_rst, bit prst_on, bit prst_off, bit remap_on, bit remap_off,
                                          bit w1c_por, bit w1c_dbg, bit dbg_rst, bit dbgboot_clr);
     option.per_instance = 1;
     option.name = "sysctrl_controls";
-    cp_soft:      coverpoint soft      { bins hit = {1}; }      // soft core reset pulse
+    cp_soft:      coverpoint soft_rst  { bins hit = {1}; }      // soft core reset pulse
     cp_prst_on:   coverpoint prst_on   { bins hit = {1}; }      // peripherals held in reset
     cp_prst_off:  coverpoint prst_off  { bins hit = {1}; }      // ... and released
     cp_remap_on:  coverpoint remap_on  { bins hit = {1}; }
@@ -49,8 +49,13 @@ module sysctrl_cov (
     cp_dbgboot_clr: coverpoint dbgboot_clr { bins hit = {1}; }  // soft reset after a debugger reset
   endgroup
 
-  cg_acc u_cg_acc = new();
-  cg_ctl u_cg_ctl = new();
+  cg_acc u_cg_acc;
+  cg_ctl u_cg_ctl;
+
+  initial begin
+    u_cg_acc = new();
+    u_cg_ctl = new();
+  end
 
   logic        crst_d, prst_d, remap_d, por_d, dflag_d, dbg_d, boot_d, soft_pending;
   int unsigned low_cnt;

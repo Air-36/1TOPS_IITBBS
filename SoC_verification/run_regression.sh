@@ -28,6 +28,14 @@ if ! command -v vsim &> /dev/null; then
     module load mentor/questasim/2023.4_5 2>/dev/null || true
 fi
 
+# Ensure RISC-V GCC is available and build soc_full_core firmware (.mem) if needed
+if ! command -v riscv64-unknown-elf-gcc >/dev/null 2>&1 && \
+   ! command -v riscv32-unknown-elf-gcc >/dev/null 2>&1 && \
+   ! command -v riscv-none-elf-gcc >/dev/null 2>&1; then
+    module load riscv32/riscv32 2>/dev/null || true
+fi
+make -C soc_full_core firmware >/dev/null
+
 TOTAL_TESTS=0
 PASSED_TESTS=0
 FAILED_TESTS=0

@@ -312,8 +312,17 @@ module tops_soc_fpga_top #(
     .ft1248_clk       (ft1248_clk),
     .ft1248_ss_n      (ft1248_ss_n),
     .ft1248_miso      (ft1248_miso),
-    .ft1248_miosio    (ft1248_miosio),
+    .ft1248_miosio_i  (ft1248_miosio_i),
+    .ft1248_miosio_o  (ft1248_miosio_o),
+    .ft1248_miosio_oe (ft1248_miosio_oe),
     .core_halted_led  (led_core_halted)
   );
+
+  // Bidirectional I/O tristate mux for FT1248 MIOSIO pad
+  wire [FT_WIDTH-1:0] ft1248_miosio_i;
+  wire [FT_WIDTH-1:0] ft1248_miosio_o;
+  wire [FT_WIDTH-1:0] ft1248_miosio_oe;
+  assign ft1248_miosio[0]   = ft1248_miosio_oe[0] ? ft1248_miosio_o[0] : 1'bz;
+  assign ft1248_miosio_i[0] = ft1248_miosio[0];
 
 endmodule

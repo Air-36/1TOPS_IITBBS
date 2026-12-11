@@ -12,10 +12,11 @@ Z0 !s99 nomlopt
 cModel Technology
 Z1 d/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/final_tests/02_pipeline_hazard_stress/testbench
 T_opt
-!s110 1796917747
-VNeAZKzSzkf=>cPc`P<f1@2
+!s110 1797003460
+V3LUej=HD9eQQP^B2h4]BI1
 04 15 4 work tb_access_fault fast 0
-=1-000ae431a4f1-6b1ac9f3-19240-25716e
+04 13 4 work cov_bind_core fast 0
+=1-000ae431a4f1-6b1c18c4-176b2-8d09c
 R0
 !s12f OEM100
 !s12b OEM100
@@ -25,12 +26,12 @@ Z2 tCvgOpt 0
 n@_opt
 OL;O;2023.4_5;77
 vadder
-Z3 2/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/adder.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/ahbinterface.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/alu_decoder.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/alu.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/branching_unit.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/controller.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/csr_file.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/datapath.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/ebu.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/hazard.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/imm_extend.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/main_decoder.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/mux2.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/mux3.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/mux5.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_de.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_em.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_fd.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_mw.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/priv_decoder.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/reg_file.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/reset_ff.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/subword_unit.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/trap_unit.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/main/riscv_cpu.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/final_tests/02_pipeline_hazard_stress/testbench/tb_access_fault.sv
+Z3 2/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/adder.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/ahbinterface.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/alu_decoder.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/alu.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/branching_unit.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/controller.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/csr_file.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/datapath.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/ebu.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/hazard.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/imm_extend.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/main_decoder.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/mux2.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/mux3.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/mux5.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_de.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_em.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_fd.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_mw.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/priv_decoder.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/reg_file.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/reset_ff.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/subword_unit.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/trap_unit.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/main/riscv_cpu.v
 Z4 DXx6 sv_std 3 std 0 22 9oUSJO;AeEaW`l:M@^WG92
-Z5 !s110 1796917746
+Z5 !s110 1797003459
 !i10b 1
 !s100 h@`SaC:4MfK:ID?dzj0`_1
-I>mg@aW3S;ZaY5W1BhYUmB3
+I2oL;]H=9m^zZSU7Y_h:lD3
 S1
 R1
 Z6 w1794231671
@@ -43,12 +44,13 @@ Z9 OL;L;2023.4_5;77
 r1
 !s85 0
 31
-Z10 !s108 1796917746.000000
-Z11 !s107 /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/final_tests/02_pipeline_hazard_stress/testbench/tb_access_fault.sv|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/main/riscv_cpu.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/trap_unit.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/subword_unit.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/reset_ff.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/reg_file.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/priv_decoder.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_mw.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_fd.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_em.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_de.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/mux5.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/mux3.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/mux2.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/main_decoder.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/imm_extend.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/hazard.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/ebu.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/datapath.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/csr_file.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/controller.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/branching_unit.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/alu.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/alu_decoder.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/ahbinterface.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/adder.v|
-Z12 !s90 -sv|-timescale|1ns/1ps|-work|work_af|+incdir+/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/main|+incdir+/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/adder.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/ahbinterface.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/alu_decoder.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/alu.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/branching_unit.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/controller.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/csr_file.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/datapath.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/ebu.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/hazard.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/imm_extend.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/main_decoder.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/mux2.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/mux3.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/mux5.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_de.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_em.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_fd.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_mw.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/priv_decoder.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/reg_file.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/reset_ff.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/subword_unit.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/trap_unit.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/main/riscv_cpu.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/final_tests/02_pipeline_hazard_stress/testbench/tb_access_fault.sv|
+Z10 !s108 1797003459.000000
+Z11 !s107 /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/main/riscv_cpu.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/trap_unit.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/subword_unit.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/reset_ff.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/reg_file.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/priv_decoder.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_mw.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_fd.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_em.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_de.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/mux5.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/mux3.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/mux2.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/main_decoder.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/imm_extend.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/hazard.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/ebu.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/datapath.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/csr_file.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/controller.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/branching_unit.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/alu.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/alu_decoder.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/ahbinterface.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/adder.v|
+Z12 !s90 -sv|-timescale|1ns/1ps|-work|work_af|+incdir+/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/main|+incdir+/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components|+cover=bcestf|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/adder.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/ahbinterface.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/alu_decoder.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/alu.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/branching_unit.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/controller.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/csr_file.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/datapath.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/ebu.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/hazard.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/imm_extend.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/main_decoder.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/mux2.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/mux3.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/mux5.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_de.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_em.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_fd.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_mw.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/priv_decoder.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/reg_file.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/reset_ff.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/subword_unit.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/trap_unit.v|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/main/riscv_cpu.v|
 !i113 0
-Z13 o-sv -timescale 1ns/1ps -work work_af -L mtiAvm -L mtiRnm -L mtiOvm -L mtiUvm -L mtiUPF -L infact
-Z14 !s92 -sv -timescale 1ns/1ps -work work_af +incdir+/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/main +incdir+/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components -L mtiAvm -L mtiRnm -L mtiOvm -L mtiUvm -L mtiUPF -L infact
+Z13 !s102 +cover=bcestf
+Z14 o-sv -timescale 1ns/1ps -work work_af +cover=bcestf -L mtiAvm -L mtiRnm -L mtiOvm -L mtiUvm -L mtiUPF -L infact
+Z15 !s92 -sv -timescale 1ns/1ps -work work_af +incdir+/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/main +incdir+/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components +cover=bcestf -L mtiAvm -L mtiRnm -L mtiOvm -L mtiUvm -L mtiUPF -L infact
 R2
 vahbinterface
 R3
@@ -56,10 +58,10 @@ R4
 R5
 !i10b 1
 !s100 e:7fOR4SYX1l3zaOXY7R[2
-IMmB@AEBlhIRI^:4mb7^8Y2
+IL1T@c9Pz_B7?HJLi8=`NO3
 S1
 R1
-Z15 w1796910557
+Z16 w1796910557
 8/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/ahbinterface.v
 F/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/ahbinterface.v
 !i122 0
@@ -75,6 +77,7 @@ R12
 !i113 0
 R13
 R14
+R15
 R2
 valu
 R3
@@ -82,7 +85,7 @@ R4
 R5
 !i10b 1
 !s100 >ZB3h887ml`RFAP>gDSl22
-IRHg4Ln[R;2mRn2]b9GDNV1
+IHN4JN=mL<@]lC`3>6SfTS2
 S1
 R1
 R6
@@ -101,6 +104,7 @@ R12
 !i113 0
 R13
 R14
+R15
 R2
 valu_decoder
 R3
@@ -108,7 +112,7 @@ R4
 R5
 !i10b 1
 !s100 7QT_zm77hYBn4@c4hGbXh3
-I9=km7iF0m5F:E0BQ1iH?g0
+IP5LRR8W4kA3XPJ<`3l3H33
 S1
 R1
 R6
@@ -127,6 +131,7 @@ R12
 !i113 0
 R13
 R14
+R15
 R2
 vbranching_unit
 R3
@@ -134,14 +139,14 @@ R4
 R5
 !i10b 1
 !s100 FOPFQ4N?XH:N2n`3QWazA2
-I0X]G_o4`8Kd6NB_Ve1DzJ2
+I0`N^95NYi1gkaB^Ij>;l@2
 S1
 R1
-Z16 w1793642634
+Z17 w1793642634
 8/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/branching_unit.v
 F/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/branching_unit.v
 !i122 0
-Z17 L0 1 21
+Z18 L0 1 21
 R8
 R9
 r1
@@ -153,6 +158,7 @@ R12
 !i113 0
 R13
 R14
+R15
 R2
 vcontroller
 R3
@@ -160,10 +166,10 @@ R4
 R5
 !i10b 1
 !s100 4fB>H=N^8B<QFS87@Gkc_0
-IRXhNZ`Kc01MAaYbR<ioUz1
+IOQD1VIGL]^QM4nj]^RV5R0
 S1
 R1
-R15
+R16
 8/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/controller.v
 F/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/controller.v
 !i122 0
@@ -179,6 +185,86 @@ R12
 !i113 0
 R13
 R14
+R15
+R2
+vcore_cov
+Z19 2/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/coverage/fcov/cov_pkg.sv|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/coverage/fcov/core_cov.sv
+R4
+DXx4 work 7 cov_pkg 0 22 V0X0H`LFD:YI4@]a1I9b52
+R5
+!i10b 1
+!s100 KVRhbFazf7<6Hl2?3S3@h1
+I:<@Q[KiKizG`NL99b>aM61
+S1
+R1
+Z20 w1796995653
+Z21 8/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/coverage/fcov/core_cov.sv
+Z22 F/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/coverage/fcov/core_cov.sv
+!i122 2
+L0 23 764
+R8
+R9
+r1
+!s85 0
+31
+R10
+Z23 !s107 /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/coverage/fcov/core_cov.sv|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/coverage/fcov/cov_pkg.sv|
+Z24 !s90 -sv|-work|work_af|-timescale|1ns/1ps|+incdir+/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/coverage/fcov|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/coverage/fcov/cov_pkg.sv|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/coverage/fcov/core_cov.sv|
+!i113 0
+Z25 o-sv -work work_af -timescale 1ns/1ps -L mtiAvm -L mtiRnm -L mtiOvm -L mtiUvm -L mtiUPF -L infact
+Z26 !s92 -sv -work work_af -timescale 1ns/1ps +incdir+/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/coverage/fcov -L mtiAvm -L mtiRnm -L mtiOvm -L mtiUvm -L mtiUPF -L infact
+R2
+vcov_bind_core
+R19
+R4
+R5
+!i10b 1
+!s100 aCIW1?bI7TnIZR4D:cShU1
+IlA]kEA>DzSPP37?d:YZ8h1
+S1
+R1
+R20
+R21
+R22
+!i122 2
+L0 789 30
+R8
+R9
+r1
+!s85 0
+31
+R10
+R23
+R24
+!i113 0
+R25
+R26
+R2
+Xcov_pkg
+R19
+R4
+R5
+!i10b 1
+!s100 2cb>Vzn[EbIXM@YW>]93G0
+IV0X0H`LFD:YI4@]a1I9b52
+S1
+R1
+w1796993633
+8/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/coverage/fcov/cov_pkg.sv
+F/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/coverage/fcov/cov_pkg.sv
+!i122 2
+L0 15 0
+VV0X0H`LFD:YI4@]a1I9b52
+R9
+r1
+!s85 0
+31
+R10
+R23
+R24
+!i113 0
+R25
+R26
 R2
 vcsr_file
 R3
@@ -186,10 +272,10 @@ R4
 R5
 !i10b 1
 !s100 jd`;Az@9Mk=kD[zQER6iM3
-IQ2fAcO3YlM7l_^8O2GEJ61
+ILFaadT36@MN]`jed;I[]`3
 S1
 R1
-R15
+R16
 8/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/csr_file.v
 F/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/csr_file.v
 !i122 0
@@ -205,6 +291,7 @@ R12
 !i113 0
 R13
 R14
+R15
 R2
 vdatapath
 R3
@@ -212,10 +299,10 @@ R4
 R5
 !i10b 1
 !s100 ^=Z1fB8FGGS?Z==95]a7g3
-IB:0eE7Wc?c4HlBS=STji[1
+Ij`N0T5j8609XNRMV==2A[1
 S1
 R1
-R15
+R16
 8/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/datapath.v
 F/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/datapath.v
 !i122 0
@@ -231,6 +318,7 @@ R12
 !i113 0
 R13
 R14
+R15
 R2
 vebu
 R3
@@ -238,7 +326,7 @@ R4
 R5
 !i10b 1
 !s100 0Y_]KJoP<TTXTV7Z1ibO^3
-ID]BUXI5P8zA[dZ`XiPlY<3
+ILd`=6HQIzf`i7KM^=ie7;0
 S1
 R1
 w1796828168
@@ -257,6 +345,7 @@ R12
 !i113 0
 R13
 R14
+R15
 R2
 vhazard
 R3
@@ -264,7 +353,7 @@ R4
 R5
 !i10b 1
 !s100 mV9PQI?>M2:AYeLh2VC8b2
-Ilb=1OSHgYe[3ofbJJU]bc2
+IPf1Hizn;O=I5SHmdiFNf32
 S1
 R1
 w1795876987
@@ -283,6 +372,7 @@ R12
 !i113 0
 R13
 R14
+R15
 R2
 vimm_extend
 R3
@@ -290,14 +380,14 @@ R4
 R5
 !i10b 1
 !s100 KHC2@mNKH^64_]0B;OeZ52
-I]CD9OoSneR_ZMB40h9Ic31
+I=LO2R?4kO6Z]0VFaZbW;H3
 S1
 R1
 R6
 8/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/imm_extend.v
 F/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/imm_extend.v
 !i122 0
-R17
+R18
 R8
 R9
 r1
@@ -309,6 +399,7 @@ R12
 !i113 0
 R13
 R14
+R15
 R2
 vmain_decoder
 R3
@@ -316,7 +407,7 @@ R4
 R5
 !i10b 1
 !s100 j>1^1K750bfS;Dj:g:6L51
-IKd<cd<]fM`FnX<mhLiUgM0
+ISOODc<Te1Q;b5GddXFjI@3
 S1
 R1
 w1793962115
@@ -335,6 +426,7 @@ R12
 !i113 0
 R13
 R14
+R15
 R2
 vmux2
 R3
@@ -342,10 +434,10 @@ R4
 R5
 !i10b 1
 !s100 ]OXn7B@MPX78cLIbG46Jn2
-IFdO@K_`5P>R@]V^5MSfYn3
+IX3AUM4nCUhVKbdkMG=2z72
 S1
 R1
-R16
+R17
 8/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/mux2.v
 F/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/mux2.v
 !i122 0
@@ -361,6 +453,7 @@ R12
 !i113 0
 R13
 R14
+R15
 R2
 vmux3
 R3
@@ -368,10 +461,10 @@ R4
 R5
 !i10b 1
 !s100 lIH8C[GcFL]o:G:FOZ?802
-IJ0Wa<EBMII0@dIW78NGza0
+IjS_NXSke]YWMdJe34e?0I1
 S1
 R1
-R16
+R17
 8/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/mux3.v
 F/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/mux3.v
 !i122 0
@@ -387,6 +480,7 @@ R12
 !i113 0
 R13
 R14
+R15
 R2
 vmux5
 R3
@@ -394,10 +488,10 @@ R4
 R5
 !i10b 1
 !s100 gITB?LhIzX@E5C;eTSOW@0
-IRSTePC6LbTOzDXcg7FN9i0
+I0^FiZ3>cTh5CY`Co7bGZg2
 S1
 R1
-R16
+R17
 8/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/mux5.v
 F/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/mux5.v
 !i122 0
@@ -413,6 +507,7 @@ R12
 !i113 0
 R13
 R14
+R15
 R2
 vpl_reg_de
 R3
@@ -420,10 +515,10 @@ R4
 R5
 !i10b 1
 !s100 P`Im]oH_K62=jN9G;OB461
-IHVFCCa?JZ^7=RSagnbWj;0
+I2cfdOKmh?XOWX`haHO^SA3
 S1
 R1
-R15
+R16
 8/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_de.v
 F/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_de.v
 !i122 0
@@ -439,6 +534,7 @@ R12
 !i113 0
 R13
 R14
+R15
 R2
 vpl_reg_em
 R3
@@ -446,10 +542,10 @@ R4
 R5
 !i10b 1
 !s100 gaS;QJS0EhV5H:TAbA`d33
-I[ZdE?0LWVMmNlRNETiP2^3
+I]P8d;ImlGOji_96^JcTh^2
 S1
 R1
-R15
+R16
 8/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_em.v
 F/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_em.v
 !i122 0
@@ -465,6 +561,7 @@ R12
 !i113 0
 R13
 R14
+R15
 R2
 vpl_reg_fd
 R3
@@ -472,10 +569,10 @@ R4
 R5
 !i10b 1
 !s100 Zo?;4WHVDWQTd@Q=2G4zS3
-Ik0kc3_Nn=]1d7g<NIU9HH2
+IE9RCe;<hel?nRf9II7k_71
 S1
 R1
-R15
+R16
 8/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_fd.v
 F/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_fd.v
 !i122 0
@@ -491,6 +588,7 @@ R12
 !i113 0
 R13
 R14
+R15
 R2
 vpl_reg_mw
 R3
@@ -498,10 +596,10 @@ R4
 R5
 !i10b 1
 !s100 XD7D6JP=kE3k7[LRl?V061
-IRf8e7Ohh]i2<42Hc>KlMT0
+I7GnUIF6UmPVnV72;CR[[O2
 S1
 R1
-R15
+R16
 8/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_mw.v
 F/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/pl_reg_mw.v
 !i122 0
@@ -517,6 +615,7 @@ R12
 !i113 0
 R13
 R14
+R15
 R2
 vpriv_decoder
 R3
@@ -524,10 +623,10 @@ R4
 R5
 !i10b 1
 !s100 B3V=TdSjdAb1;GU@<ZKVm2
-IEFbAeTa:d]@N]Y[Cd<d8D3
+ITKMb@XZzN_AIf7;LF@fgC1
 S1
 R1
-R15
+R16
 8/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/priv_decoder.v
 F/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/priv_decoder.v
 !i122 0
@@ -543,6 +642,7 @@ R12
 !i113 0
 R13
 R14
+R15
 R2
 vreg_file
 R3
@@ -550,10 +650,10 @@ R4
 R5
 !i10b 1
 !s100 Tck8B2[><nQ]hCaT?ekLh0
-I^nn=`cmJdeGQ22oKj3=2R3
+IoGjiFfd^GX39;aiIfjnhb1
 S1
 R1
-R15
+R16
 8/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/reg_file.v
 F/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/reg_file.v
 !i122 0
@@ -569,6 +669,7 @@ R12
 !i113 0
 R13
 R14
+R15
 R2
 vreset_ff
 R3
@@ -576,10 +677,10 @@ R4
 R5
 !i10b 1
 !s100 jYLBY[bm8Nj;c@1ffeFk92
-IlZnJaG[Z<=h2QIjc=Hegi3
+I`>V3IW@4Oc<^fRL=enNRJ1
 S1
 R1
-R15
+R16
 8/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/reset_ff.v
 F/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/reset_ff.v
 !i122 0
@@ -595,6 +696,7 @@ R12
 !i113 0
 R13
 R14
+R15
 R2
 vriscv_cpu
 R3
@@ -602,10 +704,10 @@ R4
 R5
 !i10b 1
 !s100 f7CaK>LAJQK;D0oA@lYnI2
-I3VXXkQ@lBjR^V_aoOL@`J2
+I54:?P3^FBNJglOf1^Gz6i2
 S1
 R1
-R15
+R16
 8/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/main/riscv_cpu.v
 F/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/main/riscv_cpu.v
 !i122 0
@@ -621,6 +723,7 @@ R12
 !i113 0
 R13
 R14
+R15
 R2
 vsubword_unit
 R3
@@ -628,10 +731,10 @@ R4
 R5
 !i10b 1
 !s100 dhYDo:?>g`b<Y4_?bGOeV1
-IVCe?>]=@gZle^f@7l0hNb3
+IM>8^0jmaf:6HYTfzBBYG91
 S1
 R1
-R16
+R17
 8/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/subword_unit.v
 F/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/subword_unit.v
 !i122 0
@@ -647,9 +750,10 @@ R12
 !i113 0
 R13
 R14
+R15
 R2
 vtb_access_fault
-R3
+2/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/final_tests/02_pipeline_hazard_stress/testbench/tb_access_fault.sv
 R4
 R5
 !i10b 1
@@ -657,10 +761,10 @@ R5
 IBI[gf7:lhm7LdYUD<jz<a1
 S1
 R1
-R15
+R16
 8/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/final_tests/02_pipeline_hazard_stress/testbench/tb_access_fault.sv
 F/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/final_tests/02_pipeline_hazard_stress/testbench/tb_access_fault.sv
-!i122 0
+!i122 1
 L0 30 202
 R8
 R9
@@ -668,11 +772,11 @@ r1
 !s85 0
 31
 R10
-R11
-R12
+!s107 /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/final_tests/02_pipeline_hazard_stress/testbench/tb_access_fault.sv|
+!s90 -sv|-timescale|1ns/1ps|-work|work_af|+incdir+/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/main|+incdir+/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components|/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/final_tests/02_pipeline_hazard_stress/testbench/tb_access_fault.sv|
 !i113 0
-R13
-R14
+o-sv -timescale 1ns/1ps -work work_af -L mtiAvm -L mtiRnm -L mtiOvm -L mtiUvm -L mtiUPF -L infact
+!s92 -sv -timescale 1ns/1ps -work work_af +incdir+/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/main +incdir+/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components -L mtiAvm -L mtiRnm -L mtiOvm -L mtiUvm -L mtiUPF -L infact
 R2
 vtrap_unit
 R3
@@ -680,10 +784,10 @@ R4
 R5
 !i10b 1
 !s100 nANgo9P]>9dzclh@E^<kB0
-IHPGT`<2VTS1lX>:WC^]3`3
+Ie0immIWohJ7;<AG>20Pz51
 S1
 R1
-R15
+R16
 8/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/trap_unit.v
 F/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/components/trap_unit.v
 !i122 0
@@ -699,4 +803,5 @@ R12
 !i113 0
 R13
 R14
+R15
 R2

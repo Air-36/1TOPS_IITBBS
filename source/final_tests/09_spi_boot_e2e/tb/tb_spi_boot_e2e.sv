@@ -47,7 +47,8 @@ module tb_spi_boot_e2e;
     .GPIOIN(32'd0), .GPIOOUT(), .GPIOEN(), .UARTSin(1'b1), .UARTSout(),
     .SPIIn(SPIIn), .SPIOut(SPIOut), .SPICS(SPICS), .SPICLK(SPICLK),
     .dbg_sel(1'b0), .uart_rx(host_tx), .uart_tx(dbg_tx),
-    .ft1248_clk(), .ft1248_ss_n(), .ft1248_miso(1'b1), .ft1248_miosio(),
+    .ft1248_clk(), .ft1248_ss_n(), .ft1248_miso(1'b1),
+    .ft1248_miosio_i(1'b1), .ft1248_miosio_o(), .ft1248_miosio_oe(),
     .core_halted_led()
   );
 

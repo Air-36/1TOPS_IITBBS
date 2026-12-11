@@ -70,7 +70,7 @@ module soc_cov (
   covergroup cg_boot with function sample(rst_e k, region_e r, bit remap);
     option.per_instance = 1;
     option.name = "soc_boot";
-    cp_k: coverpoint k { bins por = {RST_POR}; bins soft = {RST_SOFT_CORE}; bins dbg = {RST_DBG_CORE};
+    cp_k: coverpoint k { bins por = {RST_POR}; bins soft_rst = {RST_SOFT_CORE}; bins dbg = {RST_DBG_CORE};
                          ignore_bins p = {RST_PERIPH}; }
     cp_r: coverpoint r { bins rom = {R_BOOTROM}; bins iram = {R_IRAM}; bins low_alias = {R_LOW_ALIAS};
                          ignore_bins other = {R_CLINT, R_COREDBG, R_PLIC, R_UART, R_SPI, R_GPIO,
@@ -91,11 +91,19 @@ module soc_cov (
     cp_sel: coverpoint sel { bins uart = {0}; bins ft1248 = {1}; }
   endgroup
 
-  cg_master   u_cg_master   = new();
-  cg_irq      u_cg_irq      = new();
-  cg_reset    u_cg_reset    = new();
-  cg_boot     u_cg_boot     = new();
-  cg_dbg_link u_cg_dbg_link = new();
+  cg_master   u_cg_master;
+  cg_irq      u_cg_irq;
+  cg_reset    u_cg_reset;
+  cg_boot     u_cg_boot;
+  cg_dbg_link u_cg_dbg_link;
+
+  initial begin
+    u_cg_master   = new();
+    u_cg_irq      = new();
+    u_cg_reset    = new();
+    u_cg_boot     = new();
+    u_cg_dbg_link = new();
+  end
 
   logic   hrst_d, crst_d, prst_d, dbgrst_d, first_fetch;
   logic   mti_d, msi_d, mei_d, pin_d;

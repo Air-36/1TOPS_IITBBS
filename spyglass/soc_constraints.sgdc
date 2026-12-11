@@ -24,7 +24,7 @@ quasi_static -name "dbg_sel"
 #      MExtInt       external interrupt pin into the core's mip.MEIP (urgent_fix.md U9)
 #      uart_rx       debugger UART receive
 #      ft1248_miso   FT1248 MISO (2-flop synchroniser in socdebug_ft1248_control)
-#      ft1248_miosio FT1248 bidirectional data, input direction (same synchroniser)
+#      ft1248_miosio_i FT1248 bidirectional data, input direction (same synchroniser)
 clock -tag "vclk_async_pins" -domain "ASYNC_PINS" -period 10.0
 input -name "GPIOIN"        -clock "vclk_async_pins"
 input -name "UARTSin"       -clock "vclk_async_pins"
@@ -36,4 +36,4 @@ input -name "SPIIn"         -clock "vclk_async_pins"
 input -name "MExtInt"       -clock "vclk_async_pins"
 input -name "uart_rx"       -clock "vclk_async_pins"
 input -name "ft1248_miso"   -clock "vclk_async_pins"
-input -name "ft1248_miosio" -clock "vclk_async_pins"
+input -name "ft1248_miosio_i" -clock "vclk_async_pins"

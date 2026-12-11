@@ -353,22 +353,22 @@ module core_cov (
     endcase
   endfunction
 
-  covergroup cg_exc with function sample(xkind_e k, logic [4:0] cause, bit vectored, bit nested);
+  covergroup cg_exc with function sample(xkind_e k, logic [4:0] cause, bit vec_mode, bit nested);
     option.per_instance = 1;
     option.name = "core_exceptions";
     cp_kind: coverpoint k;
     cp_cause: coverpoint cause { bins cs[] = {0, 1, 2, 3, 4, 5, 6, 7, 11}; }
-    cp_vec: coverpoint vectored;
+    cp_vec: coverpoint vec_mode;
     x_cause_mode: cross cp_cause, cp_vec;              // exceptions go to BASE also when vectored
     cp_nested: coverpoint nested { bins in_handler = {1}; }
   endgroup
 
-  covergroup cg_int with function sample(logic [4:0] cause, bit vectored, iclass_e c,
+  covergroup cg_int with function sample(logic [4:0] cause, bit vec_mode, iclass_e c,
                                          logic [2:0] pend, bit nested);
     option.per_instance = 1;
     option.name = "core_interrupts";
     cp_cause: coverpoint cause { bins msi = {3}; bins mti = {7}; bins mei = {11}; }
-    cp_vec: coverpoint vectored;
+    cp_vec: coverpoint vec_mode;
     x_cause_mode: cross cp_cause, cp_vec;
     // instruction in M when the interrupt is taken (it is re-executed after mret)
     cp_cls: coverpoint c {
@@ -526,28 +526,53 @@ module core_cov (
     }
   endgroup
 
-  cg_retire       u_cg_retire       = new();
-  cg_alu_r        u_cg_alu_r        = new();
-  cg_alu_i        u_cg_alu_i        = new();
-  cg_shift        u_cg_shift        = new();
-  cg_upper        u_cg_upper        = new();
-  cg_ldst         u_cg_ldst         = new();
-  cg_branch       u_cg_branch       = new();
-  cg_fwd          u_cg_fwd          = new();
-  cg_rf_bypass    u_cg_rf_bypass    = new();
-  cg_lwstall      u_cg_lwstall      = new();
-  cg_pipe         u_cg_pipe         = new();
-  cg_exc          u_cg_exc          = new();
-  cg_int          u_cg_int          = new();
-  cg_int_defer    u_cg_int_defer    = new();
-  cg_mret         u_cg_mret         = new();
-  cg_trap_prio    u_cg_trap_prio    = new();
-  cg_csr          u_cg_csr          = new();
-  cg_csr_warl     u_cg_csr_warl     = new();
-  cg_bus          u_cg_bus          = new();
-  cg_ebu          u_cg_ebu          = new();
-  cg_extstall     u_cg_extstall     = new();
-  cg_boot         u_cg_boot         = new();
+  cg_retire       u_cg_retire;
+  cg_alu_r        u_cg_alu_r;
+  cg_alu_i        u_cg_alu_i;
+  cg_shift        u_cg_shift;
+  cg_upper        u_cg_upper;
+  cg_ldst         u_cg_ldst;
+  cg_branch       u_cg_branch;
+  cg_fwd          u_cg_fwd;
+  cg_rf_bypass    u_cg_rf_bypass;
+  cg_lwstall      u_cg_lwstall;
+  cg_pipe         u_cg_pipe;
+  cg_exc          u_cg_exc;
+  cg_int          u_cg_int;
+  cg_int_defer    u_cg_int_defer;
+  cg_mret         u_cg_mret;
+  cg_trap_prio    u_cg_trap_prio;
+  cg_csr          u_cg_csr;
+  cg_csr_warl     u_cg_csr_warl;
+  cg_bus          u_cg_bus;
+  cg_ebu          u_cg_ebu;
+  cg_extstall     u_cg_extstall;
+  cg_boot         u_cg_boot;
+
+  initial begin
+    u_cg_retire    = new();
+    u_cg_alu_r     = new();
+    u_cg_alu_i     = new();
+    u_cg_shift     = new();
+    u_cg_upper     = new();
+    u_cg_ldst      = new();
+    u_cg_branch    = new();
+    u_cg_fwd       = new();
+    u_cg_rf_bypass = new();
+    u_cg_lwstall   = new();
+    u_cg_pipe      = new();
+    u_cg_exc       = new();
+    u_cg_int       = new();
+    u_cg_int_defer = new();
+    u_cg_mret      = new();
+    u_cg_trap_prio = new();
+    u_cg_csr       = new();
+    u_cg_csr_warl  = new();
+    u_cg_bus       = new();
+    u_cg_ebu       = new();
+    u_cg_extstall  = new();
+    u_cg_boot      = new();
+  end
 
   // ---------------------------------------------------------------------------
   // bus data-phase tracker (core side)

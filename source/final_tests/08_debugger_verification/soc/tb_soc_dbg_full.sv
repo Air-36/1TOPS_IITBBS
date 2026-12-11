@@ -17,14 +17,17 @@ module tb_soc_dbg_full;
   reg clk = 0, reset = 1;
   always #5 clk = ~clk;
   reg  uart_rx = 1'b1; wire uart_tx; reg dbg_sel = 0; reg mext = 0;
-  wire ft_clk, ft_ssn, ft_miso; wire [0:0] ft_miosio;
+  wire ft_clk, ft_ssn, ft_miso; wire [0:0] ft_miosio, ft_miosio_o, ft_miosio_oe;
+  assign ft_miosio[0] = ft_miosio_oe[0] ? ft_miosio_o[0] : 1'bz;
 
   riscv_soc_ahb #(.CLK_FREQ(CLK_FREQ), .BAUD_RATE(BAUD), .RESET_PC(32'h8000_0000)) soc (
     .clk(clk), .reset(reset), .MExtInt(mext), .TrapM(), .mretM(), .PCW(), .ResultW(),
     .GPIOIN(32'h0), .GPIOOUT(), .GPIOEN(), .UARTSin(1'b1), .UARTSout(),
     .SPIIn(1'b0), .SPIOut(), .SPICS(), .SPICLK(),
     .dbg_sel(dbg_sel), .uart_rx(uart_rx), .uart_tx(uart_tx),
-    .ft1248_clk(ft_clk), .ft1248_ss_n(ft_ssn), .ft1248_miso(ft_miso), .ft1248_miosio(ft_miosio), .core_halted_led());
+    .ft1248_clk(ft_clk), .ft1248_ss_n(ft_ssn), .ft1248_miso(ft_miso),
+    .ft1248_miosio_i(ft_miosio), .ft1248_miosio_o(ft_miosio_o), .ft1248_miosio_oe(ft_miosio_oe),
+    .core_halted_led());
 
 `ifdef SOC_RAM_LATENCY
   // RAM wait states for the latency runs (run_verilator.sh <src> <lat>): defparam on the

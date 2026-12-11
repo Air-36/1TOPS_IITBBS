@@ -57,12 +57,8 @@ compile:
 		$(VIP_DIR)/irq_vip/irq_pkg.sv \
 		$(TOP_DIR)/common/soc_rst_if.sv \
 		$(TOP_DIR)/common/soc_liveness_checker.sv \
-		$(RTL_DIR)/components/*.v \
-		$(RTL_DIR)/main/*.v \
-		$(RTL_DIR)/main/soc/*.v \
 		$(RTL_DIR)/uncore/*.sv \
-		$(RTL_DIR)/debugger/*.v \
-		$(RTL_DIR)/debugger/*.sv \
+		$(RTL_DIR)/debugger/core_debug_ahb.v \
 		tb/ahb_protocol_checker.sv \
 		tb/spi_flash_model.sv \
 		dut/riscv_soc_ahb_coreless.sv \
