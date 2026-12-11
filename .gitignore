@@ -221,3 +221,7 @@ urgent_fix.md
 coverage_db/
 *.ucdb
 .simshim.json
+
+# Pi SPI-slave host tool: local Python environment and remembered adapter
+software/rpi4_spi_slave/host/.venv/
+software/rpi4_spi_slave/host/.spi_host.json

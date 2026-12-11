@@ -27,6 +27,11 @@ make test         # host unit tests (no Pi needed)
 SoC side: the boot ROM must be rebuilt with the 250 kHz SPI clock (`software/common/loader.S`, `SCKDIV_VAL 99`):
 `make -C software rom`, then rebuild the FPGA.
 
+## Host PC (load the stream)
+
+Step-by-step setup of any host PC (clone, `./setup.sh`, `./spi_host check`, `./spi_host load images/...`) with
+prebuilt boot streams: **[host/README.md](host/README.md)**. The commands below are the underlying steps.
+
 ## Use (bench)
 1. Copy `build/sdcard/*` to the FAT32 boot partition of an SD card and boot the Pi. The terminal shows the
    `RPI4-SPI-SLAVE ready` banner.

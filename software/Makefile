@@ -82,7 +82,20 @@ endif
 image: build/bootrom_ext.elf $(TEST)
 	python3 make_image.py --mode $(MODE) --test $(TEST) --ext build/bootrom_ext.elf -o build/flash.bin --dump
 
-.PHONY: all clean image rom
+# Prebuilt boot streams for the host PC that loads the Pi 4 SPI slave (committed, so a host PC
+# needs neither the RISC-V toolchain nor pyelftools): rpi4_spi_slave/host/images/<prog>_mode0.bin
+# ([program]) and <prog>_mode1.bin ([external boot ROM][program]). Run on the server, then commit.
+HOST_IMG   = rpi4_spi_slave/host/images
+HOST_PROGS = factorial step_test trap_test spi_test
+host_images: $(addsuffix .elf,$(HOST_PROGS)) build/bootrom_ext.elf
+	@mkdir -p $(HOST_IMG)
+	@for t in $(HOST_PROGS); do \
+	  python3 make_image.py --mode 0 --test $$t.elf -o $(HOST_IMG)/$${t}_mode0.bin || exit 1; \
+	  python3 make_image.py --mode 1 --test $$t.elf --ext build/bootrom_ext.elf -o $(HOST_IMG)/$${t}_mode1.bin || exit 1; \
+	done
+	@cd $(HOST_IMG) && sha256sum *.bin > SHA256SUMS && ls -l *.bin
+
+.PHONY: all clean image rom host_images
 
 clean:
 	rm -f test.elf test.bin test_instr.mem test_data.mem factorial.elf factorial.bin step_test.elf step_test.bin trap_test.elf trap_test.bin profile_accel.elf profile_accel.bin spi_test.elf spi_test.bin ../fpga/factorial.bin ../fpga/step_test.bin ../fpga/trap_test.bin ../fpga/profile_accel.bin ../fpga/spi_test.bin

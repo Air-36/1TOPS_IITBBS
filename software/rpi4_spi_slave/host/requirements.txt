@@ -1,0 +1,4 @@
+# host PC tool for the Pi 4 SPI-slave boot server (spi_host.py)
+pyserial>=3.4
+# only needed to build a stream from an ELF on the host (prebuilt images/*.bin need nothing else)
+pyelftools>=0.27

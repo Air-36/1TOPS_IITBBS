@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# spi_host - run spi_host.py with the environment made by ./setup.sh (.venv), else system python3
+#   ./spi_host check
+#   ./spi_host load images/factorial_mode0.bin
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PY="$HERE/.venv/bin/python3"
+[ -x "$PY" ] || PY="$(command -v python3)"
+[ -n "$PY" ] || { echo "ERROR: python3 not found; run ./setup.sh"; exit 1; }
+exec "$PY" "$HERE/spi_host.py" "$@"
