@@ -24,6 +24,15 @@ rvtest_entry_point:
     li   s1, CLINT_MTIMECMP
     li   s2, CLINT_MTIMECMPH
     li   s3, CLINT_MTIME
+    // Initialize all saved registers used by trap handlers (reg_file starts at X)
+    li   s4, 0
+    li   s5, 0
+    li   s6, 0
+    li   s7, 0
+    li   s8, 0
+    li   s9, 0
+    li   s10, 0
+    li   s11, 0
 
     // Disarm CLINT interrupts
     sw   zero, 0(s0)
@@ -121,95 +130,92 @@ got_both:
     csrci mstatus, 0x8
 
     // -------------------------------------------------------------------------
-    // 5. MSI landing on FENCE, WFI, MRET, branch, load, store (sweep delays 0..5)
+    // 5. MSI landing on FENCE, WFI, MRET, branch, load, store, CSR, jump
+    //    Use zero-branch inline sequences (0..2 nops + repeated target insns) so
+    //    MSI reliably lands on the target instructions rather than a loop branch.
     // -------------------------------------------------------------------------
     la   a2, msi_sweep_data
-    li   a3, 0                      // delay index 0..5
-    li   s11, 0                     // Pass C mret target override
-sweep_loop:
-    // Pass A: MSI on FENCE
     li   t0, 1
-    csrsi mstatus, 0x8              // MIE = 1
-    sw   t0, 0(s0)                  // trigger MSI
-    li   t1, 0
-da_loop:
-    bge  t1, a3, da_done
-    nop
-    addi t1, t1, 1
-    j    da_loop
-da_done:
-    fence
-    fence
-    fence
-    fence
+
+    // Pass A: MSI on FENCE
+    csrsi mstatus, 0x8
+    sw   t0, 0(s0)
+    fence; fence; fence; fence; fence; fence; fence; fence
     csrci mstatus, 0x8
     sw   zero, 0(s0)
 
     // Pass B: MSI on WFI
-    li   t0, 1
     csrsi mstatus, 0x8
     sw   t0, 0(s0)
-    li   t1, 0
-db_loop:
-    bge  t1, a3, db_done
-    nop
-    addi t1, t1, 1
-    j    db_loop
-db_done:
-    .word 0x10500073                // wfi
-    .word 0x10500073                // wfi
-    .word 0x10500073                // wfi
-    .word 0x10500073                // wfi
+    .word 0x10500073; .word 0x10500073; .word 0x10500073; .word 0x10500073
+    .word 0x10500073; .word 0x10500073; .word 0x10500073; .word 0x10500073
     csrci mstatus, 0x8
     sw   zero, 0(s0)
 
-    // Pass C: MSI on MRET (s11 directs msi_handler return to mret_tgt)
-    la   s11, mret_tgt
+    // Pass C: MSI on MRET (vary delay by 0..3 nops across iterations)
+    la   s11, mret_tgt1
     csrw mepc, s11
-    li   t1, 0x1888                 // MPP=3, MPIE=1, MIE=1
+    li   t1, 0x1888
     csrw mstatus, t1
-    li   t0, 1
     sw   t0, 0(s0)
-    li   t1, 0
-dc_loop:
-    bge  t1, a3, dc_done
     nop
-    addi t1, t1, 1
-    j    dc_loop
-dc_done:
+    nop
     mret
-mret_tgt:
+mret_tgt1:
     csrci mstatus, 0x8
     li   s11, 0
     sw   zero, 0(s0)
 
-    // Pass D: MSI on load, store, branch
-    li   t0, 1
+    la   s11, mret_tgt2
+    csrw mepc, s11
+    csrw mstatus, t1
+    sw   t0, 0(s0)
+    mret
+mret_tgt2:
+    csrci mstatus, 0x8
+    li   s11, 0
+    sw   zero, 0(s0)
+
+    // Pass D: MSI on load, store, csr, branch, jump
     csrsi mstatus, 0x8
     sw   t0, 0(s0)
-    li   t1, 0
-dd_loop:
-    bge  t1, a3, dd_done
-    nop
-    addi t1, t1, 1
-    j    dd_loop
-dd_done:
-    lw   t2, 0(a2)
-    sw   t2, 4(a2)
-    beq  t2, t2, br_ok
-    nop
-br_ok:
-    sw   t2, 4(a2)
-    lw   t2, 0(a2)
-    beq  t2, t2, br_ok2
-    nop
-br_ok2:
+    lw   t2, 0(a2); lw t2, 0(a2); lw t2, 0(a2); lw t2, 0(a2); lw t2, 0(a2); lw t2, 0(a2)
     csrci mstatus, 0x8
     sw   zero, 0(s0)
 
-    addi a3, a3, 1
-    li   t0, 6
-    blt  a3, t0, sweep_loop
+    csrsi mstatus, 0x8
+    sw   t0, 0(s0)
+    sw   t2, 4(a2); sw t2, 4(a2); sw t2, 4(a2); sw t2, 4(a2); sw t2, 4(a2); sw t2, 4(a2)
+    csrci mstatus, 0x8
+    sw   zero, 0(s0)
+
+    csrsi mstatus, 0x8
+    sw   t0, 0(s0)
+    csrr t2, mscratch; csrr t2, mscratch; csrr t2, mscratch; csrr t2, mscratch; csrr t2, mscratch
+    csrci mstatus, 0x8
+    sw   zero, 0(s0)
+
+    csrsi mstatus, 0x8
+    sw   t0, 0(s0)
+    beq  zero, zero, br_1
+br_1: beq zero, zero, br_2
+br_2: beq zero, zero, br_3
+br_3: beq zero, zero, br_4
+br_4: beq zero, zero, br_5
+br_5:
+    csrci mstatus, 0x8
+    sw   zero, 0(s0)
+
+    csrsi mstatus, 0x8
+    sw   t0, 0(s0)
+    jal  zero, j_1
+j_1: jal zero, j_2
+j_2: jal zero, j_3
+j_3: jal zero, j_4
+j_4: jal zero, j_5
+j_5:
+    csrci mstatus, 0x8
+    sw   zero, 0(s0)
 
     // Done!
     li   a0, 1

@@ -158,24 +158,34 @@ module tb_dbg_block;
     .uart_clkdiv_o(sa_udiv), .ft_clkdiv_o(sa_fdiv));
 
   string sa_out, st_out;
+  reg sa_mon = 1'b0;
+  always @(posedge clk) if (rst_n && sa_mon) begin
+    if (sa_comtx_valid && sa_comtx_ready) sa_out = {sa_out, string'(sa_comtx_data)};
+    if (sa_stdtx_valid && sa_stdtx_ready) st_out = {st_out, string'(sa_stdtx_data)};
+  end
   task automatic sa_drain(input integer cyc);
-    integer m;
-    for (m = 0; m < cyc; m++) begin
-      @(posedge clk);
-      if (sa_comtx_valid && sa_comtx_ready) sa_out = {sa_out, string'(sa_comtx_data)};
-      if (sa_stdtx_valid && sa_stdtx_ready) st_out = {st_out, string'(sa_stdtx_data)};
-    end
+    repeat (cyc) @(posedge clk);
   endtask
   task automatic sa_send(input [7:0] b);
     integer m;
     begin
-      @(posedge clk); sa_comrx_data = b; sa_comrx_valid = 1'b1;
-      for (m = 0; m < 100 && !sa_comrx_ready; m++) begin
+      @(posedge clk); #1; sa_comrx_data = b; sa_comrx_valid = 1'b1;
+      for (m = 0; m < 100; m++) begin
         @(posedge clk);
-        if (sa_comtx_valid && sa_comtx_ready) sa_out = {sa_out, string'(sa_comtx_data)};
-        if (sa_stdtx_valid && sa_stdtx_ready) st_out = {st_out, string'(sa_stdtx_data)};
+        if (sa_comrx_ready) break;
       end
-      @(posedge clk); sa_comrx_valid = 1'b0;
+      #1; sa_comrx_valid = 1'b0;
+    end
+  endtask
+  task automatic sa_push_std(input [7:0] b);
+    integer m;
+    begin
+      @(posedge clk); #1; sa_stdrx_data = b; sa_stdrx_valid = 1'b1;
+      for (m = 0; m < 100; m++) begin
+        @(posedge clk);
+        if (sa_stdrx_ready) break;
+      end
+      #1; sa_stdrx_valid = 1'b0;
     end
   endtask
 
@@ -1096,7 +1106,7 @@ module tb_dbg_block;
       ft2_rx_valid = 1'b0; ft2_mi = 2'b11;
       chk(wr_got == 8'hA5, "G19.2", "FT1248 W=2 write retry delivers 0xA5", "", $sformatf("got 0x%02h", wr_got));
       // Read 0x5A (with Read-NAK on first attempt, then ACK on retry)
-      rd_val = 8'h5A; ft2_miso = 1'b0; ft2_mi = 2'b11;
+      rd_val = 8'h5A; ft2_tx_ready = 1'b0; ft2_miso = 1'b0; ft2_mi = 2'b11;
       for (t = 0; t < 2; t++) begin
         n = 0;
         @(negedge ft2_ssn);
@@ -1120,6 +1130,7 @@ module tb_dbg_block;
       end
       seen_rd = 1'b0;
       for (t = 0; t < 30; t++) begin @(posedge clk); if (ft2_tx_valid) begin seen_rd = (ft2_tx_data == 8'h5A); break; end end
+      ft2_tx_ready = 1'b1; @(posedge clk);
       chk(seen_rd, "G19.4", "FT1248 W=2 read retry receives 0x5A", "", $sformatf("got 0x%02h", ft2_tx_data));
     end
 
@@ -1139,7 +1150,7 @@ module tb_dbg_block;
       for (t = 0; t < 20 && !ft4_rx_ready; t++) @(posedge clk);
       ft4_rx_valid = 1'b0; ft4_mi = 4'hF;
       chk(wr_got == 8'hD2, "G19.5", "FT1248 W=4 write shifts 2x4b = 0xD2", "", $sformatf("got 0x%02h", wr_got));
-      rd_val = 8'h6B; n = 0; ft4_miso = 1'b0; ft4_mi = 4'hF;
+      rd_val = 8'h6B; n = 0; ft4_tx_ready = 1'b0; ft4_miso = 1'b0; ft4_mi = 4'hF;
       @(negedge ft4_ssn);
       @(posedge ft4_clk); while (!ft4_ssn && ft4_moe[0]) @(posedge ft4_clk);
       @(negedge ft4_clk);
@@ -1151,6 +1162,7 @@ module tb_dbg_block;
       ft4_miso = 1'b1; ft4_mi = 4'hF;
       seen_rd = 1'b0;
       for (t = 0; t < 30; t++) begin @(posedge clk); if (ft4_tx_valid) begin seen_rd = (ft4_tx_data == 8'h6B); break; end end
+      ft4_tx_ready = 1'b1; @(posedge clk);
       chk(seen_rd, "G19.6", "FT1248 W=4 read shifts 2x4b = 0x6B", "", $sformatf("got 0x%02h", ft4_tx_data));
     end
 
@@ -1170,7 +1182,7 @@ module tb_dbg_block;
       for (t = 0; t < 20 && !ft8_rx_ready; t++) @(posedge clk);
       ft8_rx_valid = 1'b0; ft8_mi = 8'hFF;
       chk(wr_got == 8'h9E, "G19.7", "FT1248 W=8 single-beat write 0x9E", "", $sformatf("got 0x%02h", wr_got));
-      rd_val = 8'h37; ft8_miso = 1'b0; ft8_mi = 8'hFF;
+      rd_val = 8'h37; ft8_tx_ready = 1'b0; ft8_miso = 1'b0; ft8_mi = 8'hFF;
       @(negedge ft8_ssn);
       @(posedge ft8_clk); while (!ft8_ssn && ft8_moe[0]) @(posedge ft8_clk);
       @(negedge ft8_clk);
@@ -1179,44 +1191,35 @@ module tb_dbg_block;
       ft8_miso = 1'b1; ft8_mi = 8'hFF;
       seen_rd = 1'b0;
       for (t = 0; t < 30; t++) begin @(posedge clk); if (ft8_tx_valid) begin seen_rd = (ft8_tx_data == 8'h37); break; end end
+      ft8_tx_ready = 1'b1; @(posedge clk);
       chk(seen_rd, "G19.8", "FT1248 W=8 read 0x37", "", $sformatf("got 0x%02h", ft8_tx_data));
     end
 
     // 4. ADP STDIO bypass paths (ADP_STDOUT*, ADP_SYSCHK/STDIN, ADP_EXIT/STD_IOCHK/TXD/RXD/ESC)
     begin : std_test
-      integer k;
-      sa_out = ""; st_out = "";
       sa_drain(20);
+      sa_out = ""; st_out = ""; sa_mon = 1'b1;
       // ADP_STDOUT <H>
-      @(posedge clk); sa_stdrx_data = "H"; sa_stdrx_valid = 1'b1;
-      for (k = 0; k < 50 && !sa_stdrx_ready; k++) begin
-        @(posedge clk);
-        if (sa_comtx_valid) sa_out = {sa_out, string'(sa_comtx_data)};
-      end
-      @(posedge clk); sa_stdrx_valid = 1'b0;
+      sa_push_std("H");
       sa_drain(30);
       chk(sa_out == "<H>", "G19.9", "ADP_STDOUT wraps STDRX byte in < >", "", vis(sa_out));
       // ADP_SYSCHK -> ADP_STDIN (S 41\n), then !std_tx_ack branch (S\n)
       sa_out = ""; st_out = ""; sa_stdtx_ready = 1'b1;
       sa_send("S"); sa_send(" "); sa_send("4"); sa_send("1"); sa_send(8'h0A);
       sa_drain(40);
-      chk(st_out.len() == 1 && st_out[0] == "A", "G19.10", "ADP S pushes STDIN byte 0x41", "", vis(st_out));
+      chk(st_out == "A", "G19.10", "ADP S pushes STDIN byte 0x41", "", vis(st_out));
       sa_stdtx_ready = 1'b0;
       sa_send("S"); sa_send(8'h0A); sa_drain(40);
       sa_stdtx_ready = 1'b1;
       // Exit ADP ('X\n') -> STD_IOCHK -> STD_TXD1/2 & STD_RXD1/2 & ESC -> ADP
       sa_out = ""; st_out = "";
       sa_send("X"); sa_send(8'h0A); sa_drain(20);
-      @(posedge clk); sa_stdrx_data = "Q"; sa_stdrx_valid = 1'b1;
-      for (k = 0; k < 50 && !sa_stdrx_ready; k++) begin
-        @(posedge clk);
-        if (sa_comtx_valid) sa_out = {sa_out, string'(sa_comtx_data)};
-      end
-      @(posedge clk); sa_stdrx_valid = 1'b0; sa_drain(20);
+      sa_push_std("Q"); sa_drain(20);
       sa_send("Z"); sa_drain(20);
       sa_stdtx_ready = 1'b0; sa_send("W"); sa_drain(20); sa_stdtx_ready = 1'b1;
       sa_send(8'h1B); sa_drain(20);
-      chk(st_out == "Z" && sa_out.len() >= 2, "G19.11", "STDIO bypass TX ('Q'), RX ('Z'), drop when busy, and ESC back to ADP", "", vis(sa_out));
+      sa_mon = 1'b0;
+      chk(st_out == "Z" && sa_out == "\nQ\n\015]", "G19.11", "STDIO bypass TX ('Q'), RX ('Z'), drop when busy, and ESC back to ADP", "", $sformatf("st='%s' sa='%s'", vis(st_out), vis(sa_out)));
     end
 
     // =====================================================================

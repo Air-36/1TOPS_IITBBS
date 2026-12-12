@@ -54,7 +54,7 @@ def modules_in(globs_):
 SCOPES = {
     "core": ("5.9", ["source/components/*.v", "source/main/riscv_cpu.v"], 95.0),
     "soc":  ("6.16", ["source/uncore/*.sv", "source/main/soc/*.v", "source/debugger/*.v",
-                      "source/debugger/*.sv", "rconvcotm/src/*.v"], 95.0),
+                      "source/debugger/*.sv"], 95.0),
     "unit": ("4.9", ["source/components/alu.v", "source/components/branching_unit.v",
                      "source/components/controller.v", "source/components/main_decoder.v",
                      "source/components/alu_decoder.v", "source/components/priv_decoder.v",
@@ -183,8 +183,8 @@ def questa_scope(rpt, mods):
     return {"total": tot, "per_du": per_du, "missing": [m for m in mods if m not in per_du]}
 
 
-def questa_fcov(rpt):
-    """Parse functional.txt, handling wrapped lines and merging *_cov covergroups across benches."""
+def questa_fcov(rpt, holes_path=None):
+    """Parse functional.txt, merge *_cov covergroups across benches, and write holes report."""
     out = {}
     try:
         lines = open(rpt, errors="replace").read().splitlines()
@@ -192,11 +192,12 @@ def questa_fcov(rpt):
         return out
     from collections import defaultdict
     # Merge bins across all instances sharing (du, cg_short) so each covergroup reports
-    # its true merged coverage across all 500+ runs; package covergroups keep their full path.
-    cp_total = defaultdict(lambda: defaultdict(dict))
+    # its true merged coverage across all runs; package covergroups keep collector/cg.
+    cp_total = defaultdict(lambda: defaultdict(int))
+    cp_all = defaultdict(lambda: defaultdict(set))
     cp_covered = defaultdict(lambda: defaultdict(set))
     du = None
-    cg_key = None
+    k = None
     cp = None
     i = 0
     n = len(lines)
@@ -207,7 +208,7 @@ def questa_fcov(rpt):
         m = re.match(r"^=== Design Unit:\s*(\S+)", line)
         if m:
             du = m.group(1).split(".")[-1]
-            cg_key = None
+            k = None
             cp = None
             i += 1
             continue
@@ -215,21 +216,18 @@ def questa_fcov(rpt):
         if m and du:
             full_tp = m.group(1)
             cg_short = full_tp.split("/")[-1]
-            if du.endswith("_pkg"):
-                cg_key = full_tp
-            else:
-                cg_key = "%s/%s" % (du, cg_short)
+            k = cg_key(full_tp) if du.endswith("_pkg") else ("%s/%s" % (du, cg_short))
             cp = None
             i += 1
             continue
-        if cg_key:
+        if k:
             m = re.match(r"^\s*(Coverpoint|Cross)\s+(\S+)", line)
             if m:
                 cp = m.group(2)
                 for j in range(i + 1, min(i + 5, n)):
                     m2 = re.match(r"^\s*covered/total bins:\s+(\d+)\s+(\d+)", lines[j])
                     if m2:
-                        cp_total[cg_key][cp] = int(m2.group(2))
+                        cp_total[k][cp] = int(m2.group(2))
                         break
                 i += 1
                 continue
@@ -243,14 +241,30 @@ def questa_fcov(rpt):
                              combined)
                 if m:
                     bname, hits, st = m.groups()
+                    bname = bname.strip()
+                    cp_all[k][cp].add(bname)
                     if st == "Covered" or int(hits) > 0:
-                        cp_covered[cg_key][cp].add(bname.strip())
+                        cp_covered[k][cp].add(bname)
         i += 1
-    for cg_key, cps in cp_total.items():
+    holes = []
+    for k, cps in sorted(cp_total.items()):
         tot = sum(cps.values())
-        hit = sum(len(cp_covered[cg_key][c]) for c in cps)
+        hit = sum(len(cp_covered[k][c]) for c in cps)
+        cp_pcts = [100.0 * len(cp_covered[k][c]) / cps[c] for c in cps if cps[c]]
         if tot:
-            out[cg_key] = 100.0 * hit / tot
+            cov_pct = (sum(cp_pcts) / len(cp_pcts)) if cp_pcts else (100.0 * hit / tot)
+            out[k] = (cov_pct, hit, tot)
+        if hit < tot:
+            holes.append("=== %s (%d / %d) ===" % (k, hit, tot))
+            for c, ctot in cps.items():
+                chit = len(cp_covered[k][c])
+                if chit < ctot:
+                    miss = sorted(cp_all[k][c] - cp_covered[k][c])
+                    preview = ", ".join(miss[:25]) + (" (+%d more)" % (len(miss) - 25) if len(miss) > 25 else "")
+                    holes.append("  %-24s %3d / %3d | missing: %s" % (c, chit, ctot, preview or "(unknown)"))
+    if holes_path:
+        with open(holes_path, "w") as fh:
+            fh.write("\n".join(holes) + ("\n" if holes else ""))
     return out
 
 

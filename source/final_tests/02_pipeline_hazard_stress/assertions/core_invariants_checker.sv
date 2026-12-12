@@ -48,10 +48,12 @@ module core_invariants_checker (
     assert property (p_forwarding_valid)
         else $error("[CORE INVARIANT ERROR] Invalid forwarding select: ForwardAE=%b, ForwardBE=%b at time %0t!", ForwardAE, ForwardBE, $time);
 
-    // 3. Trap entry redirects PC to mtvec base address
+    // 3. Trap entry redirects PC to mtvec (direct base, or base + 4*cause in vectored mode)
     property p_trap_redirection;
         @(posedge clk) disable iff (reset)
-        TrapM |=> (PC[31:2] == mtvec[31:2]);
+        TrapM |=> ((mtvec[1:0] == 2'b01) ?
+                   (PC[31:2] >= mtvec[31:2] && PC[31:2] <= (mtvec[31:2] + 30'd31)) :
+                   (PC[31:2] == mtvec[31:2]));
     endproperty
     assert property (p_trap_redirection)
         else $error("[CORE INVARIANT ERROR] Trap occurred but PC (0x%08x) did not branch to mtvec (0x%08x) at time %0t!", PC, mtvec, $time);

@@ -49,6 +49,10 @@
 #define PLIC_PRIO_GPIO      REG32(PLIC_BASE + 0x000008)
 #define PLIC_PRIO_SPI       REG32(PLIC_BASE + 0x00000C)
 #define PLIC_PRIO_SDC       REG32(PLIC_BASE + 0x000010)
+#define PLIC_SRC_UART       1U
+#define PLIC_SRC_GPIO       2U
+#define PLIC_SRC_SPI        3U
+#define PLIC_SRC_ACCEL      4U
 
 #define PLIC_ENABLE         REG32(PLIC_BASE + 0x002000)
 #define PLIC_THRESHOLD      REG32(PLIC_BASE + 0x200000)
@@ -114,9 +118,29 @@
 #define SYSCTRL_SYS_ID      REG32(SYSCTRL_BASE + 0x0018) // read-only 0x170950C1
 
 // -----------------------------------------------------------------------------
-// Accelerator socket (0x3000_0000 - 0x30FF_FFFF): decoded, no accelerator fitted yet
+// Accelerator socket (0x3000_0000 - 0x30FF_FFFF): rconvcotm AHB slave wrapper
 // -----------------------------------------------------------------------------
-#define ACCEL_REG(off)      REG32(ACCEL_SOCKET_BASE + (off))
+#define ACCEL_REG(off)           REG32(ACCEL_SOCKET_BASE + (off))
+#define ACCEL_DATA(off)          REG32(ACCEL_SOCKET_BASE + ((off) & 0x7CUL))
+#define ACCEL_CONTROL            REG32(ACCEL_SOCKET_BASE + 0x0080UL)
+#define ACCEL_STATUS             REG32(ACCEL_SOCKET_BASE + 0x0080UL)
+#define ACCEL_RESULT             REG32(ACCEL_SOCKET_BASE + 0x0084UL)
+#define ACCEL_ID                 REG32(ACCEL_SOCKET_BASE + 0x0088UL)
+#define ACCEL_UNUSED             REG32(ACCEL_SOCKET_BASE + 0x008CUL)
+
+#define ACCEL_MAGIC_ID           0x52436F6EUL  // "RCon"
+
+#define ACCEL_CTRL_SW_RST        (1U << 0)
+#define ACCEL_CTRL_ERR_CLR       (1U << 1)
+#define ACCEL_CTRL_IRQ_RES_EN    (1U << 2)
+#define ACCEL_CTRL_IRQ_ERR_EN    (1U << 3)
+
+#define ACCEL_STAT_RES_PEND      (1U << 0)
+#define ACCEL_STAT_ERR           (1U << 1)
+#define ACCEL_STAT_PARAMS_DONE   (1U << 2)
+#define ACCEL_STAT_CLAUSE_DONE   (1U << 3)
+#define ACCEL_STAT_WEIGHT_DONE   (1U << 4)
+#define ACCEL_STAT_IMG_DONE      (1U << 5)
 
 // -----------------------------------------------------------------------------
 // RISC-V CSR Helper Functions

@@ -135,6 +135,12 @@ test_plic: compile
 		+DATA_MEM=$(FW_DIR)/fw_plic_gpio_irq_data.mem \
 		+UVM_TESTNAME=soc_full_plic_test
 
+test_rconvcotm: compile $(FW_DIR)/fw_rconvcotm_instr.mem
+	$(VSIM_CMD) $(VSIM_OPTS) work.tb_soc_full_top \
+		+INSTR_MEM=$(FW_DIR)/fw_rconvcotm_instr.mem \
+		+DATA_MEM=$(FW_DIR)/fw_rconvcotm_data.mem \
+		+UVM_TESTNAME=soc_full_rconvcotm_test
+
 test_stress: compile
 	$(VSIM_CMD) $(VSIM_OPTS) work.tb_soc_full_top \
 		+INSTR_MEM=$(FW_DIR)/fw_nested_irq_stress_instr.mem \
@@ -200,7 +206,7 @@ test_longrun: compile $(FW_DIR)/fw_longrun_stress_instr.mem
 test_longrun_ws:
 	$(MAKE) test_longrun RAM_LATENCY=1
 
-all_tests: test_bringup test_gpio test_uart test_spi test_clint_timer test_clint_sw test_plic test_stress test_boot_mode0 test_boot_mode1 test_suite
+all_tests: test_bringup test_gpio test_uart test_spi test_clint_timer test_clint_sw test_plic test_rconvcotm test_stress test_boot_mode0 test_boot_mode1 test_suite
 
 clean:
 	rm -rf work transcript *.wlf

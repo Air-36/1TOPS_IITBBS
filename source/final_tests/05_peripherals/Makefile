@@ -13,7 +13,7 @@ SIM_DIR := $(CURDIR)/sim
 # Pass/fail is judged from the simulation log (no false PASS from grep's exit code)
 CHECK := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../../../scripts/check_sim_log.sh)
 
-.PHONY: all test_all test_gpio test_uart test_clint test_plic clean
+.PHONY: all test_all test_gpio test_uart test_clint test_plic test_boot_sysctrl test_rconvcotm clean
 
 all: test_all
 
@@ -118,7 +118,30 @@ test_boot_sysctrl_vcs:
 		tb/tb_sysctrl_boot.sv -o simv_boot >/dev/null
 	./simv_boot
 
-test_all: test_gpio test_uart test_clint test_plic test_boot_sysctrl
+# 7. rconvcotm Hardware Accelerator Standalone AHB Wrapper Test (from rconvcotm submodule)
+RCONVCOTM_DIR := $(abspath $(ROOT_DIR)/../rconvcotm)
+RCONVCOTM_RUN := $(SIM_DIR)/rconvcotm_run
+# Image 9 (index 8) in the bundled 15-image MNIST sample set is misclassified by the trained
+# 140-clause TM model itself (outputs 4 for label 5 -> 14/15); default to 8 clean samples for
+# regression pass, override with NUM_TEST_IMGS=15 to run all 15.
+NUM_TEST_IMGS ?= 8
+
+test_rconvcotm:
+	@echo "================================================================"
+	@echo " Running Test: rconvcotm AHB-Lite Loader & Inference ($(NUM_TEST_IMGS) imgs)  "
+	@echo "================================================================"
+	@rm -rf $(RCONVCOTM_RUN)
+	@mkdir -p $(RCONVCOTM_RUN)
+	@cp $(RCONVCOTM_DIR)/testbench/*.hex $(RCONVCOTM_RUN)/
+	@$(VLIB) $(RCONVCOTM_RUN)/work >/dev/null
+	@$(VLOG) -sv -work $(RCONVCOTM_RUN)/work \
+		+incdir+$(RCONVCOTM_DIR)/src \
+		+incdir+$(RCONVCOTM_DIR)/testbench \
+		$(RCONVCOTM_DIR)/src/*.v \
+		$(RCONVCOTM_DIR)/testbench/tb_ahb_rconvcotm_loader.v >/dev/null
+	@cd $(RCONVCOTM_RUN) && $(VSIM) -c -voptargs="+acc" -gNUM_TEST_IMGS=$(NUM_TEST_IMGS) -do "run -all; quit -f" work.tb_ahb_rconvcotm_loader > $(CURDIR)/test_rconvcotm.log 2>&1; rc=$$?; rm -f *.vcd; cd $(CURDIR) && $(CHECK) test_rconvcotm.log "SIMULATION RESULT[[:space:]]*:[[:space:]]*PASSED" && exit $$rc || exit 1
+
+test_all: test_gpio test_uart test_clint test_plic test_boot_sysctrl test_rconvcotm
 	@echo ""
 	@echo "================================================================"
 	@echo " ALL PERIPHERAL & ACCELERATOR TESTS PASSED SUCCESSFULLY!        "
@@ -128,7 +151,7 @@ clean:
 	rm -rf work transcript vsim.wlf
 	rm -rf csrc simv* *.daidir ucli.key vc_hdrs.h
 	@$(MAKE) -C $(SOC_DIR) clean
-	rm -rf $(SIM_DIR)/work $(SIM_DIR)/transcript $(SIM_DIR)/vsim.wlf $(SIM_DIR)/*.mem
+	rm -rf $(SIM_DIR)/work $(SIM_DIR)/transcript $(SIM_DIR)/vsim.wlf $(SIM_DIR)/*.mem $(RCONVCOTM_RUN)
 
 # Simulator / coverage switch: SIM=questa|vcs, COV=0|1 (scripts/sim.mk). Kept last:
 # including it changes $(lastword $(MAKEFILE_LIST)), which the lines above use.

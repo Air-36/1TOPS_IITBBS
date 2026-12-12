@@ -391,6 +391,8 @@ module tb_soc_dbg_full;
     // Remaining coredbg_cov::cg_latch crosses
     run_prog("progD.mem", 2, 32'h0); repeat (2000) @(posedge clk); status(g); rd(DBG + 32'hD4, rv);
     chk(!g[0] && g[3] && rv == 3, "S14.1", "ebreak not armed: no halt, cause 3 latched", "", $sformatf("GPI8 0x%02h cause %0d", g, rv));
+    run_prog("progD.mem", 2, 32'h3); repeat (2000) @(posedge clk); status(g); rd(DBG + 32'hD4, rv);
+    chk(g[0] && g[3] && rv == 3, "S14.1b", "ebreak with both armed: halted, cause 3 latched", "", $sformatf("GPI8 0x%02h cause %0d", g, rv));
     run_prog("progD.mem", 1, 32'h2); repeat (2000) @(posedge clk); status(g); rd(DBG + 32'hD4, rv);
     chk(!g[0] && g[3] && rv == 2, "S14.2", "illegal with ebreak_only: no halt, cause 2 latched", "", $sformatf("GPI8 0x%02h cause %0d", g, rv));
     // Instruction access fault (cause 1 -> LC_IFAULT): jump to unmapped 0xE000_0000
@@ -404,7 +406,7 @@ module tb_soc_dbg_full;
 
     // Remaining soc_cov bins: debugger->BootROM/SPI/low_alias, RST_PERIPH while idle, IRQs in CS_DIS & CS_RESET
     ctl(8'h02, 8'h02);                                    // halt core (idle)
-    rd(32'h0000_0000, rv); chk(!last[32], "S14.4", "debugger reads Boot ROM", "", "");
+    rd(32'h0000_1000, rv); chk(!last[32], "S14.4", "debugger reads Boot ROM", "", "");
     rd(32'h1004_0000, rv); chk(!last[32], "S14.5", "debugger reads SPI", "", "");
     wr(32'h1008_000C, 32'h1); rd(32'h0000_0000, rv);      // REMAP=1 -> R_LOW_ALIAS
     chk(!last[32], "S14.6", "debugger reads low alias when REMAP_CTRL=1", "", "");
@@ -414,14 +416,14 @@ module tb_soc_dbg_full;
     chk(1'b1, "S14.7", "SYSCTRL PERIPH_RST pulsed while core halted", "", "");
     // CS_DIS (core running with MIE=0)
     run_prog("progD.mem", 0, 32'h0); repeat (200) @(posedge clk);
-    mext = 1; wr(32'h1000_0000, 32'h1); wr(32'h1000_4004, 32'h0); wr(32'h1000_4000, 32'h0);
+    mext = 1; wr(32'h0200_0000, 32'h1); wr(32'h0200_4004, 32'h0); wr(32'h0200_4000, 32'h0);
     repeat (20) @(posedge clk);
-    mext = 0; wr(32'h1000_0000, 32'h0); wr(32'h1000_4004, 32'hFFFF_FFFF); wr(32'h1000_4000, 32'hFFFF_FFFF);
+    mext = 0; wr(32'h0200_0000, 32'h0); wr(32'h0200_4004, 32'hFFFF_FFFF); wr(32'h0200_4000, 32'hFFFF_FFFF);
     // CS_RESET (core held in reset)
     ctl(8'h02, 8'h03);
-    mext = 1; wr(32'h1000_0000, 32'h1); wr(32'h1000_4004, 32'h0); wr(32'h1000_4000, 32'h0);
+    mext = 1; wr(32'h0200_0000, 32'h1); wr(32'h0200_4004, 32'h0); wr(32'h0200_4000, 32'h0);
     repeat (20) @(posedge clk);
-    mext = 0; wr(32'h1000_0000, 32'h0); wr(32'h1000_4004, 32'hFFFF_FFFF); wr(32'h1000_4000, 32'hFFFF_FFFF);
+    mext = 0; wr(32'h0200_0000, 32'h0); wr(32'h0200_4004, 32'hFFFF_FFFF); wr(32'h0200_4000, 32'hFFFF_FFFF);
     ctl(8'h01, 8'h03);
     chk(1'b1, "S14.8", "ext/sw/timer IRQs exercised in CS_DIS and CS_RESET states", "", "");
 

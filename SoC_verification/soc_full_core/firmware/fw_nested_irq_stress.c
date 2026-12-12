@@ -106,9 +106,10 @@ int main(void) {
     for (volatile int d = 0; d < 16; d++) {}
     clear_csr_mstatus(MSTATUS_MIE);
 
-    // 3d: MEI landing on store instructions
+    // 3d: MEI landing on store instructions (write to scratch_dummy, not scratch_buf[0..63])
     CLINT_MTIMECMPH = 0xFFFFFFFF;
     CLINT_MTIMECMP  = 0xFFFFFFFF;
+    volatile uint32_t scratch_dummy = 0;
     for (int k = 0; k < 6; k++) {
         set_csr_mstatus(MSTATUS_MIE);
         UART_IER = 0x02;
@@ -119,7 +120,7 @@ int main(void) {
             "sw zero, 0(%0)\n\t"
             "sw zero, 0(%0)\n\t"
             "sw zero, 0(%0)\n\t"
-            : : "r"(&scratch_buf[0]) : "memory"
+            : : "r"(&scratch_dummy) : "memory"
         );
         clear_csr_mstatus(MSTATUS_MIE);
         UART_IER = 0x00;

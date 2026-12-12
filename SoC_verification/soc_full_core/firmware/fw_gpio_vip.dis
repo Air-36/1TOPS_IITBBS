@@ -39,7 +39,7 @@ Disassembly of section .text.init:
 80000064:	00156513          	ori	a0,a0,1
 80000068:	00a2a023          	sw	a0,0(t0)
 8000006c:	800012b7          	lui	t0,0x80001
-80000070:	00a2a023          	sw	a0,0(t0) # 80001000 <_sidata+0xd84>
+80000070:	00a2a023          	sw	a0,0(t0) # 80001000 <_sidata+0xd20>
 
 80000074 <fail_spin>:
 80000074:	10500073          	wfi
@@ -56,7 +56,7 @@ Disassembly of section .text.init:
 80000098:	00100313          	li	t1,1
 8000009c:	0062a023          	sw	t1,0(t0)
 800000a0:	800012b7          	lui	t0,0x80001
-800000a4:	0062a023          	sw	t1,0(t0) # 80001000 <_sidata+0xd84>
+800000a4:	0062a023          	sw	t1,0(t0) # 80001000 <_sidata+0xd20>
 
 800000a8 <pass_spin>:
 800000a8:	10500073          	wfi
@@ -113,7 +113,7 @@ Disassembly of section .text:
 8000015c:	fef72e23          	sw	a5,-4(a4) # 80017ffc <_stack_top+0xc>
 80000160:	800017b7          	lui	a5,0x80001
 80000164:	1dd00713          	li	a4,477
-80000168:	00e7a023          	sw	a4,0(a5) # 80001000 <_sidata+0xd84>
+80000168:	00e7a023          	sw	a4,0(a5) # 80001000 <_sidata+0xd20>
 8000016c:	10500073          	wfi
 80000170:	ffdff06f          	j	8000016c <trap_dispatcher+0x1c>
 
@@ -145,7 +145,7 @@ Disassembly of section .text:
 800001d4:	fef72e23          	sw	a5,-4(a4) # 80017ffc <_stack_top+0xc>
 800001d8:	800017b7          	lui	a5,0x80001
 800001dc:	00300713          	li	a4,3
-800001e0:	00e7a023          	sw	a4,0(a5) # 80001000 <_sidata+0xd84>
+800001e0:	00e7a023          	sw	a4,0(a5) # 80001000 <_sidata+0xd20>
 800001e4:	10500073          	wfi
 800001e8:	ffdff06f          	j	800001e4 <main+0x70>
 800001ec:	10060737          	lui	a4,0x10060
@@ -168,19 +168,44 @@ Disassembly of section .text:
 80000230:	fef72e23          	sw	a5,-4(a4) # 80017ffc <_stack_top+0xc>
 80000234:	800017b7          	lui	a5,0x80001
 80000238:	00500713          	li	a4,5
-8000023c:	00e7a023          	sw	a4,0(a5) # 80001000 <_sidata+0xd84>
+8000023c:	00e7a023          	sw	a4,0(a5) # 80001000 <_sidata+0xd20>
 80000240:	10500073          	wfi
 80000244:	ffdff06f          	j	80000240 <main+0xcc>
-80000248:	10060737          	lui	a4,0x10060
-8000024c:	0000d7b7          	lui	a5,0xd
-80000250:	afe78793          	addi	a5,a5,-1282 # cafe <_start-0x7fff3502>
-80000254:	00f72623          	sw	a5,12(a4) # 1006000c <_start-0x6ff9fff4>
-80000258:	80018737          	lui	a4,0x80018
-8000025c:	cafec7b7          	lui	a5,0xcafec
-80000260:	abe78793          	addi	a5,a5,-1346 # cafebabe <_stack_top+0x4afd3ace>
-80000264:	fef72e23          	sw	a5,-4(a4) # 80017ffc <_stack_top+0xc>
-80000268:	800017b7          	lui	a5,0x80001
-8000026c:	00100713          	li	a4,1
-80000270:	00e7a023          	sw	a4,0(a5) # 80001000 <_sidata+0xd84>
-80000274:	10500073          	wfi
-80000278:	ffdff06f          	j	80000274 <main+0x100>
+80000248:	ff010113          	addi	sp,sp,-16
+8000024c:	10060737          	lui	a4,0x10060
+80000250:	0000c7b7          	lui	a5,0xc
+80000254:	eef78793          	addi	a5,a5,-273 # beef <_start-0x7fff4111>
+80000258:	00f72623          	sw	a5,12(a4) # 1006000c <_start-0x6ff9fff4>
+8000025c:	00012423          	sw	zero,8(sp)
+80000260:	00812703          	lw	a4,8(sp)
+80000264:	00f00793          	li	a5,15
+80000268:	00e7ce63          	blt	a5,a4,80000284 <main+0x110>
+8000026c:	00078713          	mv	a4,a5
+80000270:	00812783          	lw	a5,8(sp)
+80000274:	00178793          	addi	a5,a5,1
+80000278:	00f12423          	sw	a5,8(sp)
+8000027c:	00812783          	lw	a5,8(sp)
+80000280:	fef758e3          	bge	a4,a5,80000270 <main+0xfc>
+80000284:	10060737          	lui	a4,0x10060
+80000288:	0000d7b7          	lui	a5,0xd
+8000028c:	afe78793          	addi	a5,a5,-1282 # cafe <_start-0x7fff3502>
+80000290:	00f72623          	sw	a5,12(a4) # 1006000c <_start-0x6ff9fff4>
+80000294:	00012623          	sw	zero,12(sp)
+80000298:	00c12703          	lw	a4,12(sp)
+8000029c:	00f00793          	li	a5,15
+800002a0:	00e7ce63          	blt	a5,a4,800002bc <main+0x148>
+800002a4:	00078713          	mv	a4,a5
+800002a8:	00c12783          	lw	a5,12(sp)
+800002ac:	00178793          	addi	a5,a5,1
+800002b0:	00f12623          	sw	a5,12(sp)
+800002b4:	00c12783          	lw	a5,12(sp)
+800002b8:	fef758e3          	bge	a4,a5,800002a8 <main+0x134>
+800002bc:	80018737          	lui	a4,0x80018
+800002c0:	cafec7b7          	lui	a5,0xcafec
+800002c4:	abe78793          	addi	a5,a5,-1346 # cafebabe <_stack_top+0x4afd3ace>
+800002c8:	fef72e23          	sw	a5,-4(a4) # 80017ffc <_stack_top+0xc>
+800002cc:	800017b7          	lui	a5,0x80001
+800002d0:	00100713          	li	a4,1
+800002d4:	00e7a023          	sw	a4,0(a5) # 80001000 <_sidata+0xd20>
+800002d8:	10500073          	wfi
+800002dc:	ffdff06f          	j	800002d8 <main+0x164>

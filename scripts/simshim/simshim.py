@@ -56,7 +56,7 @@ FCOV_DIR = os.path.join(REPO, "coverage", "fcov")
 SIM = os.environ.get("SIM", "questa").strip().lower() or "questa"
 COV = os.environ.get("COV", "0").strip() == "1"
 COV_DIR = os.path.abspath(os.environ.get("COV_DIR", os.path.join(REPO, "coverage_db")))
-ERBOSE = os.environ.get("SIMSHIM_VERBOSE", "0") == "1"
+VERBOSE = os.environ.get("SIMSHIM_VERBOSE", "0") == "1"
 VCS_UVM = os.environ.get("VCS_UVM", "uvm-1.2")
 FCOV_DEFS = ["+define+FCOV_FINDINGS_FATAL"] if os.environ.get("FCOV_FINDINGS_FATAL", "0") == "1" else []
 
