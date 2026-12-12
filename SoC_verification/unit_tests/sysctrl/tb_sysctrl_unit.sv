@@ -32,6 +32,7 @@ module tb_sysctrl_unit;
     end
 
     apb_if #(32, 32) apb_vif (clk, sys_rst_n);
+    logic            dbg_core_rst = 1'b0;
 
     sysctrl_apb #(
         .XLEN(32)
@@ -46,7 +47,7 @@ module tb_sysctrl_unit;
         .PENABLE(apb_vif.PENABLE),
         .PREADY(apb_vif.PREADY),
         .PRDATA(apb_vif.PRDATA),
-        .dbg_core_reset_i(1'b0),
+        .dbg_core_reset_i(dbg_core_rst),
         .sys_rst_n_o(sys_rst_n),
         .core_rst_n_o(),
         .periph_rst_n_o(),

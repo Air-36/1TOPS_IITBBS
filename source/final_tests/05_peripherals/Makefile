@@ -34,6 +34,7 @@ compile_soc:
 		$(ROOT_DIR)/uncore/*.sv $(ROOT_DIR)/../rconvcotm/src/*.v \
 		$(ROOT_DIR)/debugger/*.v \
 		$(ROOT_DIR)/debugger/*.sv \
+		$(ROOT_DIR)/../rconvcotm/src/*.v \
 		$(SIM_DIR)/tb.sv >/dev/null
 
 # 2. GPIO Peripheral Test
@@ -91,6 +92,7 @@ test_boot_sysctrl:
 		$(ROOT_DIR)/uncore/*.sv $(ROOT_DIR)/../rconvcotm/src/*.v \
 		$(ROOT_DIR)/debugger/*.v \
 		$(ROOT_DIR)/debugger/*.sv \
+		$(ROOT_DIR)/../rconvcotm/src/*.v \
 		$(ROOT_DIR)/final_tests/09_spi_boot_e2e/tb/spi_partner_model.sv \
 		tb/tb_sysctrl_boot.sv >/dev/null
 	$(VSIM) -c -voptargs="+acc" -do "run -all; quit -f" work.tb_sysctrl_boot > test_boot_sysctrl.log 2>&1; $(CHECK) test_boot_sysctrl.log "ALL TESTS PASSED SUCCESSFULLY"
@@ -111,6 +113,7 @@ test_boot_sysctrl_vcs:
 		$(ROOT_DIR)/uncore/*.sv $(ROOT_DIR)/../rconvcotm/src/*.v \
 		$(ROOT_DIR)/debugger/*.v \
 		$(ROOT_DIR)/debugger/*.sv \
+		$(ROOT_DIR)/../rconvcotm/src/*.v \
 		$(ROOT_DIR)/final_tests/09_spi_boot_e2e/tb/spi_partner_model.sv \
 		tb/tb_sysctrl_boot.sv -o simv_boot >/dev/null
 	./simv_boot

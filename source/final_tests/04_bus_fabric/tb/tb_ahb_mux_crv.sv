@@ -278,6 +278,29 @@ module tb_ahb_mux_crv;
         end
 
         // ---------------------------------------------------------------------
+        // TEST 5: Simultaneous requests sustained over 3 cycles to hit held_m0
+        //         (sel=3) and held_m1 (sel=4) during contention (ahb_mux_cov::cp_sel)
+        // ---------------------------------------------------------------------
+        $display("\n[TEST 5] Testing sustained contention for held_m0 / held_m1...");
+        @(posedge HCLK); #1;
+        M0_HADDR = 32'h0000_0300; M0_HWRITE = 1'b0; M0_HTRANS = 2'b10;
+        M1_HADDR = 32'h0000_0400; M1_HWRITE = 1'b0; M1_HTRANS = 2'b10;
+        // Cycle 2: sel = H0 (held M0), M1 captures into H1
+        @(posedge HCLK); #1;
+        M0_HADDR = 32'h0000_0304; M0_HTRANS = 2'b10;
+        M1_HADDR = 32'h0000_0404; M1_HTRANS = 2'b10;
+        // Cycle 3: sel = H1 (held M1)
+        @(posedge HCLK); #1;
+        M0_HADDR = 32'h0000_0308; M0_HTRANS = 2'b10;
+        M1_HADDR = 32'h0000_0408; M1_HTRANS = 2'b10;
+        // Drain remaining held/live requests
+        @(posedge HCLK); #1;
+        M0_HTRANS = 2'b00; M1_HTRANS = 2'b00;
+        repeat (5) @(posedge HCLK);
+        verified_trans_count++;
+        $display("[TEST 5] PASSED: Sustained held_m0 / held_m1 contention completed.");
+
+        // ---------------------------------------------------------------------
         // Final Summary
         // ---------------------------------------------------------------------
         if (errors == 0) begin

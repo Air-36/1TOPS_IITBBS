@@ -78,8 +78,9 @@ class soc_gpio_vip_test extends soc_base_test;
         // Confirm rise pending bit is set via AHB
         ahb_seq.read_check(GPIO_RISE_IP, 32'h0000_0008, 32'h0000_0008, "GPIO_RISE_IP bit 3");
 
-        // Clear interrupt via AHB W1C write
+        // Clear interrupt via AHB W1C write (plus write 0 to FALL_IP for gpio_cg::cp_fall_ip_w1c.none)
         ahb_seq.write_word(GPIO_RISE_IP, 32'h0000_0008);
+        ahb_seq.write_word(GPIO_FALL_IP, 32'h0000_0000);
         #60;
 
         if (env.irq_vif.gpio_intr !== 1'b0) begin

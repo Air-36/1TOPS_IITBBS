@@ -53,6 +53,7 @@ if command -v vsim &> /dev/null && command -v vlog &> /dev/null; then
         "$TARGET_DIR/uncore/"*.sv \
         "$TARGET_DIR/debugger/"*.v \
         "$TARGET_DIR/debugger/"*.sv \
+        "$TARGET_DIR/../rconvcotm/src/"*.v \
         "$TB_FILE" >/dev/null
 
     vsim -c -voptargs="+acc" -do "run -all; quit -f" work.tb_hwstrb_regression | grep -A 10 "REGRESSION TEST RESULTS"
@@ -75,6 +76,7 @@ if command -v verilator &> /dev/null; then
         "$TARGET_DIR/uncore/"*.sv \
         "$TARGET_DIR/debugger/"*.v \
         "$TARGET_DIR/debugger/"*.sv \
+        "$TARGET_DIR/../rconvcotm/src/"*.v \
         "$TB_FILE" --top-module tb_hwstrb_regression -o Vtb_hwstrb_regression
     ./obj_dir/Vtb_hwstrb_regression
     exit 0

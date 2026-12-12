@@ -30,7 +30,8 @@ RV_GCC := $(firstword $(shell command -v riscv64-unknown-elf-gcc riscv32-unknown
 RISCV_PREFIX ?= $(if $(RV_GCC),$(patsubst %gcc,%,$(RV_GCC)),riscv32-unknown-elf-)
 
 RTL := $(ROOT_DIR)/components/*.v $(ROOT_DIR)/main/*.v $(ROOT_DIR)/main/soc/*.v \
-       $(ROOT_DIR)/uncore/*.sv $(ROOT_DIR)/../rconvcotm/src/*.v $(ROOT_DIR)/debugger/*.v $(ROOT_DIR)/debugger/*.sv
+       $(ROOT_DIR)/uncore/*.sv $(ROOT_DIR)/debugger/*.v $(ROOT_DIR)/debugger/*.sv \
+       $(REPO_DIR)/rconvcotm/src/*.v
 TB  := $(CURDIR)/tb/spi_partner_model.sv $(CURDIR)/tb/tb_spi_boot_e2e.sv
 INCDIRS := main main/soc components uncore debugger
 

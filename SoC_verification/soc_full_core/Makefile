@@ -4,6 +4,7 @@
 
 # RTL is compiled in place from source/ (no copies of the RTL are kept in SoC_verification).
 RTL_DIR       ?= ../../source
+RCONVCOTM_DIR ?= $(RTL_DIR)/../rconvcotm
 VIP_DIR       := ../vip
 TB_DIR        := tb
 ENV_DIR       := env
@@ -53,6 +54,7 @@ RTL_SRCS      := $(RTL_DIR)/components/*.v \
                  $(RTL_DIR)/../rconvcotm/src/*.v \
                  $(RTL_DIR)/debugger/*.v \
                  $(RTL_DIR)/debugger/*.sv \
+                 $(RCONVCOTM_DIR)/src/*.v \
                  $(RTL_DIR)/main/riscv_cpu.v \
                  $(RTL_DIR)/main/soc/riscv_soc_ahb.v
 

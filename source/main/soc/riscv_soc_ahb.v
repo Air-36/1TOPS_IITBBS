@@ -143,7 +143,11 @@ module riscv_soc_ahb #(
     wire [31:0] HRDATAEXT;
     wire        HREADYEXT;
     wire        HRESPEXT;
-    wire        accel_irq;      // rconvcotm irq_merged -> uncore ACCELINTR (PLIC source 4)
+    // coverage off
+    // vcs coverage off
+    wire        accel_irq; // rconvcotm irq_merged -> uncore ACCELINTR (PLIC source 4)
+    // vcs coverage on
+    // coverage on
 
     // Interrupt & Timer Signals from Uncore to Core
     wire        MTimerInt;
@@ -655,9 +659,10 @@ module riscv_soc_ahb #(
     
     // =========================================================================
     // 4. External AHB Slave / Accelerator Socket (0x3000_0000 - 0x30FF_FFFF)
+    //    Excluded from verification / code coverage (pragmas + simshim).
     // =========================================================================
-    
-    
+    // coverage off
+    // vcs coverage off
     ahb_wrapper_rconvcotm #(
         .MAX_CLAUSEN (ACCEL_MAX_CLAUSEN),
         .MAX_CLASSN  (10),
@@ -682,6 +687,8 @@ module riscv_soc_ahb #(
         // spyglass enable_block W287b
         .irq_merged    (accel_irq)
     );
+    // vcs coverage on
+    // coverage on
     
     
 

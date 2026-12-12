@@ -226,7 +226,81 @@ r_9:
     jalr ra, 0(t4)
 r_11:
     bne  s3, s4, fail_count
-    li   t0, 10                     // tests 1-9 and 11 trap once each
+
+    // ---- 12: lbu at a byte offset (cause 5)
+    li   s8, 5
+    la   s1, f_12
+    li   s2, GAP + 1
+    addi s4, s4, 1
+    li   t6, 0x5A5A0012
+    addi a6, a6, 1                  // at PCM - 4 for tb_access_fault retire-order check
+f_12:
+    lbu  t6, 1(t1)
+    addi a7, a7, 1
+    li   t0, 0x5A5A0012
+    bne  t6, t0, fail_rd
+    bne  s3, s4, fail_count
+
+    // ---- 13: lh at a halfword offset (cause 5)
+    la   s1, f_13
+    li   s2, GAP + 2
+    addi s4, s4, 1
+    li   t6, 0x5A5A0013
+    addi a6, a6, 1
+f_13:
+    lh   t6, 2(t1)
+    addi a7, a7, 1
+    li   t0, 0x5A5A0013
+    bne  t6, t0, fail_rd
+    bne  s3, s4, fail_count
+
+    // ---- 14..16: exceptions in vectored mode (mtvec[1:0] = 1 still jumps to BASE)
+    la   t0, trap_handler
+    ori  t0, t0, 1
+    csrw mtvec, t0
+
+    // 14: lw fault in vectored mode (cause 5)
+    li   s8, 5
+    la   s1, f_14
+    li   s2, GAP + 4
+    addi s4, s4, 1
+    li   t6, 0x5A5A0014
+    addi a6, a6, 1
+f_14:
+    lw   t6, 4(t1)
+    addi a7, a7, 1
+    li   t0, 0x5A5A0014
+    bne  t6, t0, fail_rd
+    bne  s3, s4, fail_count
+
+    // 15: sw fault in vectored mode (cause 7)
+    li   s8, 7
+    la   s1, f_15
+    li   s2, GAP + 0x14
+    addi s4, s4, 1
+    li   t3, 0x22334455
+    addi a6, a6, 1
+f_15:
+    sw   t3, 0x14(t1)
+    addi a7, a7, 1
+    bne  s3, s4, fail_count
+
+    // 16: jalr instruction fault in vectored mode (cause 1)
+    li   s8, 1
+    li   t4, GAP + 0x120
+    li   s1, GAP + 0x120
+    li   s2, GAP + 0x120
+    la   s9, r_16
+    addi s4, s4, 1
+    jalr ra, 0(t4)
+r_16:
+    bne  s3, s4, fail_count
+
+    // Restore direct mtvec
+    la   t0, trap_handler
+    csrw mtvec, t0
+
+    li   t0, 15                     // tests 1-9 and 11-16 trap once each
     bne  s4, t0, fail_count
 
     li   a0, 1

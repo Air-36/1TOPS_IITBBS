@@ -35,6 +35,7 @@ test_features:
 		$(ROOT_DIR)/uncore/*.sv $(ROOT_DIR)/../rconvcotm/src/*.v \
 		$(ROOT_DIR)/debugger/*.v \
 		$(ROOT_DIR)/debugger/*.sv \
+		$(ROOT_DIR)/../rconvcotm/src/*.v \
 		assertions/*.sv \
 		tb/tb_debugger_features.sv >/dev/null
 	$(VSIM) -c -voptargs="+acc" -do "run -all; quit -f" work.tb_debugger_features > test_features.log 2>&1; $(CHECK) test_features.log "ALL DEBUGGER & POST-MORTEM FEATURES VERIFIED SUCCESSFULLY"

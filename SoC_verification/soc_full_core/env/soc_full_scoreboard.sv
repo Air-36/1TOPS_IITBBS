@@ -25,6 +25,7 @@ class soc_full_scoreboard extends uvm_scoreboard;
     int mismatch_count   = 0;
 
     string uart_buffer   = "";
+    soc_full_coverage cov;
 
     function new(string name = "soc_full_scoreboard", uvm_component parent = null);
         super.new(name, parent);
@@ -44,6 +45,9 @@ class soc_full_scoreboard extends uvm_scoreboard;
     // 2. Process IRQ VIP Transactions
     virtual function void write_irq(irq_item item);
         irq_trans_count++;
+        if (cov != null) begin
+            cov.sample_irq({12'd0, item.gpio_intr, item.mext_int, item.msw_int, item.mtimer_int});
+        end
         `uvm_info("SCB_IRQ", $sformatf("Observed IRQ Event: Source=%s Asserted=%0b (Timer=%0b SW=%0b MExt=%0b GPIO=%0b)", 
                   item.source.name(), item.asserted, item.mtimer_int, item.msw_int, item.mext_int, item.gpio_intr), UVM_MEDIUM)
         match_count++;
@@ -52,6 +56,9 @@ class soc_full_scoreboard extends uvm_scoreboard;
     // 3. Process UART VIP Characters
     virtual function void write_uart(uart_item item);
         uart_char_count++;
+        if (cov != null) begin
+            cov.sample_uart(item.data);
+        end
         uart_buffer = {uart_buffer, string'(item.data)};
         `uvm_info("SCB_UART", $sformatf("Observed UART Char: '%c' (0x%02h)", item.data, item.data), UVM_HIGH)
         match_count++;
