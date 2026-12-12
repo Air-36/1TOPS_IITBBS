@@ -50,6 +50,7 @@ INCLUDES      := +incdir+$(VIP_DIR)/gpio_vip \
 # Source files
 RTL_SRCS      := $(RTL_DIR)/components/*.v \
                  $(RTL_DIR)/uncore/*.sv \
+                 $(RTL_DIR)/../rconvcotm/src/*.v \
                  $(RTL_DIR)/debugger/*.v \
                  $(RTL_DIR)/debugger/*.sv \
                  $(RTL_DIR)/main/riscv_cpu.v \

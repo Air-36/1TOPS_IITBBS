@@ -32,7 +32,7 @@ test_features:
 		$(ROOT_DIR)/components/*.v \
 		$(ROOT_DIR)/main/*.v \
 		$(ROOT_DIR)/main/soc/*.v \
-		$(ROOT_DIR)/uncore/*.sv \
+		$(ROOT_DIR)/uncore/*.sv $(ROOT_DIR)/../rconvcotm/src/*.v \
 		$(ROOT_DIR)/debugger/*.v \
 		$(ROOT_DIR)/debugger/*.sv \
 		assertions/*.sv \

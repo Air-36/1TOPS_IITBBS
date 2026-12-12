@@ -27,11 +27,12 @@ CLK_SRC           ?= CLK125        # CLK125 (125 MHz, G21/F21) or SI570 (300 MHz
 ENABLE_ILA        ?= 1
 JOBS              ?= 8
 ALLOW_TIMING_FAIL ?= 0
+ACCEL_CLAUSEN     ?= 140          # rconvcotm clause columns: 140 does not fit the xczu9eg (R16); e.g. 32 for bus tests
 
 # Remote hardware server (same address/port as the nanosoc flow)
 # Lab PC running hw_server (the PC the ZCU102 JTAG USB J2 is plugged into). Change it here, or
 # override per run: make stream_remote HW_SERVER=<ip>:3121  (or export HW_SERVER=<ip>:3121).
-HW_SERVER        ?= 10.10.92.226:3121
+HW_SERVER        ?= 10.10.221.73:3121
 BITFILE          ?= $(OUTPUT_DIR)/$(DESIGN_NAME).bit
 
 .PHONY: help code rom build_fpga build_only stream_remote sim clean_fpga clean_fpga_all
@@ -59,7 +60,7 @@ build_only:
 	@echo Building 1TOPS SoC for $(BOARD_NAME)
 	@mkdir -p $(RUN_DIR)
 	@cd $(RUN_DIR); FPGA_PART=$(XILINX_PART) CLK_SRC=$(strip $(CLK_SRC)) ENABLE_ILA=$(ENABLE_ILA) JOBS=$(JOBS) \
-	  ALLOW_TIMING_FAIL=$(ALLOW_TIMING_FAIL) \
+	  ALLOW_TIMING_FAIL=$(ALLOW_TIMING_FAIL) ACCEL_CLAUSEN=$(strip $(ACCEL_CLAUSEN)) \
 	  vivado -mode batch -source $(ZCU_DIR)/build_zcu102.tcl -log vivado.log -journal vivado.jou
 	@echo Built 1TOPS SoC: $(BITFILE)
 

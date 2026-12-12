@@ -273,6 +273,11 @@ module tops_soc_fpga_top #(
   assign spi_sclk = SPICLK;
 
   // Instantiate complete SoC from 1tops_soc/source/main/soc/riscv_soc_ahb.v
+  // FT1248 MIOSIO pad signals (the tristate buffer is below the SoC instance)
+  wire [FT_WIDTH-1:0] ft1248_miosio_i;
+  wire [FT_WIDTH-1:0] ft1248_miosio_o;
+  wire [FT_WIDTH-1:0] ft1248_miosio_oe;
+
   riscv_soc_ahb #(
     .CLK_FREQ    (CLK_FREQ),
     .BAUD_RATE   (BAUD_RATE),
@@ -319,9 +324,6 @@ module tops_soc_fpga_top #(
   );
 
   // Bidirectional I/O tristate mux for FT1248 MIOSIO pad
-  wire [FT_WIDTH-1:0] ft1248_miosio_i;
-  wire [FT_WIDTH-1:0] ft1248_miosio_o;
-  wire [FT_WIDTH-1:0] ft1248_miosio_oe;
   assign ft1248_miosio[0]   = ft1248_miosio_oe[0] ? ft1248_miosio_o[0] : 1'bz;
   assign ft1248_miosio_i[0] = ft1248_miosio[0];
 

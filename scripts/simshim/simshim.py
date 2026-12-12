@@ -31,8 +31,8 @@
 #   SIMSHIM_VERBOSE=1  print the commands the shim runs
 #
 # Coverage scope (code coverage): the files under source/components, source/main
-# (not source/main/ahb_ram.v, a testbench memory model), source/uncore and
-# source/debugger (not source/debugger/tb). Everything else (testbenches, VIPs,
+# (not source/main/ahb_ram.v, a testbench memory model), source/uncore,
+# source/debugger (not source/debugger/tb) and rconvcotm/src (accelerator). Everything else (testbenches, VIPs,
 # coverage models) is compiled without code coverage.
 #
 # Functional coverage models: coverage/fcov/<ip>_cov.sv. A model is compiled and its
@@ -61,7 +61,8 @@ VCS_UVM = os.environ.get("VCS_UVM", "uvm-1.2")
 FCOV_DEFS = ["+define+FCOV_FINDINGS_FATAL"] if os.environ.get("FCOV_FINDINGS_FATAL", "0") == "1" else []
 
 # RTL roots for code coverage (paths relative to the repository)
-RTL_ROOTS = ["source/components", "source/main", "source/uncore", "source/debugger"]
+RTL_ROOTS = ["source/components", "source/main", "source/uncore", "source/debugger",
+             "rconvcotm/src"]                       # accelerator (git submodule)
 RTL_EXCLUDE = ["source/main/ahb_ram.v", "source/debugger/tb"]
 
 # RTL file (basename) -> (functional coverage file, bind module that is added as a top)
@@ -482,6 +483,19 @@ def do_vsim(args):
             new += ["-do", "coverage save -onexit %s; run -all; quit -f" % ucdb]
         if "-coverage" not in new:
             new.insert(0, "-coverage")
+        # A bind whose target module is compiled but not instantiated in this bench (e.g. the
+        # coreless UVM bench compiles all of source/ but has no core) is a suppressible vopt
+        # error (vopt-10717) in Questa; there is simply nothing to cover, so it is suppressed.
+        nosup = "-suppress 10717"
+        for k, a in enumerate(new):
+            if a.startswith("-voptargs="):
+                new[k] = a + " " + nosup
+                break
+            if a == "-voptargs" and k + 1 < len(new):
+                new[k + 1] = new[k + 1] + " " + nosup
+                break
+        else:
+            new.insert(1, "-voptargs=" + nosup)
         new += [prefix + b for b in st["binds"]]
         sys.stdout.write("# [simshim] coverage database: %s\n" % ucdb)
         exec_real("vsim", new)

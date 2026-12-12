@@ -10,5 +10,6 @@ iverilog -g2012 -o "$OUT/tb_zcu102_top.vvp" -s tb_zcu102_top \
   "$ZCU_DIR/sim/tb_zcu102_top.sv" \
   "$ZCU_DIR/top/tops_soc_zcu102_top.sv" \
   "$SRC"/components/*.v "$SRC"/debugger/*.v "$SRC"/debugger/*.sv \
-  "$SRC"/main/*.v "$SRC"/main/soc/*.v "$SRC"/uncore/*.sv
+  "$SRC"/main/*.v "$SRC"/main/soc/*.v "$SRC"/uncore/*.sv \
+  "$ZCU_DIR"/../../rconvcotm/src/*.v
 cd "$OUT" && vvp -n tb_zcu102_top.vvp | grep -v "^VCD\|WARNING.*readmem"

@@ -66,7 +66,7 @@ test_soc:
 		$(ROOT_DIR)/components/*.v \
 		$(ROOT_DIR)/main/riscv_cpu.v \
 		$(ROOT_DIR)/main/soc/riscv_soc_ahb.v \
-		$(ROOT_DIR)/uncore/*.sv \
+		$(ROOT_DIR)/uncore/*.sv $(ROOT_DIR)/../rconvcotm/src/*.v \
 		$(ROOT_DIR)/debugger/*.v \
 		$(ROOT_DIR)/debugger/*.sv \
 		$(ROOT_DIR)/debugger/tb/f232h_ft1248_stream.v \

@@ -31,7 +31,7 @@ compile_soc:
 		$(ROOT_DIR)/components/*.v \
 		$(ROOT_DIR)/main/*.v \
 		$(ROOT_DIR)/main/soc/*.v \
-		$(ROOT_DIR)/uncore/*.sv \
+		$(ROOT_DIR)/uncore/*.sv $(ROOT_DIR)/../rconvcotm/src/*.v \
 		$(ROOT_DIR)/debugger/*.v \
 		$(ROOT_DIR)/debugger/*.sv \
 		$(SIM_DIR)/tb.sv >/dev/null
@@ -88,7 +88,7 @@ test_boot_sysctrl:
 		$(ROOT_DIR)/components/*.v \
 		$(ROOT_DIR)/main/*.v \
 		$(ROOT_DIR)/main/soc/*.v \
-		$(ROOT_DIR)/uncore/*.sv \
+		$(ROOT_DIR)/uncore/*.sv $(ROOT_DIR)/../rconvcotm/src/*.v \
 		$(ROOT_DIR)/debugger/*.v \
 		$(ROOT_DIR)/debugger/*.sv \
 		$(ROOT_DIR)/final_tests/09_spi_boot_e2e/tb/spi_partner_model.sv \
@@ -108,7 +108,7 @@ test_boot_sysctrl_vcs:
 		$(ROOT_DIR)/components/*.v \
 		$(ROOT_DIR)/main/*.v \
 		$(ROOT_DIR)/main/soc/*.v \
-		$(ROOT_DIR)/uncore/*.sv \
+		$(ROOT_DIR)/uncore/*.sv $(ROOT_DIR)/../rconvcotm/src/*.v \
 		$(ROOT_DIR)/debugger/*.v \
 		$(ROOT_DIR)/debugger/*.sv \
 		$(ROOT_DIR)/final_tests/09_spi_boot_e2e/tb/spi_partner_model.sv \

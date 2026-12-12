@@ -20,7 +20,10 @@ module riscv_soc_ahb #(
     parameter BAUD_RATE        = 115200,
     parameter PROMPT_CHAR      = "]",
     parameter FT_WIDTH         = 1,
-    parameter FT_CLKDIV        = 8'd4
+    parameter FT_CLKDIV        = 8'd4,
+    // rconvcotm accelerator clause columns (logic grows with it: 140 needs ~260 k LUTs, more than
+    // the ZCU102's xczu9eg holds; R16). The trained model must not use more clauses than this.
+    parameter ACCEL_MAX_CLAUSEN = 140
 )(
     input             clk,
     input             reset,
@@ -140,6 +143,7 @@ module riscv_soc_ahb #(
     wire [31:0] HRDATAEXT;
     wire        HREADYEXT;
     wire        HRESPEXT;
+    wire        accel_irq;      // rconvcotm irq_merged -> uncore ACCELINTR (PLIC source 4)
 
     // Interrupt & Timer Signals from Uncore to Core
     wire        MTimerInt;
@@ -653,11 +657,9 @@ module riscv_soc_ahb #(
     // 4. External AHB Slave / Accelerator Socket (0x3000_0000 - 0x30FF_FFFF)
     // =========================================================================
     
-    // Alongside the HSELEXT wires (around line 139):
-    wire        accel_irq;
     
     ahb_wrapper_rconvcotm #(
-        .MAX_CLAUSEN (140),
+        .MAX_CLAUSEN (ACCEL_MAX_CLAUSEN),
         .MAX_CLASSN  (10),
         .STALL_LIMIT (8)
     ) u_rconvcotm_wrap (

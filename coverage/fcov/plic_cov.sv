@@ -1,6 +1,7 @@
 // =============================================================================
 // plic_cov - PLIC (checklist 6.3, 6.5 "masking and priority checked")
-// Bound into plic_apb. Sources: 1 UART, 2 GPIO, 3 SPI, 4 SDC (tied 0 in the SoC).
+// Bound into plic_apb. Sources: 1 UART, 2 GPIO, 3 SPI, 4 rconvcotm accelerator (input SDCIntr,
+// driven by the uncore ACCELINTR port since 2026-12-12).
 // Check: claim_id equals a reference arbiter (highest priority above the threshold among
 // the enabled pending sources, ties to the lowest ID).
 // =============================================================================
@@ -22,8 +23,8 @@ module plic_cov (
                                          bit masked_thr, bit masked_en, bit prio0);
     option.per_instance = 1;
     option.name = "plic_arbitration";
-    cp_win: coverpoint winner { bins uart = {1}; bins gpio = {2}; bins spi = {3}; }
-    cp_multi: coverpoint n_cand { bins one = {1}; bins two = {2}; bins three = {3}; }
+    cp_win: coverpoint winner { bins uart = {1}; bins gpio = {2}; bins spi = {3}; bins accel = {4}; }
+    cp_multi: coverpoint n_cand { bins one = {1}; bins two = {2}; bins three = {3}; bins four = {4}; }
     x_win_multi: cross cp_win, cp_multi;                  // each source winning against others
     cp_tie: coverpoint tie { bins hit = {1}; }            // equal priorities: lowest ID wins
     cp_masked_thr: coverpoint masked_thr { bins hit = {1}; }   // pending+enabled, prio <= threshold
@@ -34,7 +35,7 @@ module plic_cov (
   covergroup cg_cfg with function sample(int unsigned src, logic [2:0] prio, logic [2:0] thr, bit is_thr);
     option.per_instance = 1;
     option.name = "plic_config";
-    cp_src: coverpoint src iff (!is_thr) { bins s[] = {1, 2, 3}; }
+    cp_src: coverpoint src iff (!is_thr) { bins s[] = {1, 2, 3, 4}; }
     cp_prio: coverpoint prio iff (!is_thr) { bins zero = {0}; bins mid = {[1:6]}; bins max = {7}; }
     x_src_prio: cross cp_src, cp_prio;
     cp_thr: coverpoint thr iff (is_thr) { bins zero = {0}; bins mid = {[1:6]}; bins max = {7}; }
@@ -43,7 +44,7 @@ module plic_cov (
   covergroup cg_claim with function sample(logic [2:0] id);
     option.per_instance = 1;
     option.name = "plic_claim_read";
-    cp_id: coverpoint id { bins none = {0}; bins s[] = {1, 2, 3}; }
+    cp_id: coverpoint id { bins none = {0}; bins s[] = {1, 2, 3, 4}; }
   endgroup
 
   cg_arb   u_cg_arb   = new();
@@ -73,14 +74,14 @@ module plic_cov (
         $error("[FCOV CHECK] plic: claim ID %0d, reference arbiter %0d (pending %b enables %b threshold %0d)",
                claim_id, ref_id, pending, enables, threshold);
       cand = '0; n = 0; tie = 0; mthr = 0; men = 0; p0 = 0;
-      for (int s = 1; s <= 3; s++) begin
+      for (int s = 1; s <= 4; s++) begin
         if (pending[s] && enables[s] && p[s] > threshold) begin cand[s] = 1'b1; n++; end
         if (pending[s] && enables[s] && p[s] <= threshold && p[s] != 0) mthr = 1;
         if (pending[s] && !enables[s]) men = 1;
         if (pending[s] && enables[s] && p[s] == 0) p0 = 1;
       end
-      for (int a = 1; a <= 3; a++)
-        for (int b = a + 1; b <= 3; b++)
+      for (int a = 1; a <= 4; a++)
+        for (int b = a + 1; b <= 4; b++)
           if (cand[a] && cand[b] && p[a] == p[b]) tie = 1;
       if (cand != act_d && (n != 0 || mthr || men || p0))
         u_cg_arb.sample(ref_id, n, tie, mthr, men, p0);
@@ -89,6 +90,7 @@ module plic_cov (
           24'h000004: u_cg_cfg.sample(1, wdata, 3'd0, 1'b0);     // value being written
           24'h000008: u_cg_cfg.sample(2, wdata, 3'd0, 1'b0);
           24'h00000C: u_cg_cfg.sample(3, wdata, 3'd0, 1'b0);
+          24'h000010: u_cg_cfg.sample(4, wdata, 3'd0, 1'b0);
           24'h200000: u_cg_cfg.sample(0, 3'd0, wdata, 1'b1);
           default: ;
         endcase
@@ -107,6 +109,7 @@ module plic_cov (
       if (pending[1] && enables[1] && priority_src1 > threshold) c[1] = 1'b1;
       if (pending[2] && enables[2] && priority_src2 > threshold) c[2] = 1'b1;
       if (pending[3] && enables[3] && priority_src3 > threshold) c[3] = 1'b1;
+      if (pending[4] && enables[4] && priority_src4 > threshold) c[4] = 1'b1;
       act_d <= c;
     end
 endmodule

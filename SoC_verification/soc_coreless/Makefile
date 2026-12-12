@@ -58,6 +58,7 @@ compile:
 		$(TOP_DIR)/common/soc_rst_if.sv \
 		$(TOP_DIR)/common/soc_liveness_checker.sv \
 		$(RTL_DIR)/uncore/*.sv \
+		$(RTL_DIR)/../rconvcotm/src/*.v \
 		$(RTL_DIR)/debugger/core_debug_ahb.v \
 		tb/ahb_protocol_checker.sv \
 		tb/spi_flash_model.sv \

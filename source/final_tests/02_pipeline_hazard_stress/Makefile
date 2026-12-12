@@ -85,7 +85,7 @@ define compile_tb
 	@cd $(TB_DIR) && rm -rf work && $(VLIB) work >/dev/null && \
 	 $(VLOG) -sv -timescale 1ns/1ps -work work $(VLOG_DEFS) \
 		+incdir+$(ROOT_DIR)/main +incdir+$(ROOT_DIR)/main/soc +incdir+$(ROOT_DIR)/components +incdir+$(ROOT_DIR)/uncore +incdir+$(DBG_DIR) \
-		$(ROOT_DIR)/components/*.v $(ROOT_DIR)/main/*.v $(ROOT_DIR)/main/soc/*.v $(ROOT_DIR)/uncore/*.sv \
+		$(ROOT_DIR)/components/*.v $(ROOT_DIR)/main/*.v $(ROOT_DIR)/main/soc/*.v $(ROOT_DIR)/uncore/*.sv $(ROOT_DIR)/../rconvcotm/src/*.v \
 		$(DBG_DIR)/*.v $(DBG_DIR)/*.sv \
 		$(ASSERT_DIR)/*.sv $(TB_DIR)/tb_pipeline_stress.sv > compile.log 2>&1 || { cat compile.log; exit 1; }
 endef
