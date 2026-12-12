@@ -1,7 +1,7 @@
 ##################################################################################
 ## zcu102_timing.xdc - 1TOPS SoC on ZCU102 timing constraints
 ## The input clock is created in zcu102_clk125.xdc / zcu102_si570.xdc (one of them is
-## added by build_zcu102.tcl). The 50 MHz SoC clock is derived by the MMCM, so Vivado
+## added by build_zcu102.tcl). The 100 MHz SoC clock is derived by the MMCM, so Vivado
 ## generates its constraint automatically.
 ##################################################################################
 

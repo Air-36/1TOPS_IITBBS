@@ -64,6 +64,8 @@ def compile_rtl(verbose=False):
         f"{REPO_ROOT}/main/soc/riscv_soc_ahb.v"
     ]
     uncore_files = sorted(glob.glob(f"{REPO_ROOT}/uncore/*.sv"))
+    # rconvcotm accelerator in the 0x3000_0000 socket (git submodule rconvcotm/)
+    uncore_files += sorted(glob.glob(f"{REPO_ROOT}/../rconvcotm/src/*.v"))
     debugger_files = sorted(glob.glob(f"{REPO_ROOT}/debugger/*.v") + glob.glob(f"{REPO_ROOT}/debugger/*.sv"))
     tb_file = f"{SCRIPT_DIR}/tb_c_bench.v"
 

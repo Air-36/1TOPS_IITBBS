@@ -1,6 +1,6 @@
 // =============================================================================
 // tb_zcu102_top.sv - RTL check of tops_soc_zcu102_top (ZCU102 board top, PL-only)
-// The testbench plays the board and HTerm: it drives a 50 MHz clock on CLK_125_P (the
+// The testbench plays the board and HTerm: it drives a 100 MHz clock on CLK_125_P (the
 // MMCM is bypassed in simulation, as on Basys 3), the CPU_RESET button, the DIP switches,
 // and the CP2108 UART line, and checks the LEDs and PMOD pins:
 //   1. debugger banner + prompt on the USB-UART after reset

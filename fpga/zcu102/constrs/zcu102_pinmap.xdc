@@ -78,7 +78,7 @@ set_property IOSTANDARD LVCMOS33 [get_ports "GPIO_LED_7"]
 ## 8. Pulls (as on Basys 3 / the nanosoc PMOD0 setup)
 set_property PULLUP   true [get_ports "PMOD0_0"]   ;# spi_cs_n idle high (no false CS while configuring)
 set_property PULLDOWN true [get_ports "PMOD0_1"]   ;# spi_mosi
-set_property PULLUP   true [get_ports "PMOD0_2"]   ;# spi_miso: no Pico -> 0xFF bytes -> loader error 0xE1
+set_property PULLUP   true [get_ports "PMOD0_2"]   ;# spi_miso: no SPI partner -> 0xFF bytes -> loader error 0xE1
 set_property PULLUP   true [get_ports "PMOD0_3"]   ;# spi_sclk idle high (mode 3)
 set_property PULLUP   true [get_ports "PMOD0_4"]   ;# ft1248_clk
 set_property PULLUP   true [get_ports "PMOD0_5"]   ;# ft1248_ss_n

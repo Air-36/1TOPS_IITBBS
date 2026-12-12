@@ -1,6 +1,6 @@
 ##################################################################################
 ## zcu102_clk125.xdc - default clock: CLK_125 (U69 SI5341B, fixed 125 MHz, bank 47)
-## Used when CLK_SRC=CLK125 (default). MMCM: 125 MHz x 8 / 20 = 50 MHz.
+## Used when CLK_SRC=CLK125 (default). MMCM: 125 MHz x 8 / 10 = 100 MHz.
 ## Pin and IOSTANDARD lines are copied unchanged from the AMD ZCU102 Board User Guide
 ## UG1182 (v1.2), Appendix B "Master Constraints File Listing". Port names = UG1182 nets.
 ##################################################################################

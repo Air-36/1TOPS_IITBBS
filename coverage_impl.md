@@ -80,7 +80,7 @@ Sampling is on `posedge clk` with the values of the current cycle. All bins are 
 | `uart_cov` (`uartPC16550D`) | per direction: word length × stop bits × parity (none/odd/even), FIFO on/off, divisor class; stick parity (F-7); RX parity / framing / break / overrun (with and without FIFO); IIR sources RLS/RDA/CTI/THRE/MS; RX trigger levels 1/4/8/14 reached; RX FIFO full; TX FIFO full; FIFO resets; MSR deltas DCTS/DDSR/TERI/DDCD; CTS#/DSR#/DCD#/RI# both edges; DTR#/RTS#/OUT1#/OUT2# asserted; loopback character; every register access incl. DLAB | LSR/MSR writes (factory test). Divisor 0 (undefined in the 16550). | 6.3, 6.4, 6.5 |
 | `spi_cov` (`spi_apb`) | per frame: SCKMODE × endianness, length 1–8, CSMODE auto/hold/off × CSID, CSDEF level, SCKDIV class × mode, each of the 4 delays zero/non-zero and the auto-mode / hold-mode crosses; controller state transitions; TX write while full (dropped); RX read while empty; TX/RX watermark IP per watermark class; interrupt | CSMODE 01 (reserved). | 6.3, 6.4, 6.10 |
 | `gpio_cov` (`gpio_apb`) | rise/fall/high/low interrupt raised; W1C of each; edges per byte lane; edge on a disabled input; **edge in the same cycle as an APB write (F-4)**; outputs enabled per lane | — | 6.3, 6.4, 6.5 |
-| `plic_cov` (`plic_apb`) | winner UART/GPIO/SPI × 1/2/3 candidates; equal-priority tie; masked by threshold; pending but disabled; priority 0; priority write classes per source; threshold classes; claim read values | Source 4 (SDC, tied 0 in the SoC). | 6.3, 6.5 |
+| `plic_cov` (`plic_apb`) | winner UART/GPIO/SPI/accelerator × 1–4 candidates; equal-priority tie; masked by threshold; pending but disabled; priority 0; priority write classes per source; threshold classes; claim read values | — (source 4 is the rconvcotm accelerator since 2026-12-12; it was tied 0 before) | 6.3, 6.5 |
 | `clint_cov` (`clint_apb`) | MSIP / MTIMECMP / MTIMECMPH / MTIME / MTIMEH writes, full and byte-strobed; timer interrupt raised at equality and by a lower compare value; re-armed (falls); mtime low-word carry; MSIP set/clear | Byte-strobed MSIP. | 6.3, 6.5 |
 | `sysctrl_cov` (`sysctrl_apb`) | each register and the 0xDEADBEEF holes × r/w; byte-strobed RESET_VEC; soft core reset; peripheral reset on/off; remap on/off; POR / debugger-reset flags W1C; debugger core reset; DbgBoot cleared by a soft reset | — | 6.3, 6.11, 6.14 |
 | `apb_bridge_cov` (`ahbapbbridge`) | each of the 6 slaves × r/w; byte/halfword writes to CLINT/UART/SYSCTRL; next AHB transfer presented during an APB access | Subword writes to PLIC/SPI/GPIO (F-5). | 6.6 |
@@ -154,7 +154,7 @@ Observations (no functional error, listed for completeness):
   * the core: `HBURST`, `HMASTLOCK`, `HPROT[3:1]` (`ebu.v`);
   * the bridge: `HRESP` (`ahbapbbridge.sv`);
   * the slaves: `PREADY` = 1, and `HRESPRom` / `HRESPRam` = 0.
-* **Tied inputs in the SoC:** PLIC source 4 (`SDCIntr`), the external `MExtInt` pin, and `core_step_controller.core_stall_ext_i`.
+* **Tied inputs in the SoC:** the external `MExtInt` pin and `core_step_controller.core_stall_ext_i`. PLIC source 4 is no longer tied: it is the accelerator's interrupt since 2026-12-12.
 * **Unconnected IFU-side write outputs** of the shared `ahbinterface` (W287b waiver), and UART `TXRDYb` / `RXRDYb` (DMA lines, E19).
 * **`default` arms of fully decoded case statements:** e.g. the `ebu` owner mux, `trap_unit` cause chain fall-through, and `alu_decoder` funct3 default.
 * **Reserved register bits** that read 0.
@@ -235,6 +235,18 @@ First things to look at:
 Under VCS, look for testbench constructs that are Questa-only (a `vcs_elab_*.log` failure).
 
 ## 10. Limits and risks
+
+* **First run (2026-12-11, Questa):** the core, SoC and SYSCTRL models failed to compile because three identifiers were
+  SystemVerilog reserved words: `vectored` (`core_cov` sample argument), `soft` (a `soc_cov` bin name, and a
+  `sysctrl_cov` argument). They were renamed `vec_mode`, `soft_core` and `soft_rst`. A scan of all models found no
+  other reserved word used as an identifier. The ADP, step-controller, bus-mux and APB-bridge models (and `cov_pkg`)
+  compiled in that run (suites 04 and 08 passed).
+* **Second run (2026-12-11, Questa):** 26 of 27 steps passed. The coreless UVM tests failed with `vopt-10717`: a bind
+  whose target module is compiled but not instantiated (the coreless bench compiles all of `source/` but has no
+  core or debugger). The shim now passes `-voptargs=... -suppress 10717` on coverage runs (nothing to cover there).
+  The report listed each module-scoped covergroup once per bench, because Questa makes one TYPE per instance path.
+  `cov_report.py` now builds the union over all benches (a bin is covered if any bench hit it), writes
+  `functional_holes.txt`, and can re-parse existing reports with `--from-reports`.
 
 * **Not compiled here.** The 15 SystemVerilog files have only been reviewed by hand. Step 0 of §9 is their first compile.
 * **Simulator options.** The `vcover`/`urg` options follow the 2023-era documentation. The report script falls back to alternatives for the ones that differ between versions (`vcover merge -inputs/-out` vs positional, `-html -output` vs `-htmldir`).

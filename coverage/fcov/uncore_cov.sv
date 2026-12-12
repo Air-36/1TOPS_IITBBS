@@ -69,10 +69,12 @@ module uncore_cov (
     cp_w: coverpoint w;
     x_k_w: cross cp_k, cp_w {
       // the APB bridge always inserts exactly one wait state (PREADY is constant 1);
-      // ERROR is a fixed two-cycle response; ROM, debug block and socket are zero-wait
+      // ERROR is a fixed two-cycle response; ROM and debug block are zero-wait. The socket
+      // (rconvcotm, 2026-12-12) stalls a DATA write up to STALL_LIMIT = 8 cycles while the
+      // accelerator is not ready, so every bucket is a goal for K_EXT.
       ignore_bins apb  = binsof(cp_k) intersect {K_APB} && !binsof(cp_w) intersect {W_1};
       ignore_bins err  = binsof(cp_k) intersect {K_ERR} && !binsof(cp_w) intersect {W_1};
-      ignore_bins fixd = binsof(cp_k) intersect {K_ROM, K_DBG, K_EXT} && !binsof(cp_w) intersect {W_0};
+      ignore_bins fixd = binsof(cp_k) intersect {K_ROM, K_DBG} && !binsof(cp_w) intersect {W_0};
     }
     cp_wr: coverpoint wr { bins read = {0}; bins write = {1}; }
     x_err_wr: cross cp_k, cp_wr { ignore_bins not_err = !binsof(cp_k) intersect {K_ERR}; }

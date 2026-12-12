@@ -48,7 +48,7 @@ def modules_in(globs_):
 SCOPES = {
     "core": ("5.9", ["source/components/*.v", "source/main/riscv_cpu.v"], 95.0),
     "soc":  ("6.16", ["source/uncore/*.sv", "source/main/soc/*.v", "source/debugger/*.v",
-                      "source/debugger/*.sv"], 95.0),
+                      "source/debugger/*.sv", "rconvcotm/src/*.v"], 95.0),
     "unit": ("4.9", ["source/components/alu.v", "source/components/branching_unit.v",
                      "source/components/controller.v", "source/components/main_decoder.v",
                      "source/components/alu_decoder.v", "source/components/priv_decoder.v",
@@ -56,18 +56,27 @@ SCOPES = {
 }
 
 # functional coverage groups -> checklist item (matched on the covergroup type name)
+# Covergroup names are normalised to "<collector>/<covergroup>": the bound models appear as
+# u_<model>/<cg> (Questa: instance name) or <model>/<cg> (urg: module name); UVM collectors
+# as <class>/<cg>. The patterns are anchored so that e.g. uncore_cov never matches core_cov.
 FCOV_ITEMS = [
-    ("4.14", "base-ISA opcodes, load/store sizes", ["core_cov.*cg_retire", "core_cov.*cg_ldst"], 100.0),
-    ("5.8",  "instruction, hazard, trap, CSR, bus delay buckets", ["core_cov"], 100.0),
+    ("4.14", "base-ISA opcodes, load/store sizes", [r"^(u_)?core_cov/cg_(retire|ldst)$"], 100.0),
+    ("5.8",  "instruction, hazard, trap, CSR, bus delay buckets", [r"^(u_)?core_cov/"], 100.0),
     ("6.3",  "register fields and peripheral modes",
-     ["soc_reg_field_cov", "uart_cov", "spi_cov", "gpio_cov", "plic_cov", "clint_cov", "sysctrl_cov"], 100.0),
+     [r"^soc_reg_field_cov/", r"^(u_)?(uart|spi|gpio|plic|clint|sysctrl)_cov/"], 100.0),
     ("6.15", "address map, interrupt sources, boot paths",
-     ["uncore_cov", "soc_cov", "soc_coverage", "soc_full_coverage", "apb_bridge_cov"], 100.0),
+     [r"^(u_)?(uncore|soc|apb_bridge)_cov/", r"^soc_(full_)?coverage/"], 100.0),
     ("dbg",  "debugger (ADP, step controller, bus mux, debug registers)",
-     ["adp_cov", "dbg_step_cov", "ahb_mux_cov", "coredbg_cov"], 100.0),
+     [r"^(u_)?(adp|dbg_step|ahb_mux|coredbg)_cov/"], 100.0),
     ("4.x",  "unit benches (ALU, branch, controller, hazard, register file)",
-     ["alu_coverage", "branch_coverage", "controller_coverage", "hazard_coverage", "regfile_coverage"], 100.0),
+     [r"^(alu|branch|controller|hazard|regfile)_coverage/"], 100.0),
 ]
+
+
+def cg_key(path):
+    """'/tb_core_arch/dut/dp/u_core_cov/cg_retire' or 'core_cov::cg_retire' -> collector/cg"""
+    parts = [x for x in re.split(r"/|::", path) if x]
+    return "/".join(parts[-2:]) if len(parts) >= 2 else path
 
 CODE_METRICS = ["Statements", "Branches", "Toggles", "Conditions", "Expressions", "FSM States", "FSM Transitions"]
 
@@ -134,7 +143,7 @@ def questa(cov_dir, out, log):
     for scope, (_, files, _) in SCOPES.items():
         rpt = os.path.join(out, "code_bydu_unit.txt" if scope == "unit" else "code_bydu.txt")
         res["code"][scope] = questa_scope(rpt, modules_in(files))
-    res["fcov"] = questa_fcov(os.path.join(out, "functional.txt"))
+    res["fcov"] = questa_fcov(os.path.join(out, "functional.txt"), os.path.join(out, "functional_holes.txt"))
     return res
 
 
@@ -168,16 +177,82 @@ def questa_scope(rpt, mods):
     return {"total": tot, "per_du": per_du, "missing": [m for m in mods if m not in per_du]}
 
 
-def questa_fcov(rpt):
-    out = {}
+def questa_fcov(rpt, holes_path=None):
+    """Union of every covergroup over all benches.
+
+    Questa reports a covergroup declared in a module once per module instance path (one TYPE
+    per bench), so its own percentages are per bench. Here a bin counts as covered when any
+    bench hit it. Per coverpoint / cross: total bins from its "covered/total bins" line,
+    covered bins from the bin lines with hits > 0 (uncovered cross bins are collapsed by
+    Questa into "<*,*>", so only the covered ones are named). Group % = mean of its
+    coverpoints and crosses (the Questa / LRM default with weight 1); bins % reported too.
+    Returns {key: (pct, covered_bins, total_bins)}.
+    """
+    groups = {}          # key -> {item: {"total": n, "cov": set(), "zero": set()}}
     try:
-        text = open(rpt, errors="replace").read()
+        lines = open(rpt, errors="replace").read().splitlines()
     except OSError:
-        return out
-    for line in text.splitlines():
-        m = re.match(r"\s*TYPE\s+(\S+)\s+([\d.]+)%", line)
+        return {}
+    key = item = None
+    pending = None
+    want_total = False
+    for line in lines:
+        m = re.match(r"\s*TYPE\s+(\S+)", line)
         if m:
-            out[m.group(1)] = float(m.group(2))
+            key = cg_key(m.group(1)); item = None; pending = None
+            groups.setdefault(key, {})
+            continue
+        if key is None:
+            continue
+        m = re.match(r"\s*(Coverpoint|Cross)\s+(\S+)", line)
+        if m:
+            item = ("P:" if m.group(1) == "Coverpoint" else "X:") + m.group(2)
+            groups[key].setdefault(item, {"total": 0, "cov": set(), "zero": set()})
+            want_total = True; pending = None
+            continue
+        if item is None:
+            continue
+        m = re.match(r"\s*covered/total bins:\s+(\d+)\s+(\d+)", line)
+        if m and want_total:
+            groups[key][item]["total"] = max(groups[key][item]["total"], int(m.group(2)))
+            want_total = False
+            continue
+        if pending is not None:                       # wrapped long bin name
+            m = re.match(r"\s+(\d+)\s+(\d+)", line)
+            if m:
+                (groups[key][item]["cov"] if int(m.group(1)) > 0 else groups[key][item]["zero"]).add(pending)
+            pending = None
+            continue
+        m = re.match(r"\s*bin\s+(.+?)\s+(\d+)\s+(\d+)\b", line)
+        if m:
+            name = m.group(1)
+            if name.startswith("<*"):
+                continue                                  # collapsed uncovered cross bins
+            (groups[key][item]["cov"] if int(m.group(2)) > 0 else groups[key][item]["zero"]).add(name)
+            continue
+        m = re.match(r"\s*bin\s+(\S.*?)\s*$", line)
+        if m:
+            pending = m.group(1)
+    out = {}
+    hole_lines = []
+    for k in sorted(groups):
+        items = {i: d for i, d in groups[k].items() if d["total"] > 0}
+        if not items:
+            continue
+        pcts, cb, tb = [], 0, 0
+        for i, d in sorted(items.items()):
+            c = min(len(d["cov"]), d["total"])
+            pcts.append(100.0 * c / d["total"]); cb += c; tb += d["total"]
+            if c < d["total"]:
+                miss = sorted(d["zero"] - d["cov"])
+                hole_lines.append("%s  %s  %d/%d covered%s" % (k, i, c, d["total"],
+                                  (": " + ", ".join(miss)) if miss and len(miss) <= 40 else
+                                  (" (%d listed missing)" % len(miss) if miss else "")))
+        out[k] = (sum(pcts) / len(pcts), cb, tb)
+    if holes_path:
+        with open(holes_path, "w") as fh:
+            fh.write("# functional coverage holes over the union of all benches (P: coverpoint, X: cross)\n")
+            fh.write("\n".join(hole_lines) + "\n")
     return out
 
 
@@ -241,7 +316,7 @@ def urg_groups(path):
     for l in lines:
         t = l.split()
         if len(t) > 2 and re.match(r"^\d+(\.\d+)?$", t[0]) and "::" in t[-1]:
-            out[t[-1]] = float(t[0])
+            out[cg_key(t[-1])] = (float(t[0]), None, None)
     return out
 
 
@@ -303,18 +378,28 @@ def summary(sim, res, out):
         if sim == "questa" and r.get("missing"):
             L.append("|  |  | not in the databases: %s |  |  |  |  |  |  |" % ", ".join(r["missing"]))
     L.append("")
-    L.append("## Functional coverage (covergroup types; goal 100 % or a written waiver)")
+    L.append("## Functional coverage (union over all benches; goal 100 % or a written waiver)")
     L.append("")
-    L.append("| Item | Content | Covergroup | Coverage | Status |")
-    L.append("|---|---|---|---|---|")
+    L.append("Coverage per covergroup = mean of its coverpoints and crosses; bins = covered / total bins.")
+    L.append("Missing bins: `functional_holes.txt` (Questa) or the urg report.")
+    L.append("")
     fc = res["fcov"]
     for item, what, pats, goal in FCOV_ITEMS:
         hits = [(n, v) for n, v in sorted(fc.items()) if any(re.search(p, n) for p in pats)]
         if not hits:
-            L.append("| %s | %s | (no data) | - | OPEN |" % (item, what))
+            L.append("**%s** %s: no data (OPEN)" % (item, what))
+            L.append("")
             continue
+        avg = sum(v[0] for _, v in hits) / len(hits)
+        L.append("**%s** %s: mean %.2f %% over %d covergroups (%s)" % (item, what, avg, len(hits),
+                 "PASS" if all(v[0] >= goal for _, v in hits) else "OPEN"))
+        L.append("")
+        L.append("| Covergroup | Coverage | Bins | Status |")
+        L.append("|---|---|---|---|")
         for n, v in hits:
-            L.append("| %s | %s | `%s` | %.2f %% | %s |" % (item, what, n, v, "PASS" if v >= goal else "OPEN"))
+            bins = "%d / %d" % (v[1], v[2]) if v[1] is not None else "-"
+            L.append("| `%s` | %.2f %% | %s | %s |" % (n, v[0], bins, "PASS" if v[0] >= goal else "OPEN"))
+        L.append("")
     L.append("")
     L.append("Holes: see the detailed reports in this directory; every hole is closed by a test,")
     L.append("fixed in the RTL, or waived in coverage_impl.md section 6 (never by editing the model).")
@@ -324,17 +409,37 @@ def summary(sim, res, out):
     return path
 
 
+def reparse(sim, out):
+    """Summary from the reports already produced in out/ (after a parser change)."""
+    res = {"code": {}, "fcov": {}, "tests": len(open(os.path.join(out, "inputs_all.txt")).read().split())
+           if os.path.isfile(os.path.join(out, "inputs_all.txt")) else 0}
+    for scope, (_, files, _) in SCOPES.items():
+        if sim == "questa":
+            rpt = os.path.join(out, "code_bydu_unit.txt" if scope == "unit" else "code_bydu.txt")
+            res["code"][scope] = questa_scope(rpt, modules_in(files))
+        else:
+            res["code"][scope] = urg_dashboard(os.path.join(out, "urg_%s" % scope, "dashboard.txt"))
+    res["fcov"] = (questa_fcov(os.path.join(out, "functional.txt"), os.path.join(out, "functional_holes.txt"))
+                   if sim == "questa" else urg_groups(os.path.join(out, "urg_all", "groups.txt")))
+    return res
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sim", default=os.environ.get("SIM", "questa"))
     ap.add_argument("--cov-dir", default=os.environ.get("COV_DIR", os.path.join(REPO, "coverage_db")))
     ap.add_argument("--out", default=None)
+    ap.add_argument("--from-reports", action="store_true",
+                    help="re-parse the text reports already in --out (no simulator tools run)")
     a = ap.parse_args()
     out = os.path.abspath(a.out or os.path.join(a.cov_dir, "report_" + a.sim))
     os.makedirs(out, exist_ok=True)
     log = os.path.join(out, "cov_report.log")
-    open(log, "w").close()
-    res = questa(a.cov_dir, out, log) if a.sim == "questa" else vcs(a.cov_dir, out, log)
+    if a.from_reports:
+        res = reparse(a.sim, out)
+    else:
+        open(log, "w").close()
+        res = questa(a.cov_dir, out, log) if a.sim == "questa" else vcs(a.cov_dir, out, log)
     if res is None:
         print("coverage report not produced; tool log: %s" % log)
         return 1

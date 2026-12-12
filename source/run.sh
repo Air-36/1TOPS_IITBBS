@@ -44,6 +44,7 @@ if command -v vsim &> /dev/null && command -v vlog &> /dev/null; then
         "$TARGET_DIR/main/"*.v \
         "$TARGET_DIR/main/soc/"*.v \
         "$TARGET_DIR/uncore/"*.sv \
+        "$TARGET_DIR/../rconvcotm/src/"*.v \
         "$TARGET_DIR/debugger/"*.v \
         "$TARGET_DIR/debugger/"*.sv \
         "$TB_FILE" >/dev/null
@@ -66,6 +67,7 @@ if command -v verilator &> /dev/null; then
         "$TARGET_DIR/main/"*.v \
         "$TARGET_DIR/main/soc/"*.v \
         "$TARGET_DIR/uncore/"*.sv \
+        "$TARGET_DIR/../rconvcotm/src/"*.v \
         "$TARGET_DIR/debugger/"*.v \
         "$TARGET_DIR/debugger/"*.sv \
         "$TB_FILE" --top-module tb_hwstrb_regression -o Vtb_hwstrb_regression

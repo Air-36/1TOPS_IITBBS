@@ -27,6 +27,8 @@ module ebu (
     input      [31:0] IFUHADDR,
     input      [ 1:0] IFUHTRANS,
     input      [ 2:0] IFUHSIZE,
+    input             IFUWant,        // R15: the IFU's request before its HREADY qualification
+                                      //      (Req & ~Stall of the IFU ahbinterface)
     output            IFUHREADY,
     // Interface from LSU (Data Load/Store)
     input      [31:0] LSUHADDR,
@@ -80,8 +82,21 @@ module ebu (
     wire LSUSelect = (out_owner == OWN_LSU);
 
     // A held fetch that the IFU no longer presents identically is dropped
+    // R15: uses IFUWant, not IFUReq. IFUHTRANS depends combinationally on IFUHREADY (the IFU's
+    // pipelined-fetch term, ahbinterface HTRANS), and IFUHREADY depends on this signal, so using
+    // IFUReq here formed a combinational loop (Vivado DRC LUTLP-1 at bitstream). The two are equal
+    // whenever this term matters: an IFU address phase is held only if it was presented while
+    // HREADY was low, which the IFU does only from STATE_IDLE (its pipelined term needs HREADY),
+    // and the IFU stays in STATE_IDLE until IFUHREADY is high, which also ends the hold. In
+    // STATE_IDLE the IFU's HTRANS is exactly Req & ~Stall = IFUWant.
     wire ifu_hold_stale = hold_valid && (hold_owner == OWN_IFU) &&
-                          !(IFUReq && (IFUHADDR == hold_addr) && (IFUHSIZE == hold_size));
+                          !(IFUWant && (IFUHADDR == hold_addr) && (IFUHSIZE == hold_size));
+
+    // R15: bus owner tests used by the HREADY outputs, written without IFUReq (same values as
+    // out_owner == OWN_LSU / OWN_RPL: neither choice depends on IFUReq, LSU and replay win over
+    // a live IFU request), so IFUHREADY / LSUHREADY have no combinational path from IFUHTRANS.
+    wire sel_lsu = hold_valid ? (hold_owner == OWN_LSU) : LSUReq;
+    wire sel_rpl = hold_valid ? (hold_owner == OWN_RPL) : (!LSUReq && IFU_saved_valid);
 
     // Address phase on the bus
     reg [31:0] addr_mux;
@@ -140,8 +155,8 @@ module ebu (
     //   LSU: its address phase is accepted (it owns the bus address) or its data phase ends.
     //   IFU: not during the LSU's data phase, not while a replay or a stale held fetch is on
     //        the bus (that address is not the IFU's current request).
-    assign LSUHREADY = HREADY & ((out_owner == OWN_LSU) | lsu_data_phase);
-    assign IFUHREADY = HREADY & ~lsu_data_phase & (out_owner != OWN_RPL) & ~ifu_hold_stale;
+    assign LSUHREADY = HREADY & (sel_lsu | lsu_data_phase);                 // R15: sel_lsu
+    assign IFUHREADY = HREADY & ~lsu_data_phase & ~sel_rpl & ~ifu_hold_stale;  // R15: sel_rpl
 
     // The IFU takes its presented address as accepted (IFUReq & IFUHREADY) but the bus carried
     // the LSU's request: save the IFU request and replay it.

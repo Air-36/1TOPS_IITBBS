@@ -461,6 +461,7 @@ ebu ebu_inst (
     .IFUHADDR(IFUHADDR),
     .IFUHTRANS(IFUHTRANS),
     .IFUHSIZE(IFUHSIZE),
+    .IFUWant(~StallIFU),            // R15: ifu_bus Req (1) & ~Stall, before its HREADY term
     .IFUHREADY(IFUHREADY),
     .LSUHADDR(LSUHADDR),
     .LSUHTRANS(LSUHTRANS),
