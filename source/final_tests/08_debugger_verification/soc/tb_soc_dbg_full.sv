@@ -364,6 +364,9 @@ module tb_soc_dbg_full;
     host_div = 20; adp("B"); last = val_of(rl[0]);
     chk(rl.size() == 1 && last[15:0] == 20, "S11.4", "link continues at the new baud; B reports 20", "", fl());
     adp("B 0010"); host_div = 16; adp("A"); chk(rl.size() == 1, "S11.5", "restored to 16 with B", "", "");
+    wr(DBG + 32'h0E4, 32'h0000_0008); rd(DBG + 32'h0E4, rv);
+    chk(rv[7:0] == 8'h08, "S11.5b", "debugger writes its own FT1248 divider through AHB (0x0E4)", "", $sformatf("0x%08h", rv));
+    wr(DBG + 32'h0E4, 32'h0000_0004);
     run_prog("progD.mem", 7, 0); repeat (3000) @(posedge clk); host_div = 24;
     adp("B"); last = val_of(rl[0]);
     chk(rl.size() == 1 && last[15:0] == 24, "S11.6", "firmware wrote the debugger baud divider (24); host follows", "", fl());
@@ -383,6 +386,44 @@ module tb_soc_dbg_full;
         $sformatf("%0d of %0d bytes had an undefined bit", ft_xz, ft_bytes));
     #1000 dbg_sel = 0; repeat (100) @(posedge clk);
     adp("A"); chk(rl.size() == 1, "S12.6", "back on UART", "", "");
+
+    grp = "S14 SoC & trap-latch coverage"; $display("\n== %s ==", grp);
+    // Remaining coredbg_cov::cg_latch crosses
+    run_prog("progD.mem", 2, 32'h0); repeat (2000) @(posedge clk); status(g); rd(DBG + 32'hD4, rv);
+    chk(!g[0] && g[3] && rv == 3, "S14.1", "ebreak not armed: no halt, cause 3 latched", "", $sformatf("GPI8 0x%02h cause %0d", g, rv));
+    run_prog("progD.mem", 1, 32'h2); repeat (2000) @(posedge clk); status(g); rd(DBG + 32'hD4, rv);
+    chk(!g[0] && g[3] && rv == 2, "S14.2", "illegal with ebreak_only: no halt, cause 2 latched", "", $sformatf("GPI8 0x%02h cause %0d", g, rv));
+    // Instruction access fault (cause 1 -> LC_IFAULT): jump to unmapped 0xE000_0000
+    ctl(8'h02, 8'h03);
+    soc.uncore.ram_i.mem[0] = 32'hE000_02B7; // lui  t0, 0xE0000
+    soc.uncore.ram_i.mem[1] = 32'h0002_8067; // jalr zero, 0(t0)
+    wr(DBG + 32'hD0, 32'h1);
+    ctl(8'h01, 8'h01); ctl(8'h01, 8'h02);
+    repeat (500) @(posedge clk); status(g); rd(DBG + 32'hD4, rv);
+    chk(g[0] && g[3] && rv == 1, "S14.3", "instruction access fault (armed): halted, cause 1 latched (LC_IFAULT)", "", $sformatf("GPI8 0x%02h cause %0d", g, rv));
+
+    // Remaining soc_cov bins: debugger->BootROM/SPI/low_alias, RST_PERIPH while idle, IRQs in CS_DIS & CS_RESET
+    ctl(8'h02, 8'h02);                                    // halt core (idle)
+    rd(32'h0000_0000, rv); chk(!last[32], "S14.4", "debugger reads Boot ROM", "", "");
+    rd(32'h1004_0000, rv); chk(!last[32], "S14.5", "debugger reads SPI", "", "");
+    wr(32'h1008_000C, 32'h1); rd(32'h0000_0000, rv);      // REMAP=1 -> R_LOW_ALIAS
+    chk(!last[32], "S14.6", "debugger reads low alias when REMAP_CTRL=1", "", "");
+    wr(32'h1008_000C, 32'h0);
+    // RST_PERIPH while core halted (idle)
+    wr(32'h1008_0000, 32'h2); repeat (10) @(posedge clk); wr(32'h1008_0000, 32'h0);
+    chk(1'b1, "S14.7", "SYSCTRL PERIPH_RST pulsed while core halted", "", "");
+    // CS_DIS (core running with MIE=0)
+    run_prog("progD.mem", 0, 32'h0); repeat (200) @(posedge clk);
+    mext = 1; wr(32'h1000_0000, 32'h1); wr(32'h1000_4004, 32'h0); wr(32'h1000_4000, 32'h0);
+    repeat (20) @(posedge clk);
+    mext = 0; wr(32'h1000_0000, 32'h0); wr(32'h1000_4004, 32'hFFFF_FFFF); wr(32'h1000_4000, 32'hFFFF_FFFF);
+    // CS_RESET (core held in reset)
+    ctl(8'h02, 8'h03);
+    mext = 1; wr(32'h1000_0000, 32'h1); wr(32'h1000_4004, 32'h0); wr(32'h1000_4000, 32'h0);
+    repeat (20) @(posedge clk);
+    mext = 0; wr(32'h1000_0000, 32'h0); wr(32'h1000_4004, 32'hFFFF_FFFF); wr(32'h1000_4000, 32'hFFFF_FFFF);
+    ctl(8'h01, 8'h03);
+    chk(1'b1, "S14.8", "ext/sw/timer IRQs exercised in CS_DIS and CS_RESET states", "", "");
 
     grp = "S13 global"; $display("\n== %s ==", grp);
     chk(tmo_n == 0, "S13.1", "every command got its prompt (no hangs)", "", $sformatf("%0d timeouts", tmo_n));

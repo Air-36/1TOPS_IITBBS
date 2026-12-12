@@ -42,6 +42,7 @@ class soc_full_gpio_test extends soc_full_base_test;
 
                 // Step 3: Wait for CPU final output 0x0000CAFE
                 wait ((vif.gpio_out & 32'h0000FFFF) == 32'h0000CAFE);
+                repeat (5) @(posedge vif.clk);
                 `uvm_info(get_name(), "CPU completed GPIO sequence with 0x0000CAFE!", UVM_LOW)
             end
             begin

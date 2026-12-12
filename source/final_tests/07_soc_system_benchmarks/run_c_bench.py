@@ -67,9 +67,10 @@ def compile_rtl(verbose=False):
     # rconvcotm accelerator in the 0x3000_0000 socket (git submodule rconvcotm/)
     uncore_files += sorted(glob.glob(f"{REPO_ROOT}/../rconvcotm/src/*.v"))
     debugger_files = sorted(glob.glob(f"{REPO_ROOT}/debugger/*.v") + glob.glob(f"{REPO_ROOT}/debugger/*.sv"))
+    rconvcotm_files = sorted(glob.glob(f"{REPO_ROOT}/../rconvcotm/src/*.v"))
     tb_file = f"{SCRIPT_DIR}/tb_c_bench.v"
 
-    src_files = components + main_files + uncore_files + debugger_files + [tb_file]
+    src_files = components + rconvcotm_files + main_files + uncore_files + debugger_files + [tb_file]
     src_str = " ".join(src_files)
 
     cmd = f"{VLOG} -sv -work work +incdir+{REPO_ROOT}/main +incdir+{REPO_ROOT}/main/soc +incdir+{REPO_ROOT}/components +incdir+{REPO_ROOT}/uncore +incdir+{REPO_ROOT}/debugger {src_str}"

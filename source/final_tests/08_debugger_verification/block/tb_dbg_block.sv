@@ -96,6 +96,89 @@ module tb_dbg_block;
     .aclk(clk), .aresetn(rst_n), .txd_tvalid_o(ftb_tx_valid), .txd_tdata8_o(ftb_tx_data), .txd_tready_i(ftb_tx_ready),
     .rxd_tready_o(ftb_rx_ready), .rxd_tdata8_i(ftb_rx_data), .rxd_tvalid_i(ftb_rx_valid));
 
+  // Standalone FT1248 W=2 / W=4 / W=8 instances (for width generics & NAK coverage)
+  wire       ft2_clk, ft2_ssn, ft2_tx_valid, ft2_rx_ready;
+  wire [1:0] ft2_mo, ft2_moe;
+  wire [7:0] ft2_tx_data;
+  reg        ft2_miso = 1'b1, ft2_tx_ready = 1'b1, ft2_rx_valid = 1'b0;
+  reg  [1:0] ft2_mi = 2'b11;
+  reg  [7:0] ft2_rx_data = 8'h00;
+  socdebug_ft1248_control #(.FT1248_WIDTH(2), .FT1248_CLKON(1)) u_ft2 (
+    .ft_clk_o(ft2_clk), .ft_ssn_o(ft2_ssn), .ft_miso_i(ft2_miso),
+    .ft_miosio_o(ft2_mo), .ft_miosio_e(ft2_moe), .ft_miosio_i(ft2_mi),
+    .ft_clkdiv(8'd2), .clk(clk), .resetn(rst_n),
+    .txd_tvalid(ft2_tx_valid), .txd_tdata(ft2_tx_data), .txd_tready(ft2_tx_ready),
+    .rxd_tready(ft2_rx_ready), .rxd_tdata(ft2_rx_data), .rxd_tvalid(ft2_rx_valid));
+
+  wire       ft4_clk, ft4_ssn, ft4_tx_valid, ft4_rx_ready;
+  wire [3:0] ft4_mo, ft4_moe;
+  wire [7:0] ft4_tx_data;
+  reg        ft4_miso = 1'b1, ft4_tx_ready = 1'b1, ft4_rx_valid = 1'b0;
+  reg  [3:0] ft4_mi = 4'hF;
+  reg  [7:0] ft4_rx_data = 8'h00;
+  socdebug_ft1248_control #(.FT1248_WIDTH(4), .FT1248_CLKON(1)) u_ft4 (
+    .ft_clk_o(ft4_clk), .ft_ssn_o(ft4_ssn), .ft_miso_i(ft4_miso),
+    .ft_miosio_o(ft4_mo), .ft_miosio_e(ft4_moe), .ft_miosio_i(ft4_mi),
+    .ft_clkdiv(8'd2), .clk(clk), .resetn(rst_n),
+    .txd_tvalid(ft4_tx_valid), .txd_tdata(ft4_tx_data), .txd_tready(ft4_tx_ready),
+    .rxd_tready(ft4_rx_ready), .rxd_tdata(ft4_rx_data), .rxd_tvalid(ft4_rx_valid));
+
+  wire       ft8_clk, ft8_ssn, ft8_tx_valid, ft8_rx_ready;
+  wire [7:0] ft8_mo, ft8_moe, ft8_tx_data;
+  reg        ft8_miso = 1'b1, ft8_tx_ready = 1'b1, ft8_rx_valid = 1'b0;
+  reg  [7:0] ft8_mi = 8'hFF, ft8_rx_data = 8'h00;
+  socdebug_ft1248_control #(.FT1248_WIDTH(8), .FT1248_CLKON(1)) u_ft8 (
+    .ft_clk_o(ft8_clk), .ft_ssn_o(ft8_ssn), .ft_miso_i(ft8_miso),
+    .ft_miosio_o(ft8_mo), .ft_miosio_e(ft8_moe), .ft_miosio_i(ft8_mi),
+    .ft_clkdiv(8'd2), .clk(clk), .resetn(rst_n),
+    .txd_tvalid(ft8_tx_valid), .txd_tdata(ft8_tx_data), .txd_tready(ft8_tx_ready),
+    .rxd_tready(ft8_rx_ready), .rxd_tdata(ft8_rx_data), .rxd_tvalid(ft8_rx_valid));
+
+  // Standalone socdebug_adp_control for STDIO bypass / STDOUT / STDIN / ESC paths
+  wire [31:0] sa_HADDR, sa_HWDATA; wire [2:0] sa_HBURST, sa_HSIZE; wire [3:0] sa_HPROT;
+  wire [1:0]  sa_HTRANS; wire sa_HMASTLOCK, sa_HWRITE;
+  wire [7:0]  sa_GPO8, sa_comtx_data, sa_stdtx_data;
+  wire        sa_comrx_ready, sa_comtx_valid, sa_stdrx_ready, sa_stdtx_valid;
+  wire [15:0] sa_udiv; wire [7:0] sa_fdiv;
+  reg  [7:0]  sa_comrx_data = 8'h00, sa_stdrx_data = 8'h00;
+  reg         sa_comrx_valid = 1'b0, sa_comtx_ready = 1'b1;
+  reg         sa_stdrx_valid = 1'b0, sa_stdtx_ready = 1'b1;
+  socdebug_adp_control #(.PROMPT_CHAR("]"), .DEFAULT_UART_DIV(16'd16), .DEFAULT_FT_DIV(8'd4)) u_adp_std (
+    .HCLK(clk), .HRESETn(rst_n),
+    .HADDR32_o(sa_HADDR), .HBURST3_o(sa_HBURST), .HMASTLOCK_o(sa_HMASTLOCK), .HPROT4_o(sa_HPROT),
+    .HSIZE3_o(sa_HSIZE), .HTRANS2_o(sa_HTRANS), .HWDATA32_o(sa_HWDATA), .HWRITE_o(sa_HWRITE),
+    .HRDATA32_i(32'h0), .HREADY_i(1'b1), .HRESP_i(1'b0),
+    .GPO8_o(sa_GPO8), .GPI8_i(8'h00),
+    .COMRX_TDATA_i(sa_comrx_data), .COMRX_TVALID_i(sa_comrx_valid), .COMRX_TREADY_o(sa_comrx_ready),
+    .COMTX_TDATA_o(sa_comtx_data), .COMTX_TVALID_o(sa_comtx_valid), .COMTX_TREADY_i(sa_comtx_ready),
+    .STDRX_TDATA_i(sa_stdrx_data), .STDRX_TVALID_i(sa_stdrx_valid), .STDRX_TREADY_o(sa_stdrx_ready),
+    .STDTX_TDATA_o(sa_stdtx_data), .STDTX_TVALID_o(sa_stdtx_valid), .STDTX_TREADY_i(sa_stdtx_ready),
+    .ahb_uart_clkdiv_we_i(1'b0), .ahb_uart_clkdiv_i(16'h0),
+    .ahb_ft_clkdiv_we_i(1'b0), .ahb_ft_clkdiv_i(8'h0),
+    .uart_clkdiv_o(sa_udiv), .ft_clkdiv_o(sa_fdiv));
+
+  string sa_out, st_out;
+  task automatic sa_drain(input integer cyc);
+    integer m;
+    for (m = 0; m < cyc; m++) begin
+      @(posedge clk);
+      if (sa_comtx_valid && sa_comtx_ready) sa_out = {sa_out, string'(sa_comtx_data)};
+      if (sa_stdtx_valid && sa_stdtx_ready) st_out = {st_out, string'(sa_stdtx_data)};
+    end
+  endtask
+  task automatic sa_send(input [7:0] b);
+    integer m;
+    begin
+      @(posedge clk); sa_comrx_data = b; sa_comrx_valid = 1'b1;
+      for (m = 0; m < 100 && !sa_comrx_ready; m++) begin
+        @(posedge clk);
+        if (sa_comtx_valid && sa_comtx_ready) sa_out = {sa_out, string'(sa_comtx_data)};
+        if (sa_stdtx_valid && sa_stdtx_ready) st_out = {st_out, string'(sa_stdtx_data)};
+      end
+      @(posedge clk); sa_comrx_valid = 1'b0;
+    end
+  endtask
+
   // ------------------------------------------------------------ verdicts
   integer n_pass = 0, n_fail = 0, n_xfail = 0, n_xpass = 0, fd;
   string  grp = "";
@@ -871,7 +954,10 @@ module tb_dbg_block;
       chk(u_step.state == 2 && !stall, "G14.7", "cycle step: STEPPING for one clock", "", "");
       @(posedge clk); #1;
       chk(u_step.state == 3 && stall, "G14.8", "cycle step: DONE on the next clock", "", "");
-      force u_step.step_req_i = 0; force u_step.step_mode_i = 0; @(posedge clk); @(posedge clk);
+      // DONE -> RUN when step_req and halt_req both deassert (dbg_step_cov::T_DONE_RUN)
+      force u_step.step_req_i = 0; force u_step.step_mode_i = 0; force u_step.halt_req_i = 0; @(posedge clk); #1;
+      chk(u_step.state == 0 && !stall, "G14.8b", "cycle step: DONE exits directly to RUN when halt_req drops", "", "");
+      force u_step.halt_req_i = 1; @(posedge clk); @(posedge clk);
       force u_step.halt_req_i = 0; force u_step.auto_halt_req_i = 1; @(posedge clk); @(posedge clk); #1;
       chk(u_step.state == 1, "G14.9", "auto-halt alone halts", "", "");
       force u_step.step_req_i = 1; @(posedge clk); #1;
@@ -939,6 +1025,9 @@ module tb_dbg_block;
     chk(match(got, exp_out), "G16.7", "upload waits for all bytes; nothing else is executed meanwhile (pinned behaviour)", "", $sformatf("got '%s'", vis(got)));
     upl.delete();
     docmd("G16.8", "A", "\n", "link fine after the interrupted upload", "");
+    docmd("G16.9a", "F", "\n", "F with no parameter is a no-op", "");
+    docmd("G16.9b", "P", "\n", "P with no parameter is a no-op", "");
+    docmd("G16.9c", "U", "\n", "U with no parameter is a no-op", "");
 
     // =====================================================================
     grp = "G17 random fuzz"; $display("\n== %s ==", grp);
@@ -975,6 +1064,160 @@ module tb_dbg_block;
       docmd($sformatf("G17.%0d", j), L, ($urandom_range(1, 0)) ? "\n" : "\015", "random command", "");
     end
     slv.max_wait = 0; u_cm.busy_pct = 70;
+
+    // =====================================================================
+    grp = "G19 FT1248 widths / NAK & ADP STDIO bypass"; $display("\n== %s ==", grp);
+    // 1. FT1248 W=2 TX, RX, Write-NAK retry, Read-NAK retry
+    begin : ft2_test
+      integer t, n; reg [7:0] wr_got; reg [7:0] rd_val; reg seen_rd;
+      // Write 0xA5 (with Write-NAK on first attempt, then ACK on retry)
+      ft2_rx_data = 8'hA5; ft2_rx_valid = 1'b1; ft2_mi = 2'b10; ft2_miso = 1'b1;
+      for (t = 0; t < 2; t++) begin
+        wr_got = 8'h00; n = 0;
+        @(negedge ft2_ssn);
+        @(posedge ft2_clk); while (!ft2_ssn && ft2_moe[0]) @(posedge ft2_clk);
+        @(negedge ft2_clk);
+        // Entering WD phase: inject NAK once on t==0
+        ft2_miso = (t == 0) ? 1'b1 : 1'b0;
+        while (!ft2_ssn) begin
+          @(posedge ft2_clk or posedge ft2_ssn);
+          if (!ft2_ssn && ft2_moe[0]) begin
+            if (n < 4) wr_got = {ft2_mo[1:0], wr_got[7:2]};
+            n++;
+          end
+        end
+        ft2_miso = 1'b1;
+        if (t == 0) begin
+          chk(ft2_rx_ready == 1'b0, "G19.1", "FT1248 W=2 write NAK aborts without asserting rxd_tready", "", "");
+          repeat (4) @(posedge clk);
+        end
+      end
+      for (t = 0; t < 20 && !ft2_rx_ready; t++) @(posedge clk);
+      ft2_rx_valid = 1'b0; ft2_mi = 2'b11;
+      chk(wr_got == 8'hA5, "G19.2", "FT1248 W=2 write retry delivers 0xA5", "", $sformatf("got 0x%02h", wr_got));
+      // Read 0x5A (with Read-NAK on first attempt, then ACK on retry)
+      rd_val = 8'h5A; ft2_miso = 1'b0; ft2_mi = 2'b11;
+      for (t = 0; t < 2; t++) begin
+        n = 0;
+        @(negedge ft2_ssn);
+        @(posedge ft2_clk); while (!ft2_ssn && ft2_moe[0]) @(posedge ft2_clk);
+        // At FT_ZBT_CLKHI -> FT_ZBT_CLKLO -> drive first RD slice
+        @(negedge ft2_clk);
+        ft2_mi = rd_val[1:0];
+        ft2_miso = (t == 0) ? 1'b1 : 1'b0;
+        while (!ft2_ssn) begin
+          @(negedge ft2_clk or posedge ft2_ssn);
+          if (!ft2_ssn) begin
+            n++;
+            if (n < 4) ft2_mi = rd_val[(n * 2) +: 2];
+          end
+        end
+        ft2_miso = (t == 0) ? 1'b0 : 1'b1; ft2_mi = 2'b11;
+        if (t == 0) begin
+          chk(!ft2_tx_valid, "G19.3", "FT1248 W=2 read NAK aborts without asserting txd_tvalid", "", "");
+          repeat (4) @(posedge clk);
+        end
+      end
+      seen_rd = 1'b0;
+      for (t = 0; t < 30; t++) begin @(posedge clk); if (ft2_tx_valid) begin seen_rd = (ft2_tx_data == 8'h5A); break; end end
+      chk(seen_rd, "G19.4", "FT1248 W=2 read retry receives 0x5A", "", $sformatf("got 0x%02h", ft2_tx_data));
+    end
+
+    // 2. FT1248 W=4 write & read
+    begin : ft4_test
+      integer t, n; reg [7:0] wr_got, rd_val; reg seen_rd;
+      ft4_rx_data = 8'hD2; ft4_rx_valid = 1'b1; ft4_mi = 4'hE; ft4_miso = 1'b1;
+      wr_got = 8'h00; n = 0;
+      @(negedge ft4_ssn);
+      @(posedge ft4_clk); while (!ft4_ssn && ft4_moe[0]) @(posedge ft4_clk);
+      @(negedge ft4_clk); ft4_miso = 1'b0;
+      while (!ft4_ssn) begin
+        @(posedge ft4_clk or posedge ft4_ssn);
+        if (!ft4_ssn && ft4_moe[0]) begin if (n < 2) wr_got = {ft4_mo[3:0], wr_got[7:4]}; n++; end
+      end
+      ft4_miso = 1'b1;
+      for (t = 0; t < 20 && !ft4_rx_ready; t++) @(posedge clk);
+      ft4_rx_valid = 1'b0; ft4_mi = 4'hF;
+      chk(wr_got == 8'hD2, "G19.5", "FT1248 W=4 write shifts 2x4b = 0xD2", "", $sformatf("got 0x%02h", wr_got));
+      rd_val = 8'h6B; n = 0; ft4_miso = 1'b0; ft4_mi = 4'hF;
+      @(negedge ft4_ssn);
+      @(posedge ft4_clk); while (!ft4_ssn && ft4_moe[0]) @(posedge ft4_clk);
+      @(negedge ft4_clk);
+      ft4_mi = rd_val[3:0];
+      while (!ft4_ssn) begin
+        @(negedge ft4_clk or posedge ft4_ssn);
+        if (!ft4_ssn) begin n++; if (n < 2) ft4_mi = rd_val[7:4]; end
+      end
+      ft4_miso = 1'b1; ft4_mi = 4'hF;
+      seen_rd = 1'b0;
+      for (t = 0; t < 30; t++) begin @(posedge clk); if (ft4_tx_valid) begin seen_rd = (ft4_tx_data == 8'h6B); break; end end
+      chk(seen_rd, "G19.6", "FT1248 W=4 read shifts 2x4b = 0x6B", "", $sformatf("got 0x%02h", ft4_tx_data));
+    end
+
+    // 3. FT1248 W=8 write & read
+    begin : ft8_test
+      integer t; reg [7:0] wr_got, rd_val; reg seen_rd;
+      ft8_rx_data = 8'h9E; ft8_rx_valid = 1'b1; ft8_mi = 8'hFE; ft8_miso = 1'b1;
+      wr_got = 8'h00;
+      @(negedge ft8_ssn);
+      @(posedge ft8_clk); while (!ft8_ssn && ft8_moe[0]) @(posedge ft8_clk);
+      @(negedge ft8_clk); ft8_miso = 1'b0;
+      while (!ft8_ssn) begin
+        @(posedge ft8_clk or posedge ft8_ssn);
+        if (!ft8_ssn && ft8_moe[0]) wr_got = ft8_mo;
+      end
+      ft8_miso = 1'b1;
+      for (t = 0; t < 20 && !ft8_rx_ready; t++) @(posedge clk);
+      ft8_rx_valid = 1'b0; ft8_mi = 8'hFF;
+      chk(wr_got == 8'h9E, "G19.7", "FT1248 W=8 single-beat write 0x9E", "", $sformatf("got 0x%02h", wr_got));
+      rd_val = 8'h37; ft8_miso = 1'b0; ft8_mi = 8'hFF;
+      @(negedge ft8_ssn);
+      @(posedge ft8_clk); while (!ft8_ssn && ft8_moe[0]) @(posedge ft8_clk);
+      @(negedge ft8_clk);
+      ft8_mi = rd_val;
+      while (!ft8_ssn) @(posedge clk);
+      ft8_miso = 1'b1; ft8_mi = 8'hFF;
+      seen_rd = 1'b0;
+      for (t = 0; t < 30; t++) begin @(posedge clk); if (ft8_tx_valid) begin seen_rd = (ft8_tx_data == 8'h37); break; end end
+      chk(seen_rd, "G19.8", "FT1248 W=8 read 0x37", "", $sformatf("got 0x%02h", ft8_tx_data));
+    end
+
+    // 4. ADP STDIO bypass paths (ADP_STDOUT*, ADP_SYSCHK/STDIN, ADP_EXIT/STD_IOCHK/TXD/RXD/ESC)
+    begin : std_test
+      integer k;
+      sa_out = ""; st_out = "";
+      sa_drain(20);
+      // ADP_STDOUT <H>
+      @(posedge clk); sa_stdrx_data = "H"; sa_stdrx_valid = 1'b1;
+      for (k = 0; k < 50 && !sa_stdrx_ready; k++) begin
+        @(posedge clk);
+        if (sa_comtx_valid) sa_out = {sa_out, string'(sa_comtx_data)};
+      end
+      @(posedge clk); sa_stdrx_valid = 1'b0;
+      sa_drain(30);
+      chk(sa_out == "<H>", "G19.9", "ADP_STDOUT wraps STDRX byte in < >", "", vis(sa_out));
+      // ADP_SYSCHK -> ADP_STDIN (S 41\n), then !std_tx_ack branch (S\n)
+      sa_out = ""; st_out = ""; sa_stdtx_ready = 1'b1;
+      sa_send("S"); sa_send(" "); sa_send("4"); sa_send("1"); sa_send(8'h0A);
+      sa_drain(40);
+      chk(st_out.len() == 1 && st_out[0] == "A", "G19.10", "ADP S pushes STDIN byte 0x41", "", vis(st_out));
+      sa_stdtx_ready = 1'b0;
+      sa_send("S"); sa_send(8'h0A); sa_drain(40);
+      sa_stdtx_ready = 1'b1;
+      // Exit ADP ('X\n') -> STD_IOCHK -> STD_TXD1/2 & STD_RXD1/2 & ESC -> ADP
+      sa_out = ""; st_out = "";
+      sa_send("X"); sa_send(8'h0A); sa_drain(20);
+      @(posedge clk); sa_stdrx_data = "Q"; sa_stdrx_valid = 1'b1;
+      for (k = 0; k < 50 && !sa_stdrx_ready; k++) begin
+        @(posedge clk);
+        if (sa_comtx_valid) sa_out = {sa_out, string'(sa_comtx_data)};
+      end
+      @(posedge clk); sa_stdrx_valid = 1'b0; sa_drain(20);
+      sa_send("Z"); sa_drain(20);
+      sa_stdtx_ready = 1'b0; sa_send("W"); sa_drain(20); sa_stdtx_ready = 1'b1;
+      sa_send(8'h1B); sa_drain(20);
+      chk(st_out == "Z" && sa_out.len() >= 2, "G19.11", "STDIO bypass TX ('Q'), RX ('Z'), drop when busy, and ESC back to ADP", "", vis(sa_out));
+    end
 
     // =====================================================================
     grp = "G18 global checks"; $display("\n== %s ==", grp);

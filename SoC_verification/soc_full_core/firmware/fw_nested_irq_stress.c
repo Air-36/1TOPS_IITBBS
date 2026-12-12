@@ -2,6 +2,7 @@
 
 static volatile uint32_t timer_irq_ticks = 0;
 static volatile uint32_t sw_irq_ticks = 0;
+static volatile uint32_t ext_irq_ticks = 0;
 
 void trap_dispatcher(uint32_t cause, uint32_t epc) {
     if (cause == CAUSE_MTIMER_INT) {
@@ -18,6 +19,11 @@ void trap_dispatcher(uint32_t cause, uint32_t epc) {
     } else if (cause == CAUSE_MSW_INT) {
         sw_irq_ticks++;
         CLINT_MSIP = 0; // Clear software IRQ
+    } else if (cause == CAUSE_MEXT_INT) {
+        uint32_t id = PLIC_CLAIM;
+        ext_irq_ticks++;
+        UART_IER = 0x00; // Deassert UART THRE interrupt
+        PLIC_CLAIM = id;
     } else {
         fail_test(0xE0 | (cause & 0xF));
     }
@@ -59,6 +65,70 @@ int main(void) {
     // Disable interrupts to verify state
     clear_csr_mstatus(MSTATUS_MIE);
     clear_csr_mie(MIE_MTIE | MIE_MSIE);
+
+    // -------------------------------------------------------------------------
+    // Stress Workload 3: Simultaneous MEI + MSI, MEI + MTI, and MEI + MSI + MTI
+    // (using UART THRE -> PLIC source 1) plus MEI landing during store-dense loop
+    // -------------------------------------------------------------------------
+    PLIC_PRIO_UART = 2;
+    PLIC_ENABLE    = (1U << 1);
+    PLIC_THRESHOLD = 0;
+    UART_LCR       = 0x03;
+    UART_FCR       = 0x07;
+    set_csr_mie(MIE_MEIE | MIE_MSIE | MIE_MTIE);
+
+    // 3a: MEI + MSI pending together while MIE=0
+    CLINT_MTIMECMPH = 0xFFFFFFFF;
+    CLINT_MTIMECMP  = 0xFFFFFFFF;
+    UART_IER   = 0x02;
+    CLINT_MSIP = 1;
+    for (volatile int d = 0; d < 4; d++) {}
+    set_csr_mstatus(MSTATUS_MIE);
+    for (volatile int d = 0; d < 16; d++) {}
+    clear_csr_mstatus(MSTATUS_MIE);
+
+    // 3b: MEI + MTI pending together while MIE=0
+    UART_IER        = 0x02;
+    CLINT_MTIMECMPH = 0;
+    CLINT_MTIMECMP  = 0;
+    for (volatile int d = 0; d < 4; d++) {}
+    set_csr_mstatus(MSTATUS_MIE);
+    for (volatile int d = 0; d < 16; d++) {}
+    clear_csr_mstatus(MSTATUS_MIE);
+
+    // 3c: All 3 (MEI + MSI + MTI) pending together while MIE=0
+    UART_IER        = 0x02;
+    CLINT_MSIP      = 1;
+    CLINT_MTIMECMPH = 0;
+    CLINT_MTIMECMP  = 0;
+    for (volatile int d = 0; d < 4; d++) {}
+    set_csr_mstatus(MSTATUS_MIE);
+    for (volatile int d = 0; d < 16; d++) {}
+    clear_csr_mstatus(MSTATUS_MIE);
+
+    // 3d: MEI landing on store instructions
+    CLINT_MTIMECMPH = 0xFFFFFFFF;
+    CLINT_MTIMECMP  = 0xFFFFFFFF;
+    for (int k = 0; k < 6; k++) {
+        set_csr_mstatus(MSTATUS_MIE);
+        UART_IER = 0x02;
+        __asm__ volatile (
+            "sw zero, 0(%0)\n\t"
+            "sw zero, 0(%0)\n\t"
+            "sw zero, 0(%0)\n\t"
+            "sw zero, 0(%0)\n\t"
+            "sw zero, 0(%0)\n\t"
+            "sw zero, 0(%0)\n\t"
+            : : "r"(&scratch_buf[0]) : "memory"
+        );
+        clear_csr_mstatus(MSTATUS_MIE);
+        UART_IER = 0x00;
+    }
+
+    clear_csr_mie(MIE_MEIE | MIE_MSIE | MIE_MTIE);
+    if (ext_irq_ticks == 0) {
+        fail_test(3);
+    }
 
     // Verify interrupts occurred during execution
     if (timer_irq_ticks == 0) {

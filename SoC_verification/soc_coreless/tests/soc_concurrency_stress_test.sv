@@ -70,6 +70,43 @@ class soc_concurrency_stress_test extends soc_base_test;
             end
         join
 
+        // Pipelined back-to-back AHB bursts (ahb_driver is idle here, so drive vif directly)
+        // Covers uncore_cov::cg_b2b pairs involving APB, ERR (unmapped), and ROM.
+        begin
+            bit [31:0] seq_addrs[10] = '{
+                32'h1008_0004, // APB (SYSCTRL RESET_VEC)
+                32'h1008_0004, // APB -> APB
+                32'h4000_0000, // APB -> ERR
+                32'h4000_0000, // ERR -> ERR
+                32'h1008_0004, // ERR -> APB
+                32'h0000_1000, // APB -> ROM
+                32'h1008_0004, // ROM -> APB
+                32'h0000_1000, // APB -> ROM
+                32'h4000_0000, // ROM -> ERR
+                32'h0000_1000  // ERR -> ROM
+            };
+            @(env.ahb_vif.master_cb);
+            while (!env.ahb_vif.master_cb.HREADY) @(env.ahb_vif.master_cb);
+            for (int i = 0; i < 10; i++) begin
+                env.ahb_vif.master_cb.HADDR     <= seq_addrs[i];
+                env.ahb_vif.master_cb.HWRITE    <= 1'b0;
+                env.ahb_vif.master_cb.HTRANS    <= 2'b10; // NONSEQ
+                env.ahb_vif.master_cb.HSIZE     <= 3'b010;
+                env.ahb_vif.master_cb.HBURST    <= 3'b000;
+                env.ahb_vif.master_cb.HPROT     <= 4'b0011;
+                env.ahb_vif.master_cb.HMASTLOCK <= 1'b0;
+                env.ahb_vif.master_cb.HWDATA    <= 32'd0;
+                env.ahb_vif.master_cb.HWSTRB    <= 4'b0000;
+                do begin
+                    @(env.ahb_vif.master_cb);
+                end while (!env.ahb_vif.master_cb.HREADY);
+            end
+            env.ahb_vif.master_cb.HTRANS <= 2'b00;
+            do begin
+                @(env.ahb_vif.master_cb);
+            end while (!env.ahb_vif.master_cb.HREADY);
+        end
+
         `uvm_info("TEST", "==================================================", UVM_NONE)
         `uvm_info("TEST", " SOC CONCURRENCY & STRESS TEST PASSED!             ", UVM_NONE)
         `uvm_info("TEST", "==================================================", UVM_NONE)

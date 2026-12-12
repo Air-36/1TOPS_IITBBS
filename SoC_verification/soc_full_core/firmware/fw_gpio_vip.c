@@ -31,8 +31,11 @@ int main(void) {
         }
     }
 
-    // Step 5: Final output pattern 0x0000CAFE
+    // Step 5: Exercise BEEF and final output pattern 0x0000CAFE
+    GPIO_OUTPUT_VAL = 0x0000BEEF;
+    for (volatile int d = 0; d < 16; d++) {}
     GPIO_OUTPUT_VAL = 0x0000CAFE;
+    for (volatile int d = 0; d < 16; d++) {}
 
     pass_test();
     return 0;

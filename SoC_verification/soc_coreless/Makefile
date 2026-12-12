@@ -116,7 +116,7 @@ test_reset_traffic_ws:
 	$(MAKE) test_reset_traffic RAM_LATENCY=3
 
 test_stress_ws:
-	$(MAKE) test_stress RAM_LATENCY=2
+	$(MAKE) test_stress RAM_LATENCY=4
 
 # 6.18: long random run under the liveness checker (+TRANSFERS=n; 2.5 M is about 10 M cycles)
 TRANSFERS ?= 300000
