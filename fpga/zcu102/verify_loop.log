@@ -1,0 +1,181 @@
+#-----------------------------------------------------------
+# Vivado v2024.2 (64-bit)
+# SW Build 5239630 on Fri Nov 08 22:34:34 MST 2024
+# IP Build 5239520 on Sun Nov 10 16:12:51 MST 2024
+# SharedData Build 5239561 on Fri Nov 08 14:39:27 MST 2024
+# Start of session at: Sun Dec 13 12:16:04 2026
+# Process ID         : 3837514
+# Current directory  : /home/23EC01002/Risc-VSOC/1TOPS_IITBBS/fpga/zcu102
+# Command line       : vivado -mode batch -source /tmp/verify_loop.tcl -log /tmp/verify_loop.log -nojournal
+# Log file           : /tmp/verify_loop.log
+# Journal file       : 
+# Running On         : vlsi-srv.iitbbs.ac.in
+# Platform           : RedHatEnterprise
+# Operating System   : Red Hat Enterprise Linux 9.6 (Plow)
+# Processor Detail   : INTEL(R) XEON(R) GOLD 5520+
+# CPU Frequency      : 3826.919 MHz
+# CPU Physical cores : 56
+# CPU Logical cores  : 112
+# Host memory        : 403875 MB
+# Swap memory        : 4294 MB
+# Total Virtual      : 408170 MB
+# Available Virtual  : 324241 MB
+#-----------------------------------------------------------
+source /tmp/verify_loop.tcl
+# open_checkpoint /home/23EC01002/Risc-VSOC/1TOPS_IITBBS/fpga/zcu102/build/vivado_project/tops_soc_zcu102.runs/impl_1/tops_soc_zcu102_top_routed.dcp
+Command: open_checkpoint /home/23EC01002/Risc-VSOC/1TOPS_IITBBS/fpga/zcu102/build/vivado_project/tops_soc_zcu102.runs/impl_1/tops_soc_zcu102_top_routed.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00.03 ; elapsed = 00:00:00.03 . Memory (MB): peak = 1676.711 ; gain = 0.000 ; free physical = 162815 ; free virtual = 308780
+INFO: [Device 21-403] Loading part xczu9eg-ffvb1156-2-e
+Netlist sorting complete. Time (s): cpu = 00:00:01 ; elapsed = 00:00:01 . Memory (MB): peak = 2826.891 ; gain = 0.000 ; free physical = 161622 ; free virtual = 307588
+INFO: [Netlist 29-17] Analyzing 2994 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2024.2
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00.37 ; elapsed = 00:00:00.4 . Memory (MB): peak = 3125.648 ; gain = 60.992 ; free physical = 161326 ; free virtual = 307292
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00.24 ; elapsed = 00:00:00.23 . Memory (MB): peak = 4055.918 ; gain = 0.000 ; free physical = 160523 ; free virtual = 306491
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00.02 ; elapsed = 00:00:00.02 . Memory (MB): peak = 4055.918 ; gain = 0.000 ; free physical = 160523 ; free virtual = 306491
+Read PlaceDB: Time (s): cpu = 00:00:06 ; elapsed = 00:00:06 . Memory (MB): peak = 4330.457 ; gain = 274.539 ; free physical = 160237 ; free virtual = 306212
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 4330.457 ; gain = 0.000 ; free physical = 160237 ; free virtual = 306212
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:11 ; elapsed = 00:00:06 . Memory (MB): peak = 5030.871 ; gain = 700.414 ; free physical = 159570 ; free virtual = 305545
+Read Physdb Files: Time (s): cpu = 00:00:17 ; elapsed = 00:00:13 . Memory (MB): peak = 5030.871 ; gain = 974.953 ; free physical = 159568 ; free virtual = 305546
+Restored from archive | CPU: 17.560000 secs | Memory: 852.375343 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:17 ; elapsed = 00:00:13 . Memory (MB): peak = 5030.871 ; gain = 974.953 ; free physical = 159569 ; free virtual = 305544
+Netlist sorting complete. Time (s): cpu = 00:00:00.02 ; elapsed = 00:00:00.02 . Memory (MB): peak = 5030.871 ; gain = 0.000 ; free physical = 159569 ; free virtual = 305544
+INFO: [Project 1-111] Unisim Transformation Summary:
+  A total of 138 instances were transformed.
+  BUFG => BUFGCE: 1 instance 
+  DSP48E2 => DSP48E2 (DSP_ALU, DSP_A_B_DATA, DSP_C_DATA, DSP_MULTIPLIER, DSP_M_DATA, DSP_OUTPUT, DSP_PREADD, DSP_PREADD_DATA): 112 instances
+  IBUF => IBUF (IBUFCTRL, INBUF): 10 instances
+  IBUFDS => IBUFDS (DIFFINBUF, IBUFCTRL): 1 instance 
+  IOBUF => IOBUF (IBUFCTRL, INBUF, OBUFT): 1 instance 
+  RAM32M => RAM32M (inverted pins: WCLK) (RAMD32(x6), RAMS32(x2)): 3 instances
+  RAM32M16 => RAM32M16 (RAMD32(x14), RAMS32(x2)): 4 instances
+  RAM32M16 => RAM32M16 (inverted pins: WCLK) (RAMD32(x14), RAMS32(x2)): 6 instances
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2024.2 (64-bit) build 5239630
+open_checkpoint: Time (s): cpu = 00:00:55 ; elapsed = 00:01:11 . Memory (MB): peak = 5030.871 ; gain = 3354.160 ; free physical = 159569 ; free virtual = 305545
+# puts "\n=== 1. LUTLP-1 CHECK ==="
+
+=== 1. LUTLP-1 CHECK ===
+# report_drc -checks LUTLP-1
+Command: report_drc -checks LUTLP-1
+INFO: [DRC 23-27] Running DRC with 8 threads
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2024.2 (lin64) Build 5239630 Fri Nov 08 22:34:34 MST 2024
+| Date         : Sun Dec 13 12:17:17 2026
+| Host         : vlsi-srv.iitbbs.ac.in running 64-bit Red Hat Enterprise Linux 9.6 (Plow)
+| Command      : report_drc -checks LUTLP-1
+| Design       : tops_soc_zcu102_top
+| Device       : xczu9eg-ffvb1156-2-e
+| Speed File   : -2
+| Design State : ignored
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Report DRC
+
+Table of Contents
+-----------------
+1. REPORT SUMMARY
+2. REPORT DETAILS
+
+1. REPORT SUMMARY
+-----------------
+            Netlist: netlist
+          Floorplan: checkpoint_tops_soc_zcu102_top_routed
+      Design limits: <entire design considered>
+
+            Checks: LUTLP-1
+             Max checks: <unlimited>
+             Checks found: 1
++---------+------------------+--------------------------+--------+
+| Rule    | Severity         | Description              | Checks |
++---------+------------------+--------------------------+--------+
+| LUTLP-1 | Critical Warning | Combinatorial Loop Alert | 1      |
++---------+------------------+--------------------------+--------+
+
+2. REPORT DETAILS
+-----------------
+LUTLP-1#1 Critical Warning
+Combinatorial Loop Alert  
+4 LUT cells form a combinatorial loop. This can create a race condition. Timing analysis may not be accurate. The preferred resolution is to modify the design to remove combinatorial logic loops. If the loop is known and understood, this DRC can be bypassed by acknowledging the condition and setting the following XDC constraint on any one of the nets in the loop: 'set_property ALLOW_COMBINATORIAL_LOOPS TRUE [get_nets <myHier/myNet>]'. One net in the loop is soc/cpu/dp/ebu_inst/live_addr_data_phase[31]_i_3_n_0. Please evaluate your design. The cells in the loop are: soc/cpu/dp/ebu_inst/live_addr_data_phase[31]_i_3,
+soc/cpu/dp/ebu_inst/state_i_18, soc/cpu/dp/ebu_inst/state_i_4
+soc/cpu/dp/ebu_inst/state_i_9.
+Related violations: <none>
+
+
+report_drc completed successfully
+# puts "\n=== 2. 4-LUT FEEDBACK LOOP DETAILS & RTL LINES ==="
+
+=== 2. 4-LUT FEEDBACK LOOP DETAILS & RTL LINES ===
+# set loop_cells [list \
+#     {soc/cpu/dp/ebu_inst/live_addr_data_phase[31]_i_3} \
+#     {soc/cpu/dp/ebu_inst/state_i_18} \
+#     {soc/cpu/dp/ebu_inst/state_i_9} \
+#     {soc/cpu/dp/ebu_inst/state_i_4} \
+# ]
+# foreach c $loop_cells {
+#     set cell_obj [get_cells $c]
+#     puts "\nCELL: $c"
+#     puts "  Primitive : [get_property REF_NAME $cell_obj]"
+#     puts "  INIT Hex  : [get_property INIT $cell_obj]"
+#     puts "  RTL Source: [get_property FILE_NAME $cell_obj] : Line [get_property LINE_NUMBER $cell_obj]"
+#     foreach p [get_pins -of_objects $cell_obj] {
+#         set net [get_nets -of_objects $p -quiet]
+#         puts "    [get_property DIRECTION $p] [get_property REF_PIN_NAME $p]  ->  $net"
+#     }
+# }
+
+CELL: soc/cpu/dp/ebu_inst/live_addr_data_phase[31]_i_3
+  Primitive : LUT4
+  INIT Hex  : 16'h2202
+  RTL Source: /home/23EC01002/Risc-VSOC/1TOPS_IITBBS/source/uncore/sysctrl_apb.sv : Line 90
+    OUT O  ->  soc/cpu/dp/ebu_inst/live_addr_data_phase[31]_i_3_n_0
+    IN I0  ->  soc/cpu/dp/ebu_inst/FSM_sequential_state_reg[0]_0[0]
+    IN I1  ->  soc/cpu/dp/ebu_inst/lwStall
+    IN I2  ->  soc/cpu/dp/ebu_inst/state_reg_0
+    IN I3  ->  soc/cpu/dp/ebu_inst/IFUHREADY
+
+CELL: soc/cpu/dp/ebu_inst/state_i_18
+  Primitive : LUT4
+  INIT Hex  : 16'h4000
+  RTL Source: /home/23EC01002/Risc-VSOC/1TOPS_IITBBS/source/components/ebu.v : Line 59
+    OUT O  ->  soc/cpu/dp/ebu_inst/state_i_18_n_0
+    IN I0  ->  soc/cpu/dp/ebu_inst/hold_size[0]
+    IN I1  ->  soc/cpu/dp/ebu_inst/hold_size[1]
+    IN I2  ->  soc/cpu/dp/ebu_inst/ifu_hold_stale3
+    IN I3  ->  soc/cpu/dp/ebu_inst/live_addr_data_phase[31]_i_3_n_0
+
+CELL: soc/cpu/dp/ebu_inst/state_i_9
+  Primitive : LUT4
+  INIT Hex  : 16'h00D9
+  RTL Source: /home/23EC01002/Risc-VSOC/1TOPS_IITBBS/source/components/ebu.v : Line 59
+    OUT O  ->  soc/cpu/dp/ebu_inst/state_i_9_n_0
+    IN I0  ->  soc/cpu/dp/ebu_inst/hold_owner_reg_n_0_[1]
+    IN I1  ->  soc/cpu/dp/ebu_inst/hold_owner_reg_n_0_[0]
+    IN I2  ->  soc/cpu/dp/ebu_inst/state_i_18_n_0
+    IN I3  ->  soc/cpu/dp/ebu_inst/lsu_data_phase
+
+CELL: soc/cpu/dp/ebu_inst/state_i_4
+  Primitive : LUT6
+  INIT Hex  : 64'h8B888B8B00000000
+  RTL Source: /home/23EC01002/Risc-VSOC/1TOPS_IITBBS/source/components/ebu.v : Line 59
+    OUT O  ->  soc/cpu/dp/ebu_inst/IFUHREADY
+    IN I0  ->  soc/cpu/dp/ebu_inst/state_i_9_n_0
+    IN I1  ->  soc/cpu/dp/ebu_inst/hold_valid_reg_0
+    IN I2  ->  soc/cpu/dp/ebu_inst/lsu_data_phase
+    IN I3  ->  soc/cpu/dp/ebu_inst/lsu_data_phase_reg_0
+    IN I4  ->  soc/cpu/dp/ebu_inst/IFU_saved_valid
+    IN I5  ->  soc/cpu/dp/ebu_inst/lsu_data_phase_reg_1
+INFO: [Common 17-206] Exiting Vivado at Sun Dec 13 12:17:18 2026...
