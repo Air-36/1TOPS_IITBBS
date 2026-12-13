@@ -19,6 +19,8 @@ module ram_ahb #(
   input  logic [1:0]           HTRANS,
   input  logic [XLEN-1:0]      HWDATA,
   input  logic [XLEN/8-1:0]    HWSTRB,
+  input  logic                 scan_en_i,
+  input  logic                 test_mode_i,
   output logic [XLEN-1:0]      HREADRam,
   output logic                 HRESPRam,
   output logic                 HREADYRam
@@ -95,6 +97,10 @@ module ram_ahb #(
   localparam RAM_ADDR_WIDTH = (MEM_DEPTH > 1) ? $clog2(MEM_DEPTH) : 1;
   wire [RAM_ADDR_WIDTH-1:0] ram_word_addr = word_addr[RAM_ADDR_WIDTH-1:0];
 
+  // Block RAM/SRAM macro write-enable during scan shift and ATPG macro-bypass capture
+  wire                      mem_wr_en = memwriteD & ~scan_en_i & ~test_mode_i;
+  logic [XLEN-1:0]          mem_rdata;
+
 `ifdef INFER_BYTE_RAM_M9K
   // 4 independent 8-bit RAM arrays: Guarantees 100% native M9K Block RAM inference
   // in Intel Quartus Prime without consuming hundreds of thousands of Logic Elements.
@@ -114,10 +120,10 @@ module ram_ahb #(
   //     of a system reset is never used; (3) a core reset that hits a store in its data phase can
   //     only affect the word that store was writing (the instruction being reset).
   always_ff @(posedge HCLK) begin
-    if (memwriteD && HWSTRB[0]) mem0[ram_word_addr] <= HWDATA[ 7: 0];
-    if (memwriteD && HWSTRB[1]) mem1[ram_word_addr] <= HWDATA[15: 8];
-    if (memwriteD && HWSTRB[2]) mem2[ram_word_addr] <= HWDATA[23:16];
-    if (memwriteD && HWSTRB[3]) mem3[ram_word_addr] <= HWDATA[31:24];
+    if (mem_wr_en && HWSTRB[0]) mem0[ram_word_addr] <= HWDATA[ 7: 0];
+    if (mem_wr_en && HWSTRB[1]) mem1[ram_word_addr] <= HWDATA[15: 8];
+    if (mem_wr_en && HWSTRB[2]) mem2[ram_word_addr] <= HWDATA[23:16];
+    if (mem_wr_en && HWSTRB[3]) mem3[ram_word_addr] <= HWDATA[31:24];
   end
   // spyglass enable_block STARC-2.3.4.3 STARC05-2.3.4.3 AsyncResetOrSet Ar_resetcross01
 
@@ -129,7 +135,7 @@ module ram_ahb #(
   // SMD: Flip-flop has neither asynchronous set nor asynchronous reset / Unsynchronized reset crossing to unreset register
   // SJ: Block RAM output register; no reset needed (read data is always preceded by an address phase)
   always_ff @(posedge HCLK) begin
-    HREADRam <= {mem3[ram_word_addr], mem2[ram_word_addr], mem1[ram_word_addr], mem0[ram_word_addr]};
+    mem_rdata <= {mem3[ram_word_addr], mem2[ram_word_addr], mem1[ram_word_addr], mem0[ram_word_addr]};
   end
   // spyglass enable_block STARC-2.3.4.3 STARC05-2.3.4.3 AsyncResetOrSet Ar_resetcross01
 
@@ -148,9 +154,9 @@ module ram_ahb #(
   // spyglass disable_block STARC-2.3.4.3 STARC05-2.3.4.3 AsyncResetOrSet
   // SMD: Flip-flop has neither asynchronous set nor asynchronous reset
   // SJ: RAM storage arrays are unreset to enable Block RAM / SRAM macro inference and avoid routing congestion
-  // Byte-lane masked synchronous write
+  // Byte-lane masked synchronous write (blocked during scan shift / ATPG bypass)
   always @(posedge HCLK) begin
-    if (memwriteD) begin
+    if (mem_wr_en) begin
       if (HWSTRB[0]) mem[ram_word_addr][ 7: 0] <= HWDATA[ 7: 0];
       if (HWSTRB[1]) mem[ram_word_addr][15: 8] <= HWDATA[15: 8];
       if (HWSTRB[2]) mem[ram_word_addr][23:16] <= HWDATA[23:16];
@@ -162,12 +168,31 @@ module ram_ahb #(
   // Synchronous read
   always_ff @(posedge HCLK or negedge HRESETn) begin
     if (!HRESETn) begin
-      HREADRam <= '0;
+      mem_rdata <= '0;
     end else begin
-      HREADRam <= mem[ram_word_addr];
+      mem_rdata <= mem[ram_word_addr];
     end
   end
 `endif
+
+  // ATPG / Scan bypass & observability shadow register for hard ASIC SRAM macro:
+  //   - In test_mode_i == 1, captures macro input pins (data, address, control, strobes)
+  //     and drives HREADRam from scan-loaded dft_bypass_q so logic around the black-box
+  //     SRAM macro retains full controllability and observability.
+  logic [XLEN-1:0] dft_bypass_q;
+  wire  [XLEN-1:0] dft_obs_word = HWDATA ^
+                                  {{(XLEN - RAM_ADDR_WIDTH){1'b0}}, ram_word_addr} ^
+                                  {{(XLEN - 8){1'b0}}, memread, memwriteD, HSELRam, HREADY, HWSTRB};
+
+  always_ff @(posedge HCLK or negedge HRESETn) begin
+    if (!HRESETn) begin
+      dft_bypass_q <= '0;
+    end else if (test_mode_i) begin
+      dft_bypass_q <= dft_obs_word;
+    end
+  end
+
+  assign HREADRam = test_mode_i ? dft_bypass_q : mem_rdata;
 
   // Optional wait-state / latency testing
   generate

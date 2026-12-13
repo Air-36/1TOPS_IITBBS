@@ -80,7 +80,11 @@ module uncore #(
     input  logic                 PREADY_SYSCTRL,
     
     // Inside the uncore instantiation (Section 2):
-     input logic  		 ACCELINTR
+     input logic  		 ACCELINTR,
+
+    // DFT controls: blocks SRAM/RAM writes during scan shift and enables RAM/ROM macro bypass
+    input  logic                 scan_en_i,
+    input  logic                 test_mode_i
 );
 
     // =========================================================================
@@ -181,6 +185,8 @@ module uncore #(
         .HTRANS(HTRANS),
         .HWDATA(HWDATA),
         .HWSTRB(HWSTRB),
+        .scan_en_i(scan_en_i),
+        .test_mode_i(test_mode_i),
         .HREADRam(HRDATA_RAM_I),
         .HRESPRam(HRESP_RAM_I),
         .HREADYRam(HREADYOUT_RAM_I)
@@ -210,6 +216,8 @@ module uncore #(
         .HTRANS(HTRANS),
         .HWDATA(HWDATA),
         .HWSTRB(HWSTRB),
+        .scan_en_i(scan_en_i),
+        .test_mode_i(test_mode_i),
         .HREADRam(HRDATA_RAM_D),
         .HRESPRam(HRESP_RAM_D),
         .HREADYRam(HREADYOUT_RAM_D)
@@ -236,6 +244,7 @@ module uncore #(
                 .HADDR(HADDR),
                 .HREADY(HREADY),
                 .HTRANS(HTRANS),
+                .test_mode_i(test_mode_i),
                 .HREADRom(HRDATA_BOOTROM),
                 .HRESPRom(HRESP_BOOTROM),
                 .HREADYRom(HREADYOUT_BOOTROM)

@@ -13,6 +13,8 @@ reset -name "reset" -value 1
 #    source/debugger/COMMANDS.md section 0: change it only while the debugger link is idle or the
 #    SoC is in reset. (R12: the boot_mode strap was removed from the SoC; no boot pins remain.)
 quasi_static -name "dbg_sel"
+quasi_static -name "dft_test_mode"
+quasi_static -name "dft_scan_en"
 
 # 4. Asynchronous inputs (R12). These pins have no timing relation to clk. They are put in a
 #    virtual clock domain of their own so that CDC checks the synchroniser on every path from them:

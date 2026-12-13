@@ -162,7 +162,9 @@ module riscv_soc_ahb_coreless #(
         .PENABLE_SYSCTRL(PENABLE_SYSCTRL),
         .PRDATA_SYSCTRL(PRDATA_SYSCTRL),
         .PREADY_SYSCTRL(PREADY_SYSCTRL),
-        .ACCELINTR(1'b0)
+        .ACCELINTR(1'b0),
+        .scan_en_i(1'b0),
+        .test_mode_i(1'b0)
     );
 
     // -------------------------------------------------------------------------
@@ -183,6 +185,7 @@ module riscv_soc_ahb_coreless #(
         .PREADY(PREADY_SYSCTRL),
         .PRDATA(PRDATA_SYSCTRL),
         .dbg_core_reset_i(1'b0),
+        .test_mode_i(1'b0),
         .sys_rst_n_o(HRESETn),
         .core_rst_n_o(core_rst_n),
         .periph_rst_n_o(periph_rst_n),

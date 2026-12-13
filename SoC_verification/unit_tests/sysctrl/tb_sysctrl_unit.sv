@@ -48,6 +48,7 @@ module tb_sysctrl_unit;
         .PREADY(apb_vif.PREADY),
         .PRDATA(apb_vif.PRDATA),
         .dbg_core_reset_i(dbg_core_rst),
+        .test_mode_i(1'b0),
         .sys_rst_n_o(sys_rst_n),
         .core_rst_n_o(),
         .periph_rst_n_o(),

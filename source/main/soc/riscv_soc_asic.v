@@ -1,8 +1,21 @@
 // =============================================================================
 // Module: riscv_soc_asic
 // Purpose: ASIC synthesis top-level wrapper over riscv_soc_ahb.
-//          Exposes only physical chip I/O pins and trims testbench/verification
-//          trace ports (TrapM, mretM, PCW, ResultW).
+//          Exposes physical chip I/O pins, DFT scan/macro-bypass hooks (`test_mode`,
+//          `scan_enable`), and IEEE 1149.1 JTAG TAP boundary-scan ports (`tck`, `tms`,
+//          `tdi`, `trst_n`, `tdo`) for synthesis tool insertion (DC BSD / Genus DFT).
+//          Trims sim-only trace ports and board LED (`TrapM`, `mretM`, `PCW`,
+//          `ResultW`, `core_halted_led`).
+//
+// Synthesis DFT / Boundary Scan Mapping Notes:
+//   - JTAG TAP (`tck`, `tms`, `tdi`, `trst_n`, `tdo`): pre-declared at ASIC boundary;
+//     `tdo` is tied low in RTL as a pre-DFT placeholder until `insert_dft` builds the
+//     TAP controller & Boundary Scan Register (BSR) and connects the real `TDO` driver.
+//   - Compliance pins: constrain `test_mode = 0` and `scan_enable = 0` for normal
+//     JTAG EXTEST / SAMPLE / PRELOAD; `test_mode = 1` enables scan reset bypass and
+//     hard RAM/ROM macro bypass.
+//   - Bidir IO pads: `GPIOIN`/`GPIOOUT`/`GPIOEN` and `ft1248_miosio_i`/`_o`/`_oe`
+//     are kept split for foundry IO pad + BSR cell insertion at chip-top wrap.
 // =============================================================================
 
 module riscv_soc_asic #(
@@ -59,8 +72,28 @@ module riscv_soc_asic #(
     input  [FT_WIDTH-1:0] ft1248_miosio_i,
     output [FT_WIDTH-1:0] ft1248_miosio_o,
     output [FT_WIDTH-1:0] ft1248_miosio_oe,
-    output            core_halted_led
+
+    // DFT Controls (Scan Chains / Macro Bypass)
+    input             test_mode,
+    input             scan_enable,
+
+    // IEEE 1149.1 JTAG Boundary-Scan TAP Ports (connected by synthesis insert_dft)
+    // spyglass disable_block W240
+    // SMD: Input declared but not read
+    // SJ: Pre-declared JTAG TAP pins wired by synthesis DFT/BSD insertion after compile
+    input             tck,
+    input             tms,
+    input             tdi,
+    input             trst_n,
+    // spyglass enable_block W240
+    output            tdo
 );
+
+    // Pre-DFT placeholder driver for TDO; synthesis BSD/insert_dft replaces this with TAP TDO
+    assign tdo = 1'b0;
+
+    // Gate scan_enable with test_mode so functional/EXTEST modes cannot accidentally inhibit RAM writes
+    wire dft_scan_en_gated = test_mode & scan_enable;
 
     riscv_soc_ahb #(
         .RESET_PC        (RESET_PC),
@@ -82,11 +115,12 @@ module riscv_soc_asic #(
 
         // spyglass disable_block W287b
         // SMD: Instance output port is not connected
-        // SJ: Verification/trace hooks intentionally omitted at ASIC chip boundary
+        // SJ: Verification/trace hooks and board-only LED omitted at ASIC chip boundary
         .TrapM           (),
         .mretM           (),
         .PCW             (),
         .ResultW         (),
+        .core_halted_led (),
         // spyglass enable_block W287b
 
         .GPIOIN          (GPIOIN),
@@ -114,11 +148,13 @@ module riscv_soc_asic #(
         .uart_tx         (uart_tx),
         .ft1248_clk      (ft1248_clk),
         .ft1248_ss_n     (ft1248_ss_n),
-        .ft1248_miso      (ft1248_miso),
-        .ft1248_miosio_i  (ft1248_miosio_i),
-        .ft1248_miosio_o  (ft1248_miosio_o),
-        .ft1248_miosio_oe (ft1248_miosio_oe),
-        .core_halted_led  (core_halted_led)
+        .ft1248_miso     (ft1248_miso),
+        .ft1248_miosio_i (ft1248_miosio_i),
+        .ft1248_miosio_o (ft1248_miosio_o),
+        .ft1248_miosio_oe(ft1248_miosio_oe),
+
+        .dft_test_mode   (test_mode),
+        .dft_scan_en     (dft_scan_en_gated)
     );
 
 endmodule

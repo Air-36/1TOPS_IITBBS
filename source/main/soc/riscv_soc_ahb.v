@@ -67,7 +67,11 @@ module riscv_soc_ahb #(
     input  [FT_WIDTH-1:0] ft1248_miosio_i,  // MIOSIO input data from pad
     output [FT_WIDTH-1:0] ft1248_miosio_o,  // MIOSIO output data to pad
     output [FT_WIDTH-1:0] ft1248_miosio_oe, // MIOSIO output enable (1 = drive)
-    output            core_halted_led  // LED output indicating core is halted
+    output            core_halted_led, // LED output indicating core is halted
+
+    // DFT Controls (bypass internal resets and gate RAM writes during scan/ATPG)
+    input             dft_test_mode,
+    input             dft_scan_en
 );
 
     wire HCLK      = clk;
@@ -171,6 +175,8 @@ module riscv_soc_ahb #(
     wire        uart_rx_safe      = uart_rx;
     wire        ft1248_miso_safe  = ft1248_miso;
     wire [FT_WIDTH-1:0] ft1248_miosio_i_safe = ft1248_miosio_i;
+    wire        dft_test_mode_safe = dft_test_mode;
+    wire        dft_scan_en_safe   = dft_scan_en;
 `elsif SYNTHESIS
     wire [31:0] gpio_in_safe      = GPIOIN;
     wire        uart_sin_safe     = UARTSin;
@@ -183,6 +189,8 @@ module riscv_soc_ahb #(
     wire        uart_rx_safe      = uart_rx;
     wire        ft1248_miso_safe  = ft1248_miso;
     wire [FT_WIDTH-1:0] ft1248_miosio_i_safe = ft1248_miosio_i;
+    wire        dft_test_mode_safe = dft_test_mode;
+    wire        dft_scan_en_safe   = dft_scan_en;
 `elsif VERILATOR
     wire [31:0] gpio_in_safe      = GPIOIN;
     wire        uart_sin_safe     = UARTSin;
@@ -195,6 +203,8 @@ module riscv_soc_ahb #(
     wire        uart_rx_safe      = uart_rx;
     wire        ft1248_miso_safe  = ft1248_miso;
     wire [FT_WIDTH-1:0] ft1248_miosio_i_safe = ft1248_miosio_i;
+    wire        dft_test_mode_safe = dft_test_mode;
+    wire        dft_scan_en_safe   = dft_scan_en;
 `else
     // synthesis translate_off
     wire [31:0] gpio_in_safe      = (GPIOIN  === 32'bzzzz_zzzz_zzzz_zzzz_zzzz_zzzz_zzzz_zzzz || GPIOIN === 32'bxxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx) ? 32'd0 : GPIOIN;
@@ -209,6 +219,8 @@ module riscv_soc_ahb #(
     wire        uart_rx_safe      = (uart_rx === 1'bz || uart_rx === 1'bx) ? 1'b1 : uart_rx;
     wire        ft1248_miso_safe  = (ft1248_miso === 1'bz || ft1248_miso === 1'bx) ? 1'b1 : ft1248_miso;
     wire [FT_WIDTH-1:0] ft1248_miosio_i_safe = (ft1248_miosio_i === {FT_WIDTH{1'bz}} || ft1248_miosio_i === {FT_WIDTH{1'bx}}) ? {FT_WIDTH{1'b1}} : ft1248_miosio_i;
+    wire        dft_test_mode_safe = (dft_test_mode === 1'bz || dft_test_mode === 1'bx) ? 1'b0 : dft_test_mode;
+    wire        dft_scan_en_safe   = (dft_scan_en   === 1'bz || dft_scan_en   === 1'bx) ? 1'b0 : dft_scan_en;
     // synthesis translate_on
 `endif
 
@@ -557,7 +569,9 @@ module riscv_soc_ahb #(
         .PENABLE_SYSCTRL(PENABLE_SYSCTRL),
         .PRDATA_SYSCTRL(PRDATA_SYSCTRL),
         .PREADY_SYSCTRL(PREADY_SYSCTRL),
-        .ACCELINTR(accel_irq) // Inside the uncore instantiation (Section 2):
+        .ACCELINTR(accel_irq), // Inside the uncore instantiation (Section 2):
+        .scan_en_i(dft_scan_en_safe),
+        .test_mode_i(dft_test_mode_safe)
     );
 
     // =========================================================================
@@ -579,6 +593,7 @@ module riscv_soc_ahb #(
         .PREADY(PREADY_SYSCTRL),
         .PRDATA(PRDATA_SYSCTRL),
         .dbg_core_reset_i(dbg_core_reset),
+        .test_mode_i(dft_test_mode_safe),
         .sys_rst_n_o(HRESETn),
         .core_rst_n_o(core_HRESETn),
         .periph_rst_n_o(PERIPH_RESETn),

@@ -56,6 +56,9 @@ module sysctrl_apb #(
     // Debugger core reset request (level, from a debugger register: synchronous to PCLK)
     input  logic                 dbg_core_reset_i,
 
+    // DFT control: bypasses registered internal resets to ext_rst_n during scan/ATPG
+    input  logic                 test_mode_i,
+
     // Reset network
     output logic                 sys_rst_n_o,
     output logic                 core_rst_n_o,
@@ -98,7 +101,8 @@ module sysctrl_apb #(
         end
     end
 
-    assign sys_rst_n_o = sys_rst_n_q;
+    wire internal_sys_rst_n = test_mode_i ? ext_rst_n : sys_rst_n_q;
+    assign sys_rst_n_o      = internal_sys_rst_n;
 
     // APB write strobe
     wire apb_wr = PSEL && PENABLE && PWRITE;
@@ -117,8 +121,8 @@ module sysctrl_apb #(
     wire soft_core_trigger = apb_wr && (PADDR == REG_RESET_CTRL) && PSTRB[0] && PWDATA[0];
     wire soft_core_active  = (soft_core_cnt != 4'd0);
 
-    always_ff @(posedge PCLK or negedge sys_rst_n_q) begin
-        if (!sys_rst_n_q) begin
+    always_ff @(posedge PCLK or negedge internal_sys_rst_n) begin
+        if (!internal_sys_rst_n) begin
             reg_periph_rst     <= 1'b0;
             reg_reset_vector   <= RESET_VECTOR_DEFAULT;
             reg_remap_en       <= 1'b0;
@@ -167,8 +171,8 @@ module sysctrl_apb #(
     logic core_rst_n_q;
     logic periph_rst_n_q;
 
-    always_ff @(posedge PCLK or negedge sys_rst_n_q) begin
-        if (!sys_rst_n_q) begin
+    always_ff @(posedge PCLK or negedge internal_sys_rst_n) begin
+        if (!internal_sys_rst_n) begin
             core_rst_n_q   <= 1'b0;
             periph_rst_n_q <= 1'b0;
         end else begin
@@ -177,8 +181,8 @@ module sysctrl_apb #(
         end
     end
 
-    assign core_rst_n_o    = core_rst_n_q;
-    assign periph_rst_n_o  = periph_rst_n_q;
+    assign core_rst_n_o    = test_mode_i ? ext_rst_n : core_rst_n_q;
+    assign periph_rst_n_o  = test_mode_i ? ext_rst_n : periph_rst_n_q;
     assign core_boot_dbg_o = core_boot_dbg_q;
     assign remap_en_o      = reg_remap_en;
     assign reset_vector_o  = reg_reset_vector;
