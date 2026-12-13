@@ -190,7 +190,11 @@ ahbinterface #(1'b0) ifu_bus (
     .BusStall(IFUStallF),
     .Addr_DataPhase(PC_IFU),
     .DataPhase(IFU_DataPhase),
+    // spyglass disable_block W287b
+    // SMD: Instance output port is not connected
+    // SJ: ahbinterface is shared with LSU; IFU uses BusStall/DataPhase and never writes, so Busy/HWRITE/HWDATA/HWSTRB stay open
     .Busy(),
+    // spyglass enable_block W287b
     .BusErr(IFU_FetchErr),          // R10
     .HTRANS(IFUHTRANS),
     // spyglass disable_block W287b

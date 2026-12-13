@@ -34,14 +34,6 @@ module uart_apb #(
     output logic              RXRDYb
 );
 
-    // spyglass disable_block W528
-    // SMD: Variable set but not read
-    // SJ: Reads, on purpose, input bits this module does not need, so they are not reported
-    //     as unused (W240); this wire itself is never read (W528, waived here). Unused bits:
-    //     PWDATA[31:8]: the 16550 registers are 8 bits wide.
-    wire unused_ok = &{1'b0, PWDATA[31:8], 1'b0};
-    // spyglass enable_block W528
-
     // Full bit-by-bit TI PC16550D hardware UART with baud generator & FIFOs
     logic [2:0] entry;
     logic       MEMRb, MEMWb, memread, memwrite;

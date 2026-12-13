@@ -384,9 +384,7 @@ module uncore #(
             .OUT2b(UARTOUT2b),
             // spyglass disable_block W287b
             // SMD: Instance output port is not connected
-            // SJ: TXRDYb / RXRDYb are the PC16550D DMA request lines (FCR[3] DMA mode 1). The SoC
-            //     has no DMA controller; software uses LSR polling or INTR. The modem pins are
-            //     all connected (R13).
+            // SJ: TXRDYb / RXRDYb are PC16550D DMA request lines; the SoC has no DMA controller.
             .TXRDYb(),
             .RXRDYb()
             // spyglass enable_block W287b

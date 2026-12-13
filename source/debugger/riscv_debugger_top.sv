@@ -203,13 +203,11 @@ module riscv_debugger_top #(
     assign uart_rx_raw_ready = sel_q ? 1'b1 : !rxf_full;
     assign uart_adp_rx_valid = (rxf_cnt != 5'd0);
     assign uart_adp_rx_data  = rxf_mem[rxf_rp];
-    // spyglass disable_block STARC-2.3.4.3 STARC05-2.3.4.3 AsyncResetOrSet Ar_resetcross01
-    // SMD: Flip-flop has neither asynchronous set nor asynchronous reset / Unsynchronized reset crossing to unreset memory
-    // SJ: Receive FIFO storage memory is unreset; write enable and pointers are cleanly reset
+
     always @(posedge clk) begin
         if (rxf_push) rxf_mem[rxf_wp] <= uart_rx_raw_data;
     end
-    // spyglass enable_block STARC-2.3.4.3 STARC05-2.3.4.3 AsyncResetOrSet Ar_resetcross01
+
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin rxf_wp <= 4'd0; rxf_rp <= 4'd0; rxf_cnt <= 5'd0; end
         else if (sel_q) begin rxf_rp <= rxf_wp; rxf_cnt <= 5'd0; end      // flush while FT1248 is selected
