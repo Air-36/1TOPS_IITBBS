@@ -120,6 +120,23 @@ class clint_unit_test extends uvm_test;
             `uvm_info("TEST", "MSwInt successfully DEASSERTED via MSIP register clear!", UVM_LOW)
         end
 
+        // ---------------------------------------------------------------------
+        // Phase 5: Partial-Strobe Writes & Upper MTIME[32:63] Toggle Coverage
+        // ---------------------------------------------------------------------
+        `uvm_info("TEST", "--- Phase 5: Partial-Strobe Timer Writes & High-Bit Toggles ---", UVM_LOW)
+        apb_seq.write(CLINT_MTIMECMPH, 32'h0000_0000, 4'b0011);
+        apb_seq.write(CLINT_MTIMECMPH, 32'hFFFF_0000, 4'b1100);
+        apb_seq.write(CLINT_MTIMECMP,  32'h1234_0000, 4'b1100);
+        apb_seq.write(CLINT_MTIMEH,    32'hAAAA_5555, 4'b0101);
+        apb_seq.write(CLINT_MTIMEH,    32'h5555_AAAA, 4'b1010);
+        apb_seq.write(CLINT_MTIME,     32'h00FF_00FF, 4'b0101);
+        apb_seq.write(CLINT_MTIME,     32'hFF00_FF00, 4'b1010);
+        apb_seq.read(CLINT_MTIMEH, mtime_1, slverr);
+        apb_seq.write(CLINT_MTIMEH,    32'h0000_0000, 4'b1111);
+        apb_seq.write(CLINT_MTIME,     32'h0000_0000, 4'b1111);
+        apb_seq.write(CLINT_MTIMECMPH, 32'hFFFF_FFFF, 4'b1111);
+        apb_seq.write(CLINT_MTIMECMP,  32'hFFFF_FFFF, 4'b1111);
+
         `uvm_info("TEST", "==================================================", UVM_NONE)
         `uvm_info("TEST", " CLINT IP UNIT VERIFICATION PASSED SUCCESSFULLY!  ", UVM_NONE)
         `uvm_info("TEST", "==================================================", UVM_NONE)

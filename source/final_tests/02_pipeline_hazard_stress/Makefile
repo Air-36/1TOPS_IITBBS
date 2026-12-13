@@ -43,11 +43,13 @@ RUN_TAG   = $(if $(filter-out 0,$(RAM_LATENCY) $(EXT_STALL_PCT)),_lat$(RAM_LATEN
 
 TESTS := hazard_forwarding_stress branch_collision_stress interrupt_trap_stress \
          interrupt_bubble_stress exception_trap_stress subword_access_stress apb_bus_stress \
-         illegal_instr_stress misaligned_jump_stress access_fault_stress misaligned_ldst_stress
+         illegal_instr_stress misaligned_jump_stress access_fault_stress misaligned_ldst_stress \
+         csr_exhaustive_stress alu_corner_stress trap_vectored_nested_stress
 
 .PHONY: all help clean compile_tb sim_one run_one test_random \
         test_hazards test_branch_collision test_interrupts test_irq_bubble test_illegal test_misaligned test_misaligned_ldst \
-        test_exceptions test_subwords test_apb_stress test_access_fault test_access_fault_soc test_all
+        test_exceptions test_subwords test_apb_stress test_access_fault test_access_fault_soc \
+        test_csr_exhaustive test_alu_corners test_trap_vectored_nested test_all
 
 all: test_all
 
@@ -87,6 +89,7 @@ define compile_tb
 		+incdir+$(ROOT_DIR)/main +incdir+$(ROOT_DIR)/main/soc +incdir+$(ROOT_DIR)/components +incdir+$(ROOT_DIR)/uncore +incdir+$(DBG_DIR) \
 		$(ROOT_DIR)/components/*.v $(ROOT_DIR)/main/*.v $(ROOT_DIR)/main/soc/*.v $(ROOT_DIR)/uncore/*.sv $(ROOT_DIR)/../rconvcotm/src/*.v \
 		$(DBG_DIR)/*.v $(DBG_DIR)/*.sv \
+		$(REPO_DIR)/rconvcotm/src/*.v \
 		$(ASSERT_DIR)/*.sv $(TB_DIR)/tb_pipeline_stress.sv > compile.log 2>&1 || { cat compile.log; exit 1; }
 endef
 
@@ -162,9 +165,18 @@ test_access_fault:
 test_access_fault_soc:
 	$(call run_stress_test,access_fault_stress)
 
-test_all: test_hazards test_branch_collision test_interrupts test_irq_bubble test_exceptions test_subwords test_apb_stress test_illegal test_misaligned test_misaligned_ldst test_access_fault test_access_fault_soc
+test_csr_exhaustive:
+	$(call run_stress_test,csr_exhaustive_stress)
+
+test_alu_corners:
+	$(call run_stress_test,alu_corner_stress)
+
+test_trap_vectored_nested:
+	$(call run_stress_test,trap_vectored_nested_stress)
+
+test_all: test_hazards test_branch_collision test_interrupts test_irq_bubble test_exceptions test_subwords test_apb_stress test_illegal test_misaligned test_misaligned_ldst test_access_fault test_access_fault_soc test_csr_exhaustive test_alu_corners test_trap_vectored_nested
 	@echo "\n======================================================="
-	@echo " ALL 12 PIPELINE HAZARD STRESS TESTS PASSED!"
+	@echo " ALL 15 PIPELINE HAZARD STRESS TESTS PASSED!"
 	@echo "======================================================="
 
 # ------------------------------------------------------------------------------

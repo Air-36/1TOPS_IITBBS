@@ -31,9 +31,9 @@
 #   SIMSHIM_VERBOSE=1  print the commands the shim runs
 #
 # Coverage scope (code coverage): the files under source/components, source/main
-# (not source/main/ahb_ram.v, a testbench memory model), source/uncore,
-# source/debugger (not source/debugger/tb) and rconvcotm/src (accelerator). Everything else (testbenches, VIPs,
-# coverage models) is compiled without code coverage.
+# (not source/main/ahb_ram.v, a testbench memory model), source/uncore and
+# source/debugger (not source/debugger/tb). Everything else (testbenches, VIPs,
+# coverage models, and rconvcotm/ accelerator RTL) is compiled without code coverage.
 #
 # Functional coverage models: coverage/fcov/<ip>_cov.sv. A model is compiled and its
 # bind module added as an extra top only when the RTL file it binds to is compiled
@@ -61,9 +61,8 @@ VCS_UVM = os.environ.get("VCS_UVM", "uvm-1.2")
 FCOV_DEFS = ["+define+FCOV_FINDINGS_FATAL"] if os.environ.get("FCOV_FINDINGS_FATAL", "0") == "1" else []
 
 # RTL roots for code coverage (paths relative to the repository)
-RTL_ROOTS = ["source/components", "source/main", "source/uncore", "source/debugger",
-             "rconvcotm/src"]                       # accelerator (git submodule)
-RTL_EXCLUDE = ["source/main/ahb_ram.v", "source/debugger/tb"]
+RTL_ROOTS = ["source/components", "source/main", "source/uncore", "source/debugger"]
+RTL_EXCLUDE = ["source/main/ahb_ram.v", "source/debugger/tb", "rconvcotm"]
 
 # RTL file (basename) -> (functional coverage file, bind module that is added as a top)
 COV_MODELS = {
@@ -334,16 +333,19 @@ def do_vlog(args):
         if "-timescale" in opts:
             k = opts.index("-timescale")
             ts = ["-timescale", opts[k + 1]]
-        if rtl:
-            rc = run([real_questa("vlog")] + opts + ["+cover=bcestf"] + headers + rtl)
+        # Canonicalize paths so Questa merges all benches' coverage per DU into one file entry
+        headers_q = [os.path.realpath(f) for f in headers]
+        rtl_q = [os.path.realpath(f) for f in rtl]
+        if rtl_q:
+            rc = run([real_questa("vlog")] + opts + ["+cover=bcestf"] + headers_q + rtl_q)
             if rc:
                 return rc
         if tb:
-            rc = run([real_questa("vlog")] + opts + headers + tb)
+            rc = run([real_questa("vlog")] + opts + headers_q + tb)
             if rc:
                 return rc
-        if not rtl and not tb and headers:
-            rc = run([real_questa("vlog")] + opts + headers)
+        if not rtl_q and not tb and headers_q:
+            rc = run([real_questa("vlog")] + opts + headers_q)
             if rc:
                 return rc
         new = [m for m in models if m[1] not in st["binds"]]

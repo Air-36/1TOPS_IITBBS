@@ -105,6 +105,20 @@ read_file -type verilog ../source/uncore/uncore.sv
 #BackRefFile:/home/23EC01009/1TOPS_IITBBS/spyglass/spyglass-1.prj #LineNumber:105
 read_file -type verilog ../source/uncore/sysctrl_apb.sv
 #BackRefFile:/home/23EC01009/1TOPS_IITBBS/spyglass/spyglass-1.prj #LineNumber:107
+read_file -type verilog ../rconvcotm/src/buffer.v
+read_file -type verilog ../rconvcotm/src/remapunit.v
+read_file -type verilog ../rconvcotm/src/img_memory.v
+read_file -type verilog ../rconvcotm/src/clause_weight_loader.v
+read_file -type verilog ../rconvcotm/src/conv_units_column.v
+read_file -type verilog ../rconvcotm/src/tm_datapath.v
+read_file -type verilog ../rconvcotm/src/tm_controller.v
+read_file -type verilog ../rconvcotm/src/rconvcotm.v
+read_file -type verilog ../rconvcotm/src/pxpos_pyposs_vpatch_idx_calulator.v
+read_file -type verilog ../rconvcotm/src/xmatch_ymatch_unit.v
+read_file -type verilog ../rconvcotm/src/class_rule_extractor.v
+read_file -type verilog ../rconvcotm/src/convolution.v
+read_file -type verilog ../rconvcotm/src/class_sum_argmax.v
+read_file -type verilog ../rconvcotm/src/ahb_wrapper_rconvcotm.v
 read_file -type sgdc soc_constraints.sgdc
 
 ##Common Options Section

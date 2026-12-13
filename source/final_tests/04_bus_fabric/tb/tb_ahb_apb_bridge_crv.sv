@@ -219,6 +219,36 @@ module tb_ahb_apb_bridge_crv;
             run_transfer(p_id, rand_addr, rand_data, rand_rw, w_states);
         end
 
+        // 6. Pipelined Back-to-Back Transfer during APB Wait State (apb_bridge_cov::cp_next)
+        $display("[TEST 6] Pipelined next AHB transfer presented during active APB access...");
+        PRDATA[0*32 +: 32] = 32'h1122_3344;
+        PRDATA[1*32 +: 32] = 32'h5566_7788;
+        PREADY = {PERIPHS{1'b1}};
+        @(posedge HCLK);
+        HSEL   = (1 << 0);
+        HADDR  = 32'h2000_0000;
+        HWRITE = 1'b0;
+        HTRANS = 2'b10;
+        HWSTRB = 4'b1111;
+        // Cycle 2: APB Setup for slave 0; present pipelined transfer for slave 1 while HREADYOUT=0
+        @(posedge HCLK);
+        HSEL   = (1 << 1);
+        HADDR  = 32'h2000_1004;
+        HWRITE = 1'b1;
+        HTRANS = 2'b10;
+        // Hold through APB Access phase until HREADYOUT returns 1
+        do begin
+            @(posedge HCLK);
+        end while (!HREADYOUT);
+        HSEL   = 0;
+        HTRANS = 2'b00;
+        HWDATA = 32'hDEAD_BEEF;
+        do begin
+            @(posedge HCLK);
+        end while (!HREADYOUT);
+        @(posedge HCLK);
+        pass_count++;
+
         // Final Assessment
         $display("================================================================");
         $display("   APB BRIDGE TEST RESULTS: %0d PASSED, %0d FAILED", pass_count, fail_count);

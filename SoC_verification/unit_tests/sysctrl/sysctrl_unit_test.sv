@@ -84,6 +84,25 @@ class sysctrl_unit_test extends uvm_test;
         apb_seq.read_check(8'h10, 32'hDEAD_BEEF, 32'hFFFF_FFFF, "0x10 (was CLK_CTRL)");
         apb_seq.read_check(8'h14, 32'hDEAD_BEEF, 32'hFFFF_FFFF, "0x14 (was SCRATCHPAD)");
 
+        // Phase 7: Byte-strobed RESET_VEC, Debugger Core Reset W1C & DbgBoot clear
+        `uvm_info("TEST", "--- Phase 7: Byte-strobed RESET_VEC & Debugger Core Reset ---", UVM_LOW)
+        apb_seq.write(REG_RESET_VEC, 32'h0000_00AA, 4'b0001);
+        apb_seq.write(REG_RESET_VEC, 32'h0000_BB00, 4'b0010);
+        apb_seq.write(REG_RESET_VEC, 32'h00CC_0000, 4'b0100);
+        apb_seq.write(REG_RESET_VEC, 32'hDD00_0000, 4'b1000);
+        apb_seq.read_check(REG_RESET_VEC, 32'hDDCC_BBAA, 32'hFFFF_FFFF, "Byte-strobed RESET_VEC");
+
+        // Pulse debugger core reset, verify DBG flag & W1C, then clear core_boot_dbg via soft reset
+        @(negedge tb_sysctrl_unit.clk);
+        tb_sysctrl_unit.dbg_core_rst = 1'b1;
+        @(negedge tb_sysctrl_unit.clk);
+        tb_sysctrl_unit.dbg_core_rst = 1'b0;
+        apb_seq.read_check(REG_RESET_CTRL, 32'h0000_0020, 32'h0000_0020, "DBG reset flag set");
+        apb_seq.write(REG_RESET_CTRL, 32'h0000_0020); // W1C DBG flag -> cp_w1c_dbg
+        apb_seq.read_check(REG_RESET_CTRL, 32'h0000_0000, 32'h0000_0020, "DBG reset flag cleared");
+        apb_seq.write(REG_RESET_CTRL, 32'h0000_0001); // soft core reset clears core_boot_dbg -> cp_dbgboot_clr
+        #400;
+
         `uvm_info("TEST", "==================================================", UVM_NONE)
         `uvm_info("TEST", " SYSCTRL IP UNIT VERIFICATION PASSED SUCCESSFULLY!", UVM_NONE)
         `uvm_info("TEST", "==================================================", UVM_NONE)

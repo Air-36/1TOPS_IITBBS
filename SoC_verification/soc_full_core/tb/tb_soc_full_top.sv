@@ -167,7 +167,7 @@ module tb_soc_full_top #(
     assign irq_vif.gpio_intr  = u_dut.uncore.GPIOIntr;
     assign irq_vif.uart_intr  = u_dut.uncore.UARTIntr;
     assign irq_vif.spi_intr   = u_dut.uncore.SPIIntr;
-    assign irq_vif.sdc_intr   = 1'b0;
+    assign irq_vif.sdc_intr   = u_dut.uncore.ACCELINTR;
 
     // -------------------------------------------------------------------------
     // SPI slave on CS0

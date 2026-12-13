@@ -156,6 +156,50 @@ class plic_unit_test extends uvm_test;
         env.irq_vif.gpio_intr = 1'b0;
         #40;
 
+        // ---------------------------------------------------------------------
+        // Phase 6: UART-two win, SPI win, 3-Source Contention & Equal-Prio Tie
+        // ---------------------------------------------------------------------
+        `uvm_info("TEST", "--- Phase 6: 3-Source Arbitration, SPI Win, and Tie-Breaking ---", UVM_LOW)
+        // 6a: Fresh rising transition with UART(6) > GPIO(5) -> <uart, two>
+        env.irq_vif.uart_intr = 1'b1;
+        env.irq_vif.gpio_intr = 1'b1;
+        #40;
+        apb_seq.read_check(PLIC_CLAIM, 32'd1, 32'h7, "2-source winner: UART (prio 6 > 5)");
+        env.irq_vif.uart_intr = 1'b0;
+        env.irq_vif.gpio_intr = 1'b0;
+        #40;
+
+        // 6b: Enable all 3 sources (UART=1, GPIO=2, SPI=3), SPI highest (prio 7)
+        apb_seq.write(PLIC_THRESHOLD, 32'd0);
+        apb_seq.write(PLIC_ENABLE, 32'h0000_000E);
+        apb_seq.write(PLIC_PRIORITY_SRC1, 32'd2);
+        apb_seq.write(PLIC_PRIORITY_SRC2, 32'd4);
+        apb_seq.write(PLIC_PRIORITY_SRC3, 32'd7);
+        env.irq_vif.uart_intr = 1'b1;
+        env.irq_vif.gpio_intr = 1'b1;
+        env.irq_vif.spi_intr  = 1'b1;
+        #40;
+        apb_seq.read_check(PLIC_CLAIM, 32'd3, 32'h7, "3-source winner: SPI (prio 7)");
+
+        // Clear all, then equal-priority tie: SRC1=3, SRC2=3, SRC3=3 -> lowest ID (UART=1) wins
+        env.irq_vif.uart_intr = 1'b0;
+        env.irq_vif.gpio_intr = 1'b0;
+        env.irq_vif.spi_intr  = 1'b0;
+        #40;
+        apb_seq.write(PLIC_PRIORITY_SRC1, 32'd3);
+        apb_seq.write(PLIC_PRIORITY_SRC2, 32'd3);
+        apb_seq.write(PLIC_PRIORITY_SRC3, 32'd3);
+        env.irq_vif.uart_intr = 1'b1;
+        env.irq_vif.gpio_intr = 1'b1;
+        env.irq_vif.spi_intr  = 1'b1;
+        #40;
+        apb_seq.read_check(PLIC_CLAIM, 32'd1, 32'h7, "Tie-break lowest ID: UART (id 1)");
+
+        env.irq_vif.uart_intr = 1'b0;
+        env.irq_vif.gpio_intr = 1'b0;
+        env.irq_vif.spi_intr  = 1'b0;
+        #40;
+
         `uvm_info("TEST", "==================================================", UVM_NONE)
         `uvm_info("TEST", " PLIC IP UNIT VERIFICATION PASSED SUCCESSFULLY!   ", UVM_NONE)
         `uvm_info("TEST", "==================================================", UVM_NONE)

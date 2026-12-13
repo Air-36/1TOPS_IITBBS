@@ -154,6 +154,38 @@ class gpio_unit_test extends uvm_test;
             `uvm_info("TEST", "GPIOIntr successfully DEASSERTED after falling edge clear!", UVM_LOW)
         end
 
+        // ---------------------------------------------------------------------
+        // Phase 6: HIGH_IP W1C Clear & Edge-on-Write Collision (F-4 coverage)
+        // ---------------------------------------------------------------------
+        `uvm_info("TEST", "--- Phase 6: HIGH_IP W1C & Edge-on-Write ---", UVM_LOW)
+        apb_seq.write(GPIO_FALL_IE, 32'h0000_0000);
+        apb_seq.write(GPIO_INPUT_EN, 32'h0000_00FF);
+        gpio_seq.drive_pattern(32'h0000_0008, 32'h0000_00FF, 4);
+        apb_seq.write(GPIO_HIGH_IE, 32'h0000_0008);
+        #40;
+        apb_seq.read_check(GPIO_HIGH_IP, 32'h0000_0008, 32'h0000_0008, "GPIO_HIGH_IP asserted");
+        gpio_seq.drive_pattern(32'h0000_0000, 32'h0000_00FF, 4);
+        apb_seq.write(GPIO_HIGH_IP, 32'h0000_0008); // W1C high_ip -> cp_w1c_high
+        apb_seq.write(GPIO_HIGH_IE, 32'h0000_0000);
+
+        // Concurrent APB writes + GPIO input edges (hits cp_edge_on_write; triggers 1x F-4 warning)
+        apb_seq.write(GPIO_RISE_IE, 32'h0000_0008);
+        fork
+            begin
+                for (int w = 0; w < 20; w++) begin
+                    apb_seq.write(GPIO_OUTPUT_VAL, w);
+                end
+            end
+            begin
+                for (int e = 0; e < 12; e++) begin
+                    gpio_seq.drive_pattern(32'h0000_0008, 32'h0000_00FF, (e % 2) ? 1 : 2);
+                    gpio_seq.drive_pattern(32'h0000_0000, 32'h0000_00FF, (e % 2) ? 2 : 1);
+                end
+            end
+        join
+        apb_seq.write(GPIO_RISE_IE, 32'h0000_0000);
+        apb_seq.write(GPIO_RISE_IP, 32'hFFFF_FFFF);
+
         `uvm_info("TEST", "==================================================", UVM_NONE)
         `uvm_info("TEST", " GPIO IP UNIT VERIFICATION PASSED SUCCESSFULLY!   ", UVM_NONE)
         `uvm_info("TEST", "==================================================", UVM_NONE)

@@ -165,6 +165,66 @@ rvtest_entry_point:
     bne  a4, a5, fail_11
 
     // -------------------------------------------------------------------------
+    // Test 12: Load-use & CSR-use on BOTH operands (O_BOTH), plus CSR->CSR
+    //          and CSR->JALR stalls
+    // -------------------------------------------------------------------------
+    li   t0, 21
+    sw   t0, 0(s0)
+    lw   a0, 0(s0)
+    add  a1, a0, a0          // load-use on both rs1 and rs2
+    li   t0, 42
+    bne  a1, t0, fail_12
+    li   t0, 13
+    csrw mscratch, t0
+    csrr a0, mscratch
+    add  a1, a0, a0          // CSR-use on both rs1 and rs2
+    li   t0, 26
+    bne  a1, t0, fail_12
+    csrr a0, mscratch
+    csrw mscratch, a0        // CSR-use into CSR write
+    la   t0, csr_jalr_tgt
+    csrw mscratch, t0
+    csrr a0, mscratch
+    jalr ra, 0(a0)           // CSR-use into JALR
+    j    fail_12
+csr_jalr_tgt:
+
+    // -------------------------------------------------------------------------
+    // Test 13: Boot ROM read (R_BOOTROM), and rs1=x0 for JALR and all 8
+    //          load/store ops via SYSCTRL low-alias remap (0x0000_0700 -> IRAM)
+    // -------------------------------------------------------------------------
+    li   t0, 0x00001000      // Boot ROM read (REMAP_EN=0)
+    lw   t1, 0(t0)
+    beqz t1, fail_13
+
+    li   t2, 0x1008000C      // SYSCTRL REMAP_CTRL
+    li   t3, 1
+    sw   t3, 0(t2)           // enable low alias: 0x0000_0000..7FFF -> IRAM
+
+    li   t4, 0x12345678
+    sw   t4, 0x700(zero)
+    lw   a0, 0x700(zero)
+    bne  a0, t4, fail_13
+    li   t4, 0xABCD
+    sh   t4, 0x704(zero)
+    lh   a0, 0x704(zero)
+    lhu  a1, 0x704(zero)
+    bne  a1, t4, fail_13
+    li   t4, 0x80
+    sb   t4, 0x706(zero)
+    lb   a0, 0x706(zero)
+    lbu  a1, 0x706(zero)
+    bne  a1, t4, fail_13
+
+    // Place `jalr x0, 0(ra)` (0x00008067) at 0x8000_0710, jump via 0x710(zero)
+    li   t4, 0x00008067
+    sw   t4, 0x710(zero)
+    .word 0x0000100F         // fence.i
+    jalr ra, 0x710(zero)
+
+    sw   zero, 0(t2)         // disable remap
+
+    // -------------------------------------------------------------------------
     // Test Passed
     // -------------------------------------------------------------------------
     li a0, 1
@@ -205,6 +265,12 @@ fail_10:
     j fail_exit
 fail_11:
     li a0, 111
+    j fail_exit
+fail_12:
+    li a0, 112
+    j fail_exit
+fail_13:
+    li a0, 113
     j fail_exit
 
 fail_exit:

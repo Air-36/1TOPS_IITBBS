@@ -75,6 +75,86 @@ class spi_unit_test extends uvm_test;
         apb_seq.write(SPI_IE, 32'd3);
         apb_seq.read_check(SPI_IE, 32'd3, 32'h3, "Interrupt Enable");
 
+        // Phase 4: Functional Frame, Controller State, and FIFO Coverage
+        `uvm_info("TEST", "--- Phase 4: SPI Modes, Lengths, CS Modes, Delays & FIFOs ---", UVM_LOW)
+        begin
+            bit [31:0] rxv;
+            bit slverr;
+            int unsigned divs[4] = '{0, 1, 2, 16};
+            // Helper loop: sweep all 4 modes x 2 bit orders, lengths 1..8, CSID 0..3, CSDEF 0/1, delays
+            // 4a. Sweep SCKMODE (0..3) x endian (0/1) x SCKDIV (0,1,2,16) in AUTO mode
+            apb_seq.write(SPI_CSMODE, 32'd0); // AUTO
+            apb_seq.write(SPI_CSDEF,  32'hF);
+            apb_seq.write(SPI_DELAY0, 32'h0001_0001); // cssck=1, sckcs=1
+            apb_seq.write(SPI_DELAY1, 32'h0000_0001); // intercs=1, interxfr=0
+            for (int m = 0; m < 4; m++) begin
+                apb_seq.write(SPI_SCKMODE, m);
+                for (int e = 0; e < 2; e++) begin
+                    apb_seq.write(SPI_SCKDIV, divs[(m * 2 + e) % 4]);
+                    // len = 1..8 across iterations
+                    apb_seq.write(SPI_FMT, ((((m * 2 + e) + 1) & 4'hF) << 16) | (e << 2));
+                    apb_seq.write(SPI_CSID, (m * 2 + e) & 3);
+                    apb_seq.write(SPI_TXDATA, 32'h5A + m * 8 + e);
+                    #15000;
+                end
+            end
+
+            // 4b. Zero delays in AUTO mode + back-to-back frames (INACTIVE->TRANSMIT, INTERCS->TRANSMIT, TRANSMIT->INACTIVE)
+            apb_seq.write(SPI_SCKDIV, 32'd0);
+            apb_seq.write(SPI_SCKMODE, 32'd0);
+            apb_seq.write(SPI_FMT, (32'd8 << 16));
+            apb_seq.write(SPI_CSDEF, 32'h0);          // CSDEF = 0
+            apb_seq.write(SPI_CSID, 32'd1);
+            apb_seq.write(SPI_DELAY0, 32'h0000_0000); // cssck=0, sckcs=0
+            apb_seq.write(SPI_DELAY1, 32'h0000_0000); // intercs=0, interxfr=0
+            apb_seq.write(SPI_TXDATA, 32'hA1);
+            apb_seq.write(SPI_TXDATA, 32'hB2);
+            #1500;
+            // With sckcs=0 and intercs=1, hit XMIT -> INTERCS -> CSSCK/XMIT
+            apb_seq.write(SPI_DELAY1, 32'h0000_0001);
+            apb_seq.write(SPI_TXDATA, 32'hC3);
+            apb_seq.write(SPI_TXDATA, 32'hD4);
+            #1500;
+            apb_seq.write(SPI_CSDEF, 32'hF);
+
+            // 4c. HOLD mode & OFF mode across CSID 0..3 and INTERXFR = 0 / nonzero
+            apb_seq.write(SPI_DELAY0, 32'h0001_0001);
+            apb_seq.write(SPI_DELAY1, 32'h0001_0001); // interxfr=1, intercs=1
+            apb_seq.write(SPI_CSMODE, 32'd2);         // HOLD
+            for (int id = 0; id < 4; id++) begin
+                apb_seq.write(SPI_CSID, id);
+                apb_seq.write(SPI_TXDATA, 32'h10 + id);
+                apb_seq.write(SPI_TXDATA, 32'h20 + id);
+                #1500;
+            end
+            apb_seq.write(SPI_CSMODE, 32'd3);         // OFF
+            for (int id = 0; id < 4; id++) begin
+                apb_seq.write(SPI_CSID, id);
+                apb_seq.write(SPI_TXDATA, 32'h30 + id);
+                #1000;
+            end
+            apb_seq.write(SPI_DELAY1, 32'h0000_0001); // interxfr=0 in HOLD/OFF
+            apb_seq.write(SPI_TXDATA, 32'h44);
+            apb_seq.write(SPI_CSMODE, 32'd2);         // HOLD with interxfr=0
+            apb_seq.write(SPI_TXDATA, 32'h55);
+            #1000;
+            apb_seq.write(SPI_CSMODE, 32'd0);         // back to AUTO
+
+            // 4d. FIFO empty read, TX FIFO overflow drop, TXMARK=0/7, RXMARK=7
+            // Drain RX FIFO first, then read empty once
+            for (int k = 0; k < 20; k++) apb_seq.read(SPI_RXDATA, rxv, slverr);
+            apb_seq.read(SPI_RXDATA, rxv, slverr);    // cp_rx_empty
+
+            apb_seq.write(SPI_TXMARK, 32'd0);
+            apb_seq.write(SPI_RXMARK, 32'd7);
+            apb_seq.write(SPI_SCKDIV, 32'd16);        // slow down shifting so TX FIFO fills
+            for (int k = 0; k < 10; k++) begin
+                apb_seq.write(SPI_TXDATA, 32'h80 + k); // 9th/10th hit TransmitFIFOFull -> cp_tx_drop
+            end
+            #80000;                                   // let >=8 frames finish so RX entries reach RXMARK=7
+            for (int k = 0; k < 12; k++) apb_seq.read(SPI_RXDATA, rxv, slverr);
+        end
+
         `uvm_info("TEST", "==================================================", UVM_NONE)
         `uvm_info("TEST", " SPI IP UNIT VERIFICATION PASSED SUCCESSFULLY!    ", UVM_NONE)
         `uvm_info("TEST", "==================================================", UVM_NONE)

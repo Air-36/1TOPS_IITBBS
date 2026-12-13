@@ -53,6 +53,13 @@ class soc_reset_test extends soc_base_test;
             `uvm_info("TEST", "All SoC interrupt lines (MTimerInt, MSwInt, MExtInt) are 0 at reset.", UVM_LOW)
         end
 
+        // 6. Peripheral Access while SYSCTRL.PERIPH_RST = 1 (uncore_cov::cg_periph_rst)
+        `uvm_info("TEST", "--- Checking peripheral read/write while PERIPH_RST = 1 ---", UVM_LOW)
+        ahb_seq.write_word(32'h1008_0000, 32'h0000_0002); // assert PERIPH_RST
+        ahb_seq.write_word(32'h1000_0007, 32'hA5A5_A5A5); // UART SCR write in periph reset
+        ahb_seq.read_check(32'h1000_0007, 32'h0, 32'h0000_00FF, "UART SCR read in periph reset");
+        ahb_seq.write_word(32'h1008_0000, 32'h0000_0000); // release PERIPH_RST
+
         `uvm_info("TEST", "==================================================", UVM_NONE)
         `uvm_info("TEST", " SOC RESET VALUES VERIFICATION PASSED!            ", UVM_NONE)
         `uvm_info("TEST", "==================================================", UVM_NONE)

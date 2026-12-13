@@ -35,6 +35,12 @@ module tb_uart_unit;
     apb_if #(32, 32) apb_vif (clk, rst_n);
     irq_if          irq_vif (clk, rst_n);
 
+    logic uart_sin  = 1'b1;
+    logic uart_dsrb = 1'b1;
+    logic uart_dcdb = 1'b1;
+    logic uart_ctsb = 1'b0;
+    logic uart_rib  = 1'b1;
+
     uart_apb #(
         .XLEN(32),
         .UART_PRESCALE(1)
@@ -48,13 +54,13 @@ module tb_uart_unit;
         .PENABLE(apb_vif.PENABLE),
         .PRDATA(apb_vif.PRDATA),
         .PREADY(apb_vif.PREADY),
-        .SIN(1'b1),
+        .SIN(uart_sin),
         .SOUT(),
         .INTR(irq_vif.uart_intr),
-        .DSRb(1'b1),
-        .DCDb(1'b1),
-        .CTSb(1'b0),
-        .RIb(1'b1),
+        .DSRb(uart_dsrb),
+        .DCDb(uart_dcdb),
+        .CTSb(uart_ctsb),
+        .RIb(uart_rib),
         .RTSb(),
         .DTRb(),
         .OUT1b(),

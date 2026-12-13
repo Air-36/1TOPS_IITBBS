@@ -69,6 +69,7 @@ test_soc:
 		$(ROOT_DIR)/uncore/*.sv $(ROOT_DIR)/../rconvcotm/src/*.v \
 		$(ROOT_DIR)/debugger/*.v \
 		$(ROOT_DIR)/debugger/*.sv \
+		$(ROOT_DIR)/../rconvcotm/src/*.v \
 		$(ROOT_DIR)/debugger/tb/f232h_ft1248_stream.v \
 		tb_soc_dbg_full.sv >/dev/null && \
 	$(VSIM) -c -voptargs="+acc" -do "run -all; quit -f" work.tb_soc_dbg_full > test_soc.log 2>&1; $(CHECK) test_soc.log "SOC LEVEL: [0-9]+ PASS, 0 FAIL"

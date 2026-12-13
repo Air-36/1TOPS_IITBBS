@@ -242,13 +242,30 @@ module tb_sysctrl_boot;
         check("PERIPH_RST = 0 releases the peripherals", dut.PERIPH_RESETn == 1'b1);
         release dut.u_sysctrl.reg_periph_rst;
 
-        // Remap (REMAP_CTRL[0]) reaches the uncore decoder
+        // Remap (REMAP_CTRL[0]) reaches the uncore decoder, plus soft reset via low alias (0x0000_0000)
+        // and custom RESET_VEC (core_cov::cg_boot::cp_vec.other, soc_cov::cg_boot::low_alias)
         force dut.u_sysctrl.reg_remap_en = 1'b1;
         #20;
         check("ROM Remap enable active in uncore decoder", dut.uncore.remap_en == 1'b1);
+        force dut.u_sysctrl.reg_reset_vector = 32'h0000_0000;
+        dut.uncore.ram_d.mem[(RESULT_ADDR - 32'h8001_0000) >> 2] = 32'd0;
+        @(negedge clk); force dut.u_sysctrl.soft_core_trigger = 1'b1;
+        @(negedge clk); release dut.u_sysctrl.soft_core_trigger;
+        for (k = 0; k < 200 && result_word() != 32'd42; k++) @(posedge clk);
+        check("Soft core reset via low alias (0x0000_0000) with remap=1 ran program", result_word() == 32'd42);
         force dut.u_sysctrl.reg_remap_en = 1'b0;
         #20;
         check("ROM Remap disabled cleanly", dut.uncore.remap_en == 1'b0);
+
+        // Soft core reset with custom RESET_VEC (0x8000_0000 + 0x40) -> cp_vec.other
+        for (k = 0; k < PROG_WORDS; k++) dut.uncore.ram_i.mem[16 + k] = prog[k];
+        force dut.u_sysctrl.reg_reset_vector = 32'h8000_0040;
+        dut.uncore.ram_d.mem[(RESULT_ADDR - 32'h8001_0000) >> 2] = 32'd0;
+        @(negedge clk); force dut.u_sysctrl.soft_core_trigger = 1'b1;
+        @(negedge clk); release dut.u_sysctrl.soft_core_trigger;
+        for (k = 0; k < 200 && result_word() != 32'd42; k++) @(posedge clk);
+        check("Soft core reset to custom RESET_VEC (0x8000_0040) ran program", result_word() == 32'd42);
+        release dut.u_sysctrl.reg_reset_vector;
         release dut.u_sysctrl.reg_remap_en;
         if (fail_count == fails_before)
             $display("  --> Test 2 Passed: SYSCTRL reset control, RESET_VEC and remap verified!\n");

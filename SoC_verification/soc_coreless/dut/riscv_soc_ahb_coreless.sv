@@ -161,7 +161,8 @@ module riscv_soc_ahb_coreless #(
         .PWRITE_SYSCTRL(PWRITE_SYSCTRL),
         .PENABLE_SYSCTRL(PENABLE_SYSCTRL),
         .PRDATA_SYSCTRL(PRDATA_SYSCTRL),
-        .PREADY_SYSCTRL(PREADY_SYSCTRL)
+        .PREADY_SYSCTRL(PREADY_SYSCTRL),
+        .ACCELINTR(1'b0)
     );
 
     // -------------------------------------------------------------------------

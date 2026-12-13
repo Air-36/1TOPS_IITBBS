@@ -9,6 +9,6 @@ LATDEF=""; [ "$LAT" != "0" ] && LATDEF="+define+SOC_RAM_LATENCY=$LAT"
 verilator $LATDEF --binary --timing -j 2 -Wno-fatal -Wno-lint -Wno-style -Wno-MULTIDRIVEN -Wno-INITIALDLY -Wno-ZERODLY -Wno-PINMISSING \
   -MAKEFLAGS "OPT_FAST=-O1 OPT_SLOW=-O0 OPT_GLOBAL=-O0" --top-module tb_soc_dbg_full -Mdir obj_soc_$LAT -o sim_soc_vl \
   -I$R/main -I$R/main/soc -I$R/components -I$R/uncore -I$R/debugger \
-  $R/components/*.v $R/main/riscv_cpu.v $R/main/soc/riscv_soc_ahb.v $R/uncore/*.sv $R/../rconvcotm/src/*.v \
-  $R/debugger/*.v $R/debugger/*.sv $R/debugger/tb/f232h_ft1248_stream.v tb_soc_dbg_full.sv > vl_build_$LAT.log 2>&1 || { grep -m 20 "%Error" vl_build_$LAT.log; exit 1; }
+  $R/components/*.v $R/main/riscv_cpu.v $R/main/soc/riscv_soc_ahb.v $R/uncore/*.sv \
+  $R/debugger/*.v $R/debugger/*.sv $R/../rconvcotm/src/*.v $R/debugger/tb/f232h_ft1248_stream.v tb_soc_dbg_full.sv > vl_build_$LAT.log 2>&1 || { grep -m 20 "%Error" vl_build_$LAT.log; exit 1; }
 ./obj_soc_$LAT/sim_soc_vl

@@ -22,6 +22,7 @@ package soc_full_tests_pkg;
     `include "soc_full_spi_test.sv"
     `include "soc_full_clint_test.sv"
     `include "soc_full_plic_test.sv"
+    `include "soc_full_rconvcotm_test.sv"
     `include "soc_full_stress_test.sv"
     `include "soc_full_suite_test.sv"
     `include "soc_full_reset_longrun_tests.sv"   // 6.14 / 6.18

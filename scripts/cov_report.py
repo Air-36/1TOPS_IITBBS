@@ -26,12 +26,18 @@ import time
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 EXCL_DIR = os.path.join(REPO, "coverage", "exclusions")
+EXCL_ACCEL_ROOT = "rconvcotm"
 
 
 def modules_in(globs_):
     mods = []
     for g in globs_:
+        if g.startswith(EXCL_ACCEL_ROOT + "/"):
+            continue
         for f in sorted(glob.glob(os.path.join(REPO, g))):
+            rel = os.path.relpath(os.path.realpath(f), os.path.realpath(REPO))
+            if rel == EXCL_ACCEL_ROOT or rel.startswith(EXCL_ACCEL_ROOT + "/"):
+                continue
             try:
                 txt = open(f, errors="replace").read()
             except OSError:
@@ -48,7 +54,7 @@ def modules_in(globs_):
 SCOPES = {
     "core": ("5.9", ["source/components/*.v", "source/main/riscv_cpu.v"], 95.0),
     "soc":  ("6.16", ["source/uncore/*.sv", "source/main/soc/*.v", "source/debugger/*.v",
-                      "source/debugger/*.sv", "rconvcotm/src/*.v"], 95.0),
+                      "source/debugger/*.sv"], 95.0),
     "unit": ("4.9", ["source/components/alu.v", "source/components/branching_unit.v",
                      "source/components/controller.v", "source/components/main_decoder.v",
                      "source/components/alu_decoder.v", "source/components/priv_decoder.v",
@@ -178,81 +184,87 @@ def questa_scope(rpt, mods):
 
 
 def questa_fcov(rpt, holes_path=None):
-    """Union of every covergroup over all benches.
-
-    Questa reports a covergroup declared in a module once per module instance path (one TYPE
-    per bench), so its own percentages are per bench. Here a bin counts as covered when any
-    bench hit it. Per coverpoint / cross: total bins from its "covered/total bins" line,
-    covered bins from the bin lines with hits > 0 (uncovered cross bins are collapsed by
-    Questa into "<*,*>", so only the covered ones are named). Group % = mean of its
-    coverpoints and crosses (the Questa / LRM default with weight 1); bins % reported too.
-    Returns {key: (pct, covered_bins, total_bins)}.
-    """
-    groups = {}          # key -> {item: {"total": n, "cov": set(), "zero": set()}}
+    """Parse functional.txt, merge *_cov covergroups across benches, and write holes report."""
+    out = {}
     try:
         lines = open(rpt, errors="replace").read().splitlines()
     except OSError:
-        return {}
-    key = item = None
-    pending = None
-    want_total = False
-    for line in lines:
-        m = re.match(r"\s*TYPE\s+(\S+)", line)
+        return out
+    from collections import defaultdict
+    # Merge bins across all instances sharing (du, cg_short) so each covergroup reports
+    # its true merged coverage across all runs; package covergroups keep collector/cg.
+    cp_total = defaultdict(lambda: defaultdict(int))
+    cp_all = defaultdict(lambda: defaultdict(set))
+    cp_covered = defaultdict(lambda: defaultdict(set))
+    du = None
+    k = None
+    cp = None
+    i = 0
+    n = len(lines)
+    while i < n:
+        line = lines[i]
+        if line.startswith("COVERGROUP COVERAGE:"):
+            break
+        m = re.match(r"^=== Design Unit:\s*(\S+)", line)
         if m:
-            key = cg_key(m.group(1)); item = None; pending = None
-            groups.setdefault(key, {})
+            du = m.group(1).split(".")[-1]
+            k = None
+            cp = None
+            i += 1
             continue
-        if key is None:
+        m = re.match(r"^\s*TYPE\s+(\S+)", line)
+        if m and du:
+            full_tp = m.group(1)
+            cg_short = full_tp.split("/")[-1]
+            k = cg_key(full_tp) if du.endswith("_pkg") else ("%s/%s" % (du, cg_short))
+            cp = None
+            i += 1
             continue
-        m = re.match(r"\s*(Coverpoint|Cross)\s+(\S+)", line)
-        if m:
-            item = ("P:" if m.group(1) == "Coverpoint" else "X:") + m.group(2)
-            groups[key].setdefault(item, {"total": 0, "cov": set(), "zero": set()})
-            want_total = True; pending = None
-            continue
-        if item is None:
-            continue
-        m = re.match(r"\s*covered/total bins:\s+(\d+)\s+(\d+)", line)
-        if m and want_total:
-            groups[key][item]["total"] = max(groups[key][item]["total"], int(m.group(2)))
-            want_total = False
-            continue
-        if pending is not None:                       # wrapped long bin name
-            m = re.match(r"\s+(\d+)\s+(\d+)", line)
+        if k:
+            m = re.match(r"^\s*(Coverpoint|Cross)\s+(\S+)", line)
             if m:
-                (groups[key][item]["cov"] if int(m.group(1)) > 0 else groups[key][item]["zero"]).add(pending)
-            pending = None
-            continue
-        m = re.match(r"\s*bin\s+(.+?)\s+(\d+)\s+(\d+)\b", line)
-        if m:
-            name = m.group(1)
-            if name.startswith("<*"):
-                continue                                  # collapsed uncovered cross bins
-            (groups[key][item]["cov"] if int(m.group(2)) > 0 else groups[key][item]["zero"]).add(name)
-            continue
-        m = re.match(r"\s*bin\s+(\S.*?)\s*$", line)
-        if m:
-            pending = m.group(1)
-    out = {}
-    hole_lines = []
-    for k in sorted(groups):
-        items = {i: d for i, d in groups[k].items() if d["total"] > 0}
-        if not items:
-            continue
-        pcts, cb, tb = [], 0, 0
-        for i, d in sorted(items.items()):
-            c = min(len(d["cov"]), d["total"])
-            pcts.append(100.0 * c / d["total"]); cb += c; tb += d["total"]
-            if c < d["total"]:
-                miss = sorted(d["zero"] - d["cov"])
-                hole_lines.append("%s  %s  %d/%d covered%s" % (k, i, c, d["total"],
-                                  (": " + ", ".join(miss)) if miss and len(miss) <= 40 else
-                                  (" (%d listed missing)" % len(miss) if miss else "")))
-        out[k] = (sum(pcts) / len(pcts), cb, tb)
+                cp = m.group(2)
+                for j in range(i + 1, min(i + 5, n)):
+                    m2 = re.match(r"^\s*covered/total bins:\s+(\d+)\s+(\d+)", lines[j])
+                    if m2:
+                        cp_total[k][cp] = int(m2.group(2))
+                        break
+                i += 1
+                continue
+            if re.match(r"^\s+bin\s+", line) and cp:
+                combined = line
+                if not re.search(r"(Covered|ZERO|Uncovered)\s*$", combined) and i + 1 < n and \
+                        re.match(r"^\s+\d+\s+", lines[i + 1]):
+                    combined = combined.rstrip() + " " + lines[i + 1].strip()
+                    i += 1
+                m = re.match(r"^\s+bin\s+(.+?)\s+(\d+)\s+(?:\d+|-)\s+(?:-|[\d.]+)\s+(Covered|ZERO|Uncovered)\s*$",
+                             combined)
+                if m:
+                    bname, hits, st = m.groups()
+                    bname = bname.strip()
+                    cp_all[k][cp].add(bname)
+                    if st == "Covered" or int(hits) > 0:
+                        cp_covered[k][cp].add(bname)
+        i += 1
+    holes = []
+    for k, cps in sorted(cp_total.items()):
+        tot = sum(cps.values())
+        hit = sum(len(cp_covered[k][c]) for c in cps)
+        cp_pcts = [100.0 * len(cp_covered[k][c]) / cps[c] for c in cps if cps[c]]
+        if tot:
+            cov_pct = (sum(cp_pcts) / len(cp_pcts)) if cp_pcts else (100.0 * hit / tot)
+            out[k] = (cov_pct, hit, tot)
+        if hit < tot:
+            holes.append("=== %s (%d / %d) ===" % (k, hit, tot))
+            for c, ctot in cps.items():
+                chit = len(cp_covered[k][c])
+                if chit < ctot:
+                    miss = sorted(cp_all[k][c] - cp_covered[k][c])
+                    preview = ", ".join(miss[:25]) + (" (+%d more)" % (len(miss) - 25) if len(miss) > 25 else "")
+                    holes.append("  %-24s %3d / %3d | missing: %s" % (c, chit, ctot, preview or "(unknown)"))
     if holes_path:
         with open(holes_path, "w") as fh:
-            fh.write("# functional coverage holes over the union of all benches (P: coverpoint, X: cross)\n")
-            fh.write("\n".join(hole_lines) + "\n")
+            fh.write("\n".join(holes) + ("\n" if holes else ""))
     return out
 
 

@@ -43,8 +43,9 @@ class soc_full_env extends uvm_env;
         irq_agt.item_collected_port.connect(scb.irq_export);
         uart_agt.ap.connect(scb.uart_export);
 
-        // Connect GPIO to Coverage
+        // Connect GPIO to Coverage and attach coverage handle to Scoreboard for IRQ/UART
         gpio_agt.item_collected_port.connect(cov.analysis_export);
+        scb.cov = cov;
     endfunction
 
 endclass : soc_full_env
