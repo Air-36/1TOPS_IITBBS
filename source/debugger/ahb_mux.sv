@@ -41,7 +41,6 @@ module ahb_mux #(
         input  wire                  M0_HWRITE,
         input  wire [1:0]            M0_HTRANS,
         input  wire [2:0]            M0_HSIZE,
-        input  wire [2:0]            M0_HBURST,
         input  wire [3:0]            M0_HPROT,
         input  wire                  M0_HMASTLOCK,
         output wire [DATA_WIDTH-1:0] M0_HRDATA,
@@ -53,7 +52,6 @@ module ahb_mux #(
         input  wire                  M1_HWRITE,
         input  wire [1:0]            M1_HTRANS,
         input  wire [2:0]            M1_HSIZE,
-        input  wire [2:0]            M1_HBURST,
         input  wire [3:0]            M1_HPROT,
         input  wire                  M1_HMASTLOCK,
         output wire [DATA_WIDTH-1:0] M1_HRDATA,
@@ -85,13 +83,6 @@ module ahb_mux #(
 
     wire [CW-1:0] m0_ctrl = {M0_HADDR, M0_HWRITE, M0_HSIZE, M0_HPROT, M0_HMASTLOCK};
     wire [CW-1:0] m1_ctrl = {M1_HADDR, M1_HWRITE, M1_HSIZE, M1_HPROT, M1_HMASTLOCK};
-    // Not needed: every transfer is forwarded as a single NONSEQ (HTRANS[0] only
-    // separates SEQ from NONSEQ, HBURST only describes bursts)
-    // spyglass disable_block W528
-    // SMD: Variable set but not read
-    // SJ: Dummy reduction operator used to consume unused AHB burst and transfer subtype bits
-    wire unused_ok = &{1'b0, M0_HBURST, M1_HBURST, M0_HTRANS[0], M1_HTRANS[0]};
-    // spyglass enable_block W528
 
     // hold buffers
     reg          h0_vld, h1_vld;

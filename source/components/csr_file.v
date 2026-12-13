@@ -41,14 +41,6 @@ module csr_file #(parameter WIDTH = 32) (
     output     [63:0]         instret_cnt_out
 );
 
-    // spyglass disable_block W528
-    // SMD: Variable set but not read
-    // SJ: Reads, on purpose, input bits this module does not need, so they are not reported
-    //     as unused (W240); this wire itself is never read (W528, waived here). Unused bits:
-    //     PCM[1:0]: always 0, instructions are 4-byte aligned (no C extension).
-    wire unused_ok = &{1'b0, PCM[1:0], 1'b0};
-    // spyglass enable_block W528
-
     // =========================================================================
     // CSR Register Definitions (M-Mode)
     // =========================================================================

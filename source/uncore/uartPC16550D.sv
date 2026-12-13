@@ -109,7 +109,7 @@ module uartPC16550D #(parameter UART_PRESCALE = 1) (
   // Register interface (Table 1, note some are read only and some write only)
   ///////////////////////////////////////////
 
-  always_ff @(posedge PCLK)
+  always_ff @(posedge PCLK or negedge PRESETn)
     if (~PRESETn) begin // Table 3 Reset Configuration
       IER <= 4'b0;
       FCR <= 8'b0;
@@ -186,7 +186,7 @@ module uartPC16550D #(parameter UART_PRESCALE = 1) (
   // the data, so the baud rate is 320x10^6 / (65 x 2^5 x 16) = 9615 Hz, which is
   // close enough to 9600 baud to stay synchronized over the duration of one character.
   ///////////////////////////////////////////
-  always_ff @(posedge PCLK)
+  always_ff @(posedge PCLK or negedge PRESETn)
     if (~PRESETn) begin
       baudcount <= 1;
       baudpulse <= 1'b0;
@@ -212,7 +212,10 @@ module uartPC16550D #(parameter UART_PRESCALE = 1) (
   // receive timing and control
   ///////////////////////////////////////////
 
-  always_ff @(posedge PCLK)
+  // spyglass disable_block W415a
+  // SMD: Signal is being assigned multiple times in same always block
+  // SJ: Third-party PC16550D UART RTL; RBR read reset and baud-tick timeout count follow the start-bit check
+  always_ff @(posedge PCLK or negedge PRESETn)
     if (~PRESETn) begin
       rxoversampledcnt   <= '0;
       rxstate            <= UART_IDLE;
@@ -236,6 +239,7 @@ module uartPC16550D #(parameter UART_PRESCALE = 1) (
       if (~MEMRb & A == 3'b000 & ~DLAB) rxtimeoutcnt <= '0; // reset timeout on read
       else if (fifoenabled & ~rxfifoempty & rxbaudpulse & ~rxfifotimeout) rxtimeoutcnt <= rxtimeoutcnt+1; // may not be right
     end
+  // spyglass enable_block W415a
 
   assign rxcentered = rxbaudpulse & (rxoversampledcnt == 4'b1000);     // implies rxstate = UART_ACTIVE
 
@@ -245,7 +249,7 @@ module uartPC16550D #(parameter UART_PRESCALE = 1) (
   // receive shift register, buffer register, FIFO
   ///////////////////////////////////////////
 
-  always_ff @(posedge PCLK)
+  always_ff @(posedge PCLK or negedge PRESETn)
     if (~PRESETn) rxshiftreg <= 10'b0000000001; // initialize so that there is a valid stop bit
     else if (rxcentered) rxshiftreg <= {rxshiftreg[8:0], SINsync}; // capture bit
   assign rxparitybit = rxshiftreg[1]; // parity, if it exists, in bit 1 when all done
@@ -267,7 +271,7 @@ module uartPC16550D #(parameter UART_PRESCALE = 1) (
   assign rxbreak      = rxframingerr & (rxdata9 == 9'b0); // break when 0 for start + data + parity + stop time
 
   // receive FIFO and register
-  always_ff @(posedge PCLK)
+  always_ff @(posedge PCLK or negedge PRESETn)
     if (~PRESETn) begin
       rxfifohead <= '0; rxfifotail <= '0; rxdataready <= 1'b0; RXBR <= '0;
     end else begin
@@ -325,7 +329,7 @@ module uartPC16550D #(parameter UART_PRESCALE = 1) (
   assign rxfifohaserr   = |(RXerrbit & rxfullbit);
 
   // receive buffer register and ready bit
-  always_ff @(posedge PCLK) // track rxrdy for DMA mode (FCR3 = FCR0 = 1)
+  always_ff @(posedge PCLK or negedge PRESETn) // track rxrdy for DMA mode (FCR3 = FCR0 = 1)
     if (~PRESETn) rxfifodmaready <= 1'b0;
     else if (rxfifotriggered | rxfifotimeout) rxfifodmaready <= 1'b1;
     else if (rxfifoempty) rxfifodmaready <= 1'b0;
@@ -345,7 +349,7 @@ module uartPC16550D #(parameter UART_PRESCALE = 1) (
   // transmit timing and control
   ///////////////////////////////////////////
 
-  always_ff @(posedge PCLK)
+  always_ff @(posedge PCLK or negedge PRESETn)
     if (~PRESETn) begin
       txoversampledcnt <= '0;
       txstate          <= UART_IDLE;
@@ -393,7 +397,10 @@ module uartPC16550D #(parameter UART_PRESCALE = 1) (
   end
 
   // registers & FIFO
-  always_ff @(posedge PCLK)
+  // spyglass disable_block W415a
+  // SMD: Signal is being assigned multiple times in same always block
+  // SJ: Third-party PC16550D UART RTL; FCR FIFO reset/disable and idle TX shift load intentionally override earlier assignments
+  always_ff @(posedge PCLK or negedge PRESETn)
     if (~PRESETn) begin
       txfifohead <= '0; txfifotail <= '0; txhrfull <= 1'b0; txsrfull <= 1'b0; TXHR <= '0; txsr <= 12'hfff;
     end else if (~MEMWb & (A == 3'b010) & Din[2]) begin
@@ -432,8 +439,9 @@ module uartPC16550D #(parameter UART_PRESCALE = 1) (
           txfifohead <= '0; txfifotail <= '0;
         end
     end
+  // spyglass enable_block W415a
 
-  always_ff @(posedge PCLK) begin
+  always_ff @(posedge PCLK or negedge PRESETn) begin
   // special condition to check if the fifo is empty or full.  Because the head
   // pointer indicates where the next write goes and not the location of the
   // current head, the head and tail pointer being equal imply two different
@@ -454,7 +462,7 @@ module uartPC16550D #(parameter UART_PRESCALE = 1) (
   assign txfifofull  = (txfifohead == txfifotail) & HeadPointerLastMove;
 
   // transmit buffer ready bit
-  always_ff @(posedge PCLK) // track txrdy for DMA mode (FCR3 = FCR0 = 1)
+  always_ff @(posedge PCLK or negedge PRESETn) // track txrdy for DMA mode (FCR3 = FCR0 = 1)
     if (~PRESETn)         txfifodmaready <= 1'b0;
     else if (txfifoempty) txfifodmaready <= 1'b1;
     else if (txfifofull)  txfifodmaready <= 1'b0;

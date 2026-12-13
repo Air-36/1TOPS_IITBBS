@@ -20,14 +20,6 @@ module plic_apb #(
     output logic              MExtInt
 );
 
-    // spyglass disable_block W528
-    // SMD: Variable set but not read
-    // SJ: Reads, on purpose, input bits this module does not need, so they are not reported
-    //     as unused (W240); this wire itself is never read (W528, waived here). Unused bits:
-    //     PADDR[27:24] and PWDATA[31:5]. Not decoding PADDR[27:24] makes the 64 MB PLIC window repeat every 16 MB (harmless: nothing else is mapped there, documented); the 5 interrupt sources need only PWDATA[4:0].
-    wire unused_ok = &{1'b0, PADDR[27:24], PWDATA[31:5], 1'b0};
-    // spyglass enable_block W528
-
     // Register Offsets
     localparam PLIC_PRIORITY_SRC1 = 24'h000004; // Priority for Source 1 (UART)
     localparam PLIC_PRIORITY_SRC2 = 24'h000008; // Priority for Source 2 (GPIO)
