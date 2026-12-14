@@ -44,12 +44,14 @@ RUN_TAG   = $(if $(filter-out 0,$(RAM_LATENCY) $(EXT_STALL_PCT)),_lat$(RAM_LATEN
 TESTS := hazard_forwarding_stress branch_collision_stress interrupt_trap_stress \
          interrupt_bubble_stress exception_trap_stress subword_access_stress apb_bus_stress \
          illegal_instr_stress misaligned_jump_stress access_fault_stress misaligned_ldst_stress \
-         csr_exhaustive_stress alu_corner_stress trap_vectored_nested_stress
+         csr_exhaustive_stress alu_corner_stress trap_vectored_nested_stress \
+         isa_operands_stress zicntr_stress csr_fields_stress trap_corner_stress
 
 .PHONY: all help clean compile_tb sim_one run_one test_random \
         test_hazards test_branch_collision test_interrupts test_irq_bubble test_illegal test_misaligned test_misaligned_ldst \
         test_exceptions test_subwords test_apb_stress test_access_fault test_access_fault_soc \
-        test_csr_exhaustive test_alu_corners test_trap_vectored_nested test_all
+        test_csr_exhaustive test_alu_corners test_trap_vectored_nested \
+        test_isa_operands test_zicntr test_csr_fields test_trap_corners test_all
 
 all: test_all
 
@@ -68,7 +70,11 @@ help:
 	@echo "  make test_access_fault     - AHB ERROR -> access faults (cause 1/5/7), core-only bench (R10)"
 	@echo "                               (AF_CONFIGS='waits:stall%:seed ...')"
 	@echo "  make test_access_fault_soc - Same program on the full SoC: holes answer ERROR (uncore default slave, R11)"
-	@echo "  make test_all              - Run all 11 pipeline stress tests + test_access_fault"
+	@echo "  make test_isa_operands     - x1..x31 as rd/rs1/rs2, load/store offsets, branch/JAL offsets to +-4 KiB, JALR imms"
+	@echo "  make test_zicntr           - Zicntr: counting, inhibit, carries, time = mtime, exact minstret deltas"
+	@echo "  make test_csr_fields       - CSR fields, written values, read-only CSR write traps, CSR->exception/mret ordering"
+	@echo "  make test_trap_corners     - FENCE.I self-modifying code, interrupt vs exception, WFI x MSI/MTI/MEI, ordering"
+	@echo "  make test_all              - Run all pipeline stress tests + test_access_fault"
 	@echo "  make test_random           - 5.6 sweep: every test x RAM latency x ExternalStall x seeds"
 	@echo "                               (CONFIGS='lat:stall ...' SEEDS='1 2 3')"
 	@echo "  Knobs: RAM_LATENCY=n EXT_STALL_PCT=n SEED=n XFAIL_N3=0|1"
@@ -174,9 +180,22 @@ test_alu_corners:
 test_trap_vectored_nested:
 	$(call run_stress_test,trap_vectored_nested_stress)
 
-test_all: test_hazards test_branch_collision test_interrupts test_irq_bubble test_exceptions test_subwords test_apb_stress test_illegal test_misaligned test_misaligned_ldst test_access_fault test_access_fault_soc test_csr_exhaustive test_alu_corners test_trap_vectored_nested
+# functional coverage closure (core_cov sections 9-13), added 2026-12-14
+test_isa_operands:
+	$(call run_stress_test,isa_operands_stress)
+
+test_zicntr:
+	$(call run_stress_test,zicntr_stress)
+
+test_csr_fields:
+	$(call run_stress_test,csr_fields_stress)
+
+test_trap_corners:
+	$(call run_stress_test,trap_corner_stress)
+
+test_all: test_hazards test_branch_collision test_interrupts test_irq_bubble test_exceptions test_subwords test_apb_stress test_illegal test_misaligned test_misaligned_ldst test_access_fault test_access_fault_soc test_csr_exhaustive test_alu_corners test_trap_vectored_nested test_isa_operands test_zicntr test_csr_fields test_trap_corners
 	@echo "\n======================================================="
-	@echo " ALL 15 PIPELINE HAZARD STRESS TESTS PASSED!"
+	@echo " ALL 19 PIPELINE HAZARD STRESS TESTS PASSED!"
 	@echo "======================================================="
 
 # ------------------------------------------------------------------------------

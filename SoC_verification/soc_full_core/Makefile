@@ -109,7 +109,7 @@ test_uart: compile
 	$(VSIM_CMD) $(VSIM_OPTS) work.tb_soc_full_top \
 		+INSTR_MEM=$(FW_DIR)/fw_uart_stream_instr.mem \
 		+DATA_MEM=$(FW_DIR)/fw_uart_stream_data.mem \
-		+UVM_TESTNAME=soc_full_uart_test
+		+UART_SERIAL_CHECK +UVM_TESTNAME=soc_full_uart_test
 
 test_spi: compile
 	$(VSIM_CMD) $(VSIM_OPTS) work.tb_soc_full_top \
@@ -151,7 +151,7 @@ test_suite: compile
 	$(VSIM_CMD) $(VSIM_OPTS) work.tb_soc_full_top \
 		+INSTR_MEM=$(FW_DIR)/fw_all_periph_suite_instr.mem \
 		+DATA_MEM=$(FW_DIR)/fw_all_periph_suite_data.mem \
-		+UVM_TESTNAME=soc_full_suite_test
+		+UART_SERIAL_CHECK +UVM_TESTNAME=soc_full_suite_test
 
 # Boot tests: real generated boot ROM + SPI partner serving a make_image.py stream.
 # Streams are built by suite 09 (needs the RISC-V GCC and pyelftools); built once if missing.

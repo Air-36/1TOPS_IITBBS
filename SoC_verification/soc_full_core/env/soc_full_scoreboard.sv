@@ -25,6 +25,10 @@ class soc_full_scoreboard extends uvm_scoreboard;
     int mismatch_count   = 0;
 
     string uart_buffer   = "";
+    // R17: bytes decoded from the UARTSout serial line by tb_soc_full_top (+UART_SERIAL_CHECK)
+    int    uart_serial_count    = 0;
+    int    uart_serial_mismatch = 0;
+    string uart_serial_buffer   = "";
     soc_full_coverage cov;
 
     function new(string name = "soc_full_scoreboard", uvm_component parent = null);
@@ -64,6 +68,18 @@ class soc_full_scoreboard extends uvm_scoreboard;
         match_count++;
     endfunction
 
+    // 4. A byte decoded from the serial line; ok = 0 when it did not match the THR write
+    virtual function void record_serial(bit [7:0] data, bit ok);
+        uart_serial_count++;
+        uart_serial_buffer = {uart_serial_buffer, string'(data)};
+        if (!ok) begin
+            uart_serial_mismatch++;
+            mismatch_count++;
+        end else begin
+            match_count++;
+        end
+    endfunction
+
     virtual function void report_phase(uvm_phase phase);
         super.report_phase(phase);
         `uvm_info("SCOREBOARD", "=======================================================", UVM_LOW)
@@ -73,6 +89,9 @@ class soc_full_scoreboard extends uvm_scoreboard;
         `uvm_info("SCOREBOARD", $sformatf("   UART Characters   : %0d", uart_char_count), UVM_LOW)
         if (uart_char_count > 0) begin
             `uvm_info("SCOREBOARD", $sformatf("   UART Received Str : \"%s\"", uart_buffer), UVM_LOW)
+        end
+        if (uart_serial_count > 0) begin
+            `uvm_info("SCOREBOARD", $sformatf("   UART Serial Line  : %0d bytes, %0d mismatches", uart_serial_count, uart_serial_mismatch), UVM_LOW)
         end
         `uvm_info("SCOREBOARD", $sformatf("   Matches           : %0d", match_count), UVM_LOW)
         `uvm_info("SCOREBOARD", $sformatf("   Mismatches        : %0d", mismatch_count), UVM_LOW)

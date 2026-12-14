@@ -35,11 +35,8 @@ module tb_uart_unit;
     apb_if #(32, 32) apb_vif (clk, rst_n);
     irq_if          irq_vif (clk, rst_n);
 
-    logic uart_sin  = 1'b1;
-    logic uart_dsrb = 1'b1;
-    logic uart_dcdb = 1'b1;
-    logic uart_ctsb = 1'b0;
-    logic uart_rib  = 1'b1;
+    logic uart_sin  = 1'b1;     // driven by the test (bit-banged receive frames)
+    wire  uart_sout;            // sampled by the test (transmit frames)
 
     uart_apb #(
         .XLEN(32),
@@ -55,18 +52,8 @@ module tb_uart_unit;
         .PRDATA(apb_vif.PRDATA),
         .PREADY(apb_vif.PREADY),
         .SIN(uart_sin),
-        .SOUT(),
-        .INTR(irq_vif.uart_intr),
-        .DSRb(uart_dsrb),
-        .DCDb(uart_dcdb),
-        .CTSb(uart_ctsb),
-        .RIb(uart_rib),
-        .RTSb(),
-        .DTRb(),
-        .OUT1b(),
-        .OUT2b(),
-        .TXRDYb(),
-        .RXRDYb()
+        .SOUT(uart_sout),
+        .INTR(irq_vif.uart_intr)
     );
 
     initial begin

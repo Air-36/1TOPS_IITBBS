@@ -15,7 +15,8 @@ module plic_cov (
   input logic        MExtInt,
   input logic        PSEL, PENABLE, PWRITE,
   input logic [23:0] PADDR,
-  input logic [ 2:0] wdata
+  input logic [ 2:0] wdata,
+  input logic [ 4:0] wdata5                         // ENABLE write data (added 2026-12-14)
 );
   timeunit 1ns; timeprecision 1ps;
 
@@ -46,6 +47,51 @@ module plic_cov (
     option.name = "plic_claim_read";
     cp_id: coverpoint id { bins none = {0}; bins s[] = {1, 2, 3, 4}; }
   endgroup
+
+  // ENABLE register: each source enabled and disabled by software
+  covergroup cg_en with function sample(int unsigned src, bit on);
+    option.per_instance = 1;
+    option.name = "plic_enable_writes";
+    cp_src: coverpoint src { bins s[] = {1, 2, 3, 4}; }
+    cp_on: coverpoint on { bins disabled = {0}; bins enabled = {1}; }
+    x_src_on: cross cp_src, cp_on;
+  endgroup
+
+  // every register (and the unmapped offsets) read and written; writes to PENDING and
+  // CLAIM (claim/complete is not implemented: the write is ignored) included
+  typedef enum int {PA_PRIO1, PA_PRIO2, PA_PRIO3, PA_PRIO4, PA_PENDING, PA_ENABLE, PA_THRESHOLD,
+                    PA_CLAIM, PA_HOLE} pareg_e;
+  covergroup cg_acc with function sample(pareg_e r, bit wr);
+    option.per_instance = 1;
+    option.name = "plic_access";
+    cp_r: coverpoint r;
+    cp_wr: coverpoint wr { bins read = {0}; bins write = {1}; }
+    x_r_wr: cross cp_r, cp_wr;
+  endgroup
+
+  // the external interrupt line to the core
+  covergroup cg_ext with function sample(bit rise, bit fall);
+    option.per_instance = 1;
+    option.name = "plic_mextint";
+    cp_rise: coverpoint rise { bins hit = {1}; }
+    cp_fall: coverpoint fall { bins hit = {1}; }
+  endgroup
+
+  function automatic pareg_e pareg(logic [23:0] a);
+    case (a)
+      24'h000004: return PA_PRIO1;    24'h000008: return PA_PRIO2;
+      24'h00000C: return PA_PRIO3;    24'h000010: return PA_PRIO4;
+      24'h001000: return PA_PENDING;  24'h002000: return PA_ENABLE;
+      24'h200000: return PA_THRESHOLD; 24'h200004: return PA_CLAIM;
+      default:    return PA_HOLE;
+    endcase
+  endfunction
+
+  cg_en    u_cg_en    = new();
+  cg_acc   u_cg_acc   = new();
+  cg_ext   u_cg_ext   = new();
+  logic [2:0] claim_d;
+  logic       ext_d, ext_v;
 
   cg_arb   u_cg_arb   = new();
   cg_cfg   u_cg_cfg   = new();
@@ -95,6 +141,14 @@ module plic_cov (
           default: ;
         endcase
       end
+      // MExtInt is registered: it shows the claim ID of the previous cycle
+      if (ext_v && MExtInt !== (claim_d != 3'd0))
+        $error("[FCOV CHECK] plic: MExtInt %0b, previous claim ID %0d", MExtInt, claim_d);
+      if (MExtInt != ext_d) u_cg_ext.sample(MExtInt && !ext_d, !MExtInt && ext_d);
+      if (PSEL && PENABLE) u_cg_acc.sample(pareg(PADDR), PWRITE);
+      if (PSEL && PENABLE && PWRITE && PADDR == 24'h002000)
+        for (int s = 1; s <= 4; s++)
+          if (wdata5[s] != enables[s]) u_cg_en.sample(s, wdata5[s]);
       if (PSEL && PENABLE && !PWRITE && PADDR == 24'h200004)
         u_cg_claim.sample(claim_id);
     end
@@ -102,9 +156,10 @@ module plic_cov (
 
   // candidate set of the previous cycle (an arbitration sample is taken when it changes)
   always_ff @(posedge PCLK or negedge PRESETn)
-    if (!PRESETn) act_d <= '0;
+    if (!PRESETn) begin act_d <= '0; claim_d <= '0; ext_d <= 1'b0; ext_v <= 1'b0; end
     else begin
       logic [4:0] c;
+      claim_d <= claim_id; ext_d <= MExtInt; ext_v <= 1'b1;
       c = '0;
       if (pending[1] && enables[1] && priority_src1 > threshold) c[1] = 1'b1;
       if (pending[2] && enables[2] && priority_src2 > threshold) c[2] = 1'b1;
@@ -120,7 +175,8 @@ module cov_bind_plic;
     .PCLK(PCLK), .PRESETn(PRESETn), .pending(pending), .enables(enables),
     .priority_src1(priority_src1), .priority_src2(priority_src2), .priority_src3(priority_src3),
     .priority_src4(priority_src4), .threshold(threshold), .claim_id(claim_id), .MExtInt(MExtInt),
-    .PSEL(PSEL), .PENABLE(PENABLE), .PWRITE(PWRITE), .PADDR(PADDR[23:0]), .wdata(PWDATA[2:0])
+    .PSEL(PSEL), .PENABLE(PENABLE), .PWRITE(PWRITE), .PADDR(PADDR[23:0]), .wdata(PWDATA[2:0]),
+    .wdata5(PWDATA[4:0])
   );
 endmodule
 `endif

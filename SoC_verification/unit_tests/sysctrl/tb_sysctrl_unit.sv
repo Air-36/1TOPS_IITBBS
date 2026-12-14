@@ -33,6 +33,7 @@ module tb_sysctrl_unit;
 
     apb_if #(32, 32) apb_vif (clk, sys_rst_n);
     logic            dbg_core_rst = 1'b0;
+    logic            test_mode    = 1'b0;   // DFT test mode (driven by the test, phase 8)
 
     sysctrl_apb #(
         .XLEN(32)
@@ -48,7 +49,7 @@ module tb_sysctrl_unit;
         .PREADY(apb_vif.PREADY),
         .PRDATA(apb_vif.PRDATA),
         .dbg_core_reset_i(dbg_core_rst),
-        .test_mode_i(1'b0),
+        .test_mode_i(test_mode),
         .sys_rst_n_o(sys_rst_n),
         .core_rst_n_o(),
         .periph_rst_n_o(),

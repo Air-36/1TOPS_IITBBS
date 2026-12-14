@@ -13,7 +13,9 @@ module sysctrl_cov (
   input logic [ 3:0] PSTRB,
   input logic        soft_core_trigger, dbg_core_reset_i,
   input logic        core_rst_n_o, periph_rst_n_o, core_boot_dbg_o, remap_en_o,
-  input logic        por_occurred, dbg_reset_occurred
+  input logic        por_occurred, dbg_reset_occurred,
+  // added 2026-12-14: re-trigger, simultaneous resets, strobes, DFT test mode
+  input logic        soft_core_active, test_mode_i, ext_rst_n
 );
   timeunit 1ns; timeprecision 1ps;
 
@@ -49,13 +51,44 @@ module sysctrl_cov (
     cp_dbgboot_clr: coverpoint dbgboot_clr { bins hit = {1}; }  // soft reset after a debugger reset
   endgroup
 
-  cg_acc u_cg_acc;
-  cg_ctl u_cg_ctl;
+  // corners: soft reset re-triggered while its pulse runs; soft and debugger core reset in the
+  // same cycle (the debugger one wins: DbgBoot set); RESET_CTRL written without byte lane 0
+  // (ignored); DFT test mode with the pad reset asserted and released (all resets follow it)
+  covergroup cg_corner with function sample(bit retrig, bit both, bit no_strb, bit tm_low, bit tm_high);
+    option.per_instance = 1;
+    option.name = "sysctrl_corners";
+    cp_retrig:  coverpoint retrig  { bins hit = {1}; }
+    cp_both:    coverpoint both    { bins hit = {1}; }
+    cp_no_strb: coverpoint no_strb { bins hit = {1}; }
+    cp_tm_low:  coverpoint tm_low  { bins hit = {1}; }
+    cp_tm_high: coverpoint tm_high { bins hit = {1}; }
+  endgroup
+
+  cg_acc    u_cg_acc;
+  cg_ctl    u_cg_ctl;
+  cg_corner u_cg_corner;
 
   initial begin
-    u_cg_acc = new();
-    u_cg_ctl = new();
+    u_cg_acc    = new();
+    u_cg_ctl    = new();
+    u_cg_corner = new();
   end
+
+  // test mode: every reset output is the pad reset (not gated by the system reset, which is
+  // itself the pad reset in this mode)
+  logic tm_d, tm_rst_d;
+  always @(posedge PCLK) begin
+    if (test_mode_i) begin
+      if (core_rst_n_o !== ext_rst_n || periph_rst_n_o !== ext_rst_n)
+        $error("[FCOV CHECK] sysctrl: test mode, pad reset %0b but core reset %0b, peripheral reset %0b",
+               ext_rst_n, core_rst_n_o, periph_rst_n_o);
+      if (!tm_d || tm_rst_d != ext_rst_n)
+        u_cg_corner.sample(1'b0, 1'b0, 1'b0, !ext_rst_n, ext_rst_n);
+    end
+    tm_d     <= test_mode_i;
+    tm_rst_d <= ext_rst_n;
+  end
+  logic both_d;
 
   logic        crst_d, prst_d, remap_d, por_d, dflag_d, dbg_d, boot_d, soft_pending;
   int unsigned low_cnt;
@@ -71,8 +104,20 @@ module sysctrl_cov (
                         remap_en_o && !remap_d, !remap_en_o && remap_d,
                         !por_occurred && por_d, !dbg_reset_occurred && dflag_d,
                         dbg_core_reset_i && !dbg_d, !core_boot_dbg_o && boot_d);
+      begin
+        bit retrig, both, no_strb;
+        retrig  = soft_core_trigger && soft_core_active;
+        both    = soft_core_trigger && dbg_core_reset_i;
+        no_strb = apb_wr && PADDR == 8'h00 && !PSTRB[0];
+        if (no_strb && soft_core_trigger)
+          $error("[FCOV CHECK] sysctrl: RESET_CTRL write without byte lane 0 started a soft reset");
+        if (both_d && !core_boot_dbg_o)
+          $error("[FCOV CHECK] sysctrl: simultaneous soft and debugger core reset left DbgBoot clear");
+        if (!test_mode_i && (retrig || both || no_strb))
+          u_cg_corner.sample(retrig, both, no_strb, 1'b0, 1'b0);
+      end
       // soft core reset length (no debugger reset in between)
-      if (core_rst_n_o && !crst_d && soft_pending && (low_cnt < 15 || low_cnt > 17))
+      if (!test_mode_i && core_rst_n_o && !crst_d && soft_pending && (low_cnt < 15 || low_cnt > 17))
         $error("[FCOV CHECK] sysctrl: soft core reset held the core for %0d cycles (expected 16)", low_cnt);
     end
   end
@@ -80,8 +125,9 @@ module sysctrl_cov (
   always_ff @(posedge PCLK or negedge sys_rst_n) begin
     if (!sys_rst_n) begin
       crst_d <= 1'b0; prst_d <= 1'b0; remap_d <= 1'b0; por_d <= 1'b1; dflag_d <= 1'b0; dbg_d <= 1'b0;
-      boot_d <= 1'b0; soft_pending <= 1'b0; low_cnt <= 0;
+      boot_d <= 1'b0; soft_pending <= 1'b0; low_cnt <= 0; both_d <= 1'b0;
     end else begin
+      both_d  <= soft_core_trigger && dbg_core_reset_i;
       crst_d  <= core_rst_n_o;
       prst_d  <= periph_rst_n_o;
       remap_d <= remap_en_o;
@@ -106,7 +152,8 @@ module cov_bind_sysctrl;
     .PWRITE(PWRITE), .PADDR(PADDR), .PWDATA(PWDATA), .PSTRB(PSTRB),
     .soft_core_trigger(soft_core_trigger), .dbg_core_reset_i(dbg_core_reset_i),
     .core_rst_n_o(core_rst_n_o), .periph_rst_n_o(periph_rst_n_o), .core_boot_dbg_o(core_boot_dbg_o),
-    .remap_en_o(remap_en_o), .por_occurred(por_occurred), .dbg_reset_occurred(dbg_reset_occurred)
+    .remap_en_o(remap_en_o), .por_occurred(por_occurred), .dbg_reset_occurred(dbg_reset_occurred),
+    .soft_core_active(soft_core_active), .test_mode_i(test_mode_i), .ext_rst_n(ext_rst_n)
   );
 endmodule
 `endif

@@ -333,11 +333,13 @@ All peripherals sit on the APB bus behind the bridge and use 32-bit registers.
 - **Claim/complete handshake:** software reads the claim register to learn which source is interrupting, services it, then writes the same ID back to complete it.
 
 ### 8.3 UART: application serial port (0x1000_0000)
-- Programmed like a standard 16550: data, interrupt-enable, interrupt-ID/FIFO-control, line-control (with divisor latch), modem-control, line-status, modem-status and scratch registers.
-- **Full PC16550D-compatible UART (R12):** baud generator, transmit/receive serializers, 16-byte FIFOs, line status and interrupts. It is synthesizable and drives the transmit pin on hardware. The earlier register-only simulation model was removed.
+- **R17 (2026-12-14): basic 8N1 TX / RX UART with the 16550 register layout** (`uartPC16550D.sv`, `uart_apb.sv`). Existing 16550 drivers keep working for 8N1 use.
+  - Pins: `UARTSin`, `UARTSout` and the interrupt to the PLIC (source 1). No modem pins, no DMA ready lines.
+  - Registers (byte offsets): 0 RBR / THR (DLAB = 0) or DLL (DLAB = 1); 1 IER bits 1:0 (RX data, THR empty) or DLM; 2 IIR (0x04 RX data, 0x02 THR empty, 0x01 none) / FCR (write ignored); 3 LCR (only DLAB writable, reads 8N1); 4 MCR and 6 MSR (read 0, writes ignored); 5 LSR (DR, OE, FE, THRE, TEMT; OE / FE clear on read); 7 SCR.
+  - Single holding register each way, no FIFOs; fixed 8 data bits, no parity, 1 stop bit; 16x oversampled receiver.
   - Baud rate = system clock / (16 × divisor). The divisor resets to 1 (50 MHz / 16 = 3.125 Mbaud at 50 MHz), so software must program the divisor latch for a standard rate; 115200 baud at 50 MHz needs divisor 27.
   - Characters written to the transmit register are also printed to the console in simulation.
-  - **Modem pins (R13):** the SoC brings out CTS#, DSR#, DCD#, RI# (inputs, synchronised inside the UART) and RTS#, DTR#, OUT1#, OUT2# (outputs, from `MCR[1:0]`, `MCR[3:2]`). Software reads the inputs in `MSR` and can enable the modem-status interrupt (`IER[3]`). There is no automatic flow control: CTS# does not stop the transmitter. Unconnected inputs read as before R13 (CTS# asserted, the others inactive). The DMA ready lines TXRDY#/RXRDY# are not brought out (no DMA controller).
+  - Removed in R17 (in git history): FIFOs, modem control / status and the R13 modem pins, internal loopback, parity, 5/6/7-bit words, 2 stop bits, break, RX timeout.
 
 ### 8.4 SPI master (0x1004_0000)
 - **Register-compatible with the SiFive FU540 SPI controller.**
@@ -833,7 +835,7 @@ Each is reproduced by a test marked "expected failure". When a bug is fixed, the
 | System reset | Centre push-button |
 | Debugger link select | Slide switch 0 (UART / FT1248) |
 | Debugger UART | On-board micro-USB J4 (the same cable carries power and JTAG) |
-| App UART | PMOD JA: RX/TX pins 1/2, RTS#/CTS# 3/4, DTR#/DSR# 7/8, DCD#/RI# 9/10; OUT1#/OUT2# on LED2/LED3 (R13) |
+| App UART | PMOD JA: RX/TX pins 1/2 (R17: TX / RX only) |
 | FT1248 | PMOD JB |
 | SPI boot | PMOD JC (CS, MOSI, MISO, SCLK) |
 | LEDs | Core halted; FT1248 selected; serial activity / prompt detected |
@@ -855,7 +857,7 @@ The debugger-driven flows (upload, run, step, post-mortem, baud changes) are dem
 | Debugger UART | On-board CP2108 USB-UART, channel 2 (third of four serial ports on the micro-USB connector J83) |
 | SPI boot | PMOD0 (J55) odd pins |
 | FT1248 | PMOD0 even pins |
-| App UART | PMOD1 (J87): RX/TX .1/.3, RTS#/CTS# .5/.7, DTR#/DSR# .2/.4, DCD#/RI# .6/.8; OUT1# on LED3, OUT2# on the ILA (R13) |
+| App UART | PMOD1 (J87): RX/TX .1/.3 (R17: TX / RX only) |
 | LEDs (8) | Halted, link select, serial activity, (LED3 unused; was the boot strap), clock OK, trap seen, SPI activity, heartbeat |
 | On-chip logic analyser | Optional ILA probes: SPI and UART pins, PC, and status (reset, lock, link select, trap, halted) |
 
@@ -946,7 +948,7 @@ Step-by-step commands for every stage: `Full-Guide.md`.
 | SPI clock | 250 kHz chosen for margin (12.8); 1 MHz not tried on hardware | Optional bench experiment (divider 24) if boot time ever matters |
 | SPI controller | Receive-data read race can lose a byte | Fixed in the boot loader; RTL fix recommended for all other software |
 | Boot stream | No CRC/checksum | A corrupted byte is copied silently; CRC proposed as a follow-up |
-| App UART | Full 16550 core since R12 (synthesizable, real TX/RX), modem pins on SoC pins since R13 | Software must program the divisor (resets to 1); check the UART and the modem pins on hardware |
+| App UART | Basic 8N1 TX / RX UART with the 16550 register layout since R17 (no FIFOs, no modem pins) | Software must program the divisor (resets to 1); check the UART on hardware |
 | System Control | R12: integrated as the reset controller; RESET_VEC wired to the core; clock gating, scratchpad and boot strap removed | Re-run lint/CDC/RDC on the new reset network |
 | GPIO documentation | README describes an XOR (polarity) register that the RTL does not have | Correct the documentation (or add the register) |
 | Bus | Unmapped addresses now return an AHB ERROR (R11) and the core takes access faults (R10) | G1 1.8 wording ("OKAY with 0 data") must be updated to "ERROR response" |

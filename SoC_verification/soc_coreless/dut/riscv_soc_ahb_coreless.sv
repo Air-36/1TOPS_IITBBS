@@ -138,16 +138,6 @@ module riscv_soc_ahb_coreless #(
         .GPIOEN(GPIOEN),
         .UARTSin(UARTSin),
         .UARTSout(UARTSout),
-        // R13: modem pins. Inputs tied to their idle levels (CTS asserted, DSR/DCD/RI inactive);
-        // the outputs are observed through the uncore hierarchy if a test needs them.
-        .UARTCTSb(1'b0),
-        .UARTDSRb(1'b1),
-        .UARTDCDb(1'b1),
-        .UARTRIb(1'b1),
-        .UARTRTSb(),
-        .UARTDTRb(),
-        .UARTOUT1b(),
-        .UARTOUT2b(),
         .SPIIn(SPIIn),
         .SPIOut(SPIOut),
         .SPICS(SPICS),

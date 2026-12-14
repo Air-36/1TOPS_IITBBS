@@ -49,17 +49,8 @@ module uncore #(
     input  logic [31:0]          GPIOIN,
     output logic [31:0]          GPIOOUT,
     output logic [31:0]          GPIOEN,
-    input  logic                 UARTSin,
+    input  logic                 UARTSin,         // R17: the UART has only its TX / RX pins
     output logic                 UARTSout,
-    // R13: 16550 modem control / status pins (active low, as on the PC16550D)
-    input  logic                 UARTCTSb,        // clear to send
-    input  logic                 UARTDSRb,        // data set ready
-    input  logic                 UARTDCDb,        // data carrier detect
-    input  logic                 UARTRIb,         // ring indicator
-    output logic                 UARTRTSb,        // request to send   (MCR[1])
-    output logic                 UARTDTRb,        // data terminal ready (MCR[0])
-    output logic                 UARTOUT1b,       // user output 1     (MCR[2])
-    output logic                 UARTOUT2b,       // user output 2     (MCR[3])
     input  logic                 SPIIn,
     output logic                 SPIOut,
     output logic [3:0]           SPICS,
@@ -355,7 +346,7 @@ module uncore #(
         assign MExtInt     = 1'b0;
     end
 
-    // Peripheral 2: 16550 UART (Base: 0x1000_0000, APB Slot 2)
+    // Peripheral 2: UART, 16550 register layout, 8N1 TX / RX only (R17) (Base: 0x1000_0000, APB Slot 2)
     if (UART_SUPPORTED) begin : gen_uart
         uart_apb #(
             .XLEN(XLEN),
@@ -372,32 +363,13 @@ module uncore #(
             .PREADY(PREADY_UART),
             .SIN(UARTSin),
             .SOUT(UARTSout),
-            .INTR(UARTIntr),
-            // R13: full modem interface on SoC pins (the 16550 synchronises the inputs)
-            .DSRb(UARTDSRb),
-            .DCDb(UARTDCDb),
-            .CTSb(UARTCTSb),
-            .RIb(UARTRIb),
-            .RTSb(UARTRTSb),
-            .DTRb(UARTDTRb),
-            .OUT1b(UARTOUT1b),
-            .OUT2b(UARTOUT2b),
-            // spyglass disable_block W287b
-            // SMD: Instance output port is not connected
-            // SJ: TXRDYb / RXRDYb are PC16550D DMA request lines; the SoC has no DMA controller.
-            .TXRDYb(),
-            .RXRDYb()
-            // spyglass enable_block W287b
+            .INTR(UARTIntr)
         );
     end else begin : gen_no_uart
         assign PRDATA_UART = '0;
         assign PREADY_UART = 1'b1;
         assign UARTSout    = 1'b1;
         assign UARTIntr    = 1'b0;
-        assign UARTRTSb    = 1'b1;
-        assign UARTDTRb    = 1'b1;
-        assign UARTOUT1b   = 1'b1;
-        assign UARTOUT2b   = 1'b1;
     end
 
     // Peripheral 3: SPI Controller (Base: 0x1004_0000, APB Slot 3)

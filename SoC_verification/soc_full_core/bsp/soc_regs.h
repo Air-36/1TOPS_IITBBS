@@ -71,7 +71,9 @@
 #define GPIO_FALL_IP        REG32(GPIO_BASE + 0x0024)
 
 // -----------------------------------------------------------------------------
-// 16550 UART Registers (Byte Addressing: PADDR[2:0])
+// UART registers, 16550 layout (byte addressing: PADDR[2:0]). R17: basic 8N1 TX / RX UART:
+// no FIFOs (FCR writes ignored), no modem registers (MCR / MSR read 0), LCR keeps only DLAB,
+// IER bits 1:0 only, LSR bits DR / OE / FE / THRE / TEMT
 // -----------------------------------------------------------------------------
 #define UART_RBR            REG8(UART_BASE + 0x0000) // Receiver Buffer (R)
 #define UART_THR            REG8(UART_BASE + 0x0000) // Transmitter Holding (W)
@@ -79,11 +81,11 @@
 #define UART_IER            REG8(UART_BASE + 0x0001) // Interrupt Enable
 #define UART_DLM            REG8(UART_BASE + 0x0001) // Divisor Latch MSB (DLAB=1)
 #define UART_IIR            REG8(UART_BASE + 0x0002) // Interrupt Ident (R)
-#define UART_FCR            REG8(UART_BASE + 0x0002) // FIFO Control (W)
+#define UART_FCR            REG8(UART_BASE + 0x0002) // FIFO Control (W; ignored since R17)
 #define UART_LCR            REG8(UART_BASE + 0x0003) // Line Control
-#define UART_MCR            REG8(UART_BASE + 0x0004) // Modem Control
+#define UART_MCR            REG8(UART_BASE + 0x0004) // Modem Control (reads 0 since R17)
 #define UART_LSR            REG8(UART_BASE + 0x0005) // Line Status
-#define UART_MSR            REG8(UART_BASE + 0x0006) // Modem Status
+#define UART_MSR            REG8(UART_BASE + 0x0006) // Modem Status (reads 0 since R17)
 #define UART_SCR            REG8(UART_BASE + 0x0007) // Scratch
 
 #define UART_LSR_DR         0x01

@@ -938,6 +938,8 @@ uart_save_iir_status:
     j test_loop
 
 uart_data_wait:
+    // R17: the UART has no FIFOs, so IIR never reads 0xCC / 0xC2 and the two FIFO branches below
+    // are never taken; the loop simply waits for LSR = 0x61 (data ready, transmitter empty).
     li t2, 0x10000002
     lbu t3, 0(t2) // save IIR before reading LSR might clear it
     // Check IIR to see if theres an rxfifio or txempty interrupt and handle it before continuing.

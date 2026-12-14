@@ -200,12 +200,106 @@ class plic_unit_test extends uvm_test;
         env.irq_vif.spi_intr  = 1'b0;
         #40;
 
+        // ---------------------------------------------------------------------
+        // Phase 7 (functional coverage closure, plic_cov): every source wins against 1..4
+        // candidates (incl. source 4, the accelerator), masking by threshold / enable /
+        // priority 0, priority and threshold value classes, enable on/off per source,
+        // the register map and the MExtInt line. plic_cov checks every claim ID against
+        // its reference arbiter; the claim reads are checked here as well.
+        // ---------------------------------------------------------------------
+        `uvm_info("TEST", "--- Phase 7: Arbitration sweep, enables, register map ---", UVM_LOW)
+        begin
+            bit [31:0] prio_addr[5] = '{32'h0, PLIC_PRIORITY_SRC1, PLIC_PRIORITY_SRC2,
+                                        PLIC_PRIORITY_SRC3, PLIC_PRIORITY_SRC4};
+            bit [31:0] regs[9] = '{PLIC_PRIORITY_SRC1, PLIC_PRIORITY_SRC2, PLIC_PRIORITY_SRC3,
+                                   PLIC_PRIORITY_SRC4, PLIC_PENDING, PLIC_ENABLE, PLIC_THRESHOLD,
+                                   PLIC_CLAIM, 32'h0000_0014};
+            // 7a. enable each source on and off
+            apb_seq.write(PLIC_ENABLE, 32'h0000_001E);
+            apb_seq.write(PLIC_ENABLE, 32'h0000_0000);
+            // 7b. winner w against n candidates: w gets priority 7, the others 1..3, threshold 0
+            apb_seq.write(PLIC_THRESHOLD, 32'd0);
+            apb_seq.write(PLIC_ENABLE, 32'h0000_001E);
+            for (int w = 1; w <= 4; w++) begin
+                for (int n = 1; n <= 4; n++) begin
+                    bit [4:1] cand;
+                    int       k;
+                    cand = '0; cand[w] = 1'b1; k = 1;
+                    for (int s = 1; s <= 4 && k < n; s++)
+                        if (s != w) begin cand[s] = 1'b1; k++; end
+                    for (int s = 1; s <= 4; s++)
+                        apb_seq.write(prio_addr[s], (s == w) ? 32'd7 : s);
+                    drive_sources(cand);
+                    #40;
+                    apb_seq.read_check(PLIC_CLAIM, w, 32'h7, $sformatf("winner %0d of %0d", w, n));
+                    if (env.irq_vif.mext_int !== 1'b1) `uvm_error("TEST", "MExtInt low with a winner")
+                    drive_sources(4'b0000);
+                    #40;
+                    if (env.irq_vif.mext_int !== 1'b0) `uvm_error("TEST", "MExtInt high with nothing pending")
+                end
+            end
+            apb_seq.read_check(PLIC_CLAIM, 32'd0, 32'h7, "claim with nothing pending");
+            // 7c. masking: by threshold (prio 3 <= threshold 4), by enable, by priority 0
+            apb_seq.write(PLIC_PRIORITY_SRC1, 32'd3);
+            apb_seq.write(PLIC_THRESHOLD, 32'd4);
+            drive_sources(4'b0001);
+            #40;
+            apb_seq.read_check(PLIC_CLAIM, 32'd0, 32'h7, "masked by threshold");
+            drive_sources(4'b0000);
+            apb_seq.write(PLIC_THRESHOLD, 32'd0);
+            apb_seq.write(PLIC_ENABLE, 32'h0000_0000);
+            drive_sources(4'b0010);
+            #40;
+            apb_seq.read_check(PLIC_CLAIM, 32'd0, 32'h7, "masked by enable");
+            drive_sources(4'b0000);
+            apb_seq.write(PLIC_ENABLE, 32'h0000_001E);
+            apb_seq.write(PLIC_PRIORITY_SRC3, 32'd0);
+            drive_sources(4'b0100);
+            #40;
+            apb_seq.read_check(PLIC_CLAIM, 32'd0, 32'h7, "priority 0 never interrupts");
+            drive_sources(4'b0000);
+            // 7d. equal-priority tie between sources 2 and 4
+            apb_seq.write(PLIC_PRIORITY_SRC2, 32'd5);
+            apb_seq.write(PLIC_PRIORITY_SRC4, 32'd5);
+            drive_sources(4'b1010);
+            #40;
+            apb_seq.read_check(PLIC_CLAIM, 32'd2, 32'h7, "tie 2/4: lowest ID");
+            drive_sources(4'b0000);
+            // 7e. priority classes 0 / mid / 7 per source, threshold classes 0 / mid / 7
+            for (int s = 1; s <= 4; s++) begin
+                apb_seq.write(prio_addr[s], 32'd0);
+                apb_seq.write(prio_addr[s], 32'd4);
+                apb_seq.write(prio_addr[s], 32'd7);
+                apb_seq.read_check(prio_addr[s], 32'd7, 32'h7, "priority 7 kept");
+            end
+            apb_seq.write(PLIC_THRESHOLD, 32'd7);
+            apb_seq.write(PLIC_THRESHOLD, 32'd3);
+            apb_seq.write(PLIC_THRESHOLD, 32'd0);
+            // 7f. register map: every register and a hole read; PENDING, CLAIM and the hole
+            //     written (ignored: claim/complete is not implemented)
+            foreach (regs[i]) apb_seq.read(regs[i], rd_data, slverr);
+            apb_seq.write(PLIC_PENDING, 32'h0000_001E);
+            apb_seq.write(PLIC_CLAIM,   32'h0000_0001);
+            apb_seq.write(32'h0000_0014, 32'hFFFF_FFFF);
+            apb_seq.read_check(PLIC_PENDING, 32'h0, 32'h1F, "PENDING is read-only");
+            apb_seq.read_check(32'h0000_0014, 32'h0, 32'hFFFF_FFFF, "unmapped offset reads 0");
+            apb_seq.write(PLIC_ENABLE, 32'h0000_0000);
+        end
+
         `uvm_info("TEST", "==================================================", UVM_NONE)
         `uvm_info("TEST", " PLIC IP UNIT VERIFICATION PASSED SUCCESSFULLY!   ", UVM_NONE)
         `uvm_info("TEST", "==================================================", UVM_NONE)
 
         #100;
         phase.drop_objection(this);
+    endtask
+
+    // interrupt request lines of sources 1..4 (UART, GPIO, SPI, accelerator)
+    task drive_sources(bit [4:1] p);
+        env.irq_vif.uart_intr = p[1];
+        env.irq_vif.gpio_intr = p[2];
+        env.irq_vif.spi_intr  = p[3];
+        env.irq_vif.sdc_intr  = p[4];
     endtask
 
 endclass : plic_unit_test

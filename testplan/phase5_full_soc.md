@@ -31,7 +31,7 @@ Pass criteria: test PASS line / mailbox PASS; `UVM_ERROR : 0`, `UVM_FATAL : 0`; 
 |---|---|---|---|---|
 | F-BR-1 | Bare-metal start-up: arithmetic sanity, SYSCTRL RESET_VEC read/write and SYS_ID, empty accelerator socket, **walking ones and march test on DRAM**, incremental pattern march | `soc_full_bringup_test` (16) / `fw_boot_bringup.c` | firmware self-check + mailbox | 6.12 |
 | F-GPIO-1 | Core drives GPIO outputs (0xA5A5 on [15:0]); GPIO VIP answers on [31:16]; two-way handshake | `soc_full_gpio_test` (17) / `fw_gpio_vip.c` | VIP monitor + firmware polling | 6.4, 6.12 |
-| F-UART-1 | 16550 setup (DLAB, 8N1, FIFO), string transmission, received by the UART VIP | `soc_full_uart_test` (18) / `fw_uart_stream.c` | VIP character buffer = expected string | 6.4, 6.12 |
+| F-UART-1 | UART setup (DLAB, 8N1; R17: FCR write ignored), string transmission; THR writes and the decoded serial line on UARTSout (`+UART_SERIAL_CHECK`) | `soc_full_uart_test` (18) / `fw_uart_stream.c` | THR buffer = serial-line buffer = expected string | 6.4, 6.12 |
 | F-SPI-1 | SPI controller reads a flash model: 0x03 command, 24-bit address, data bytes | `soc_full_spi_test` (19) / `fw_spi_loopback.c` | read data = model content | 6.4, 6.12 |
 | F-IRQ-1 | CLINT timer interrupt to the core and its ISR | `soc_full_clint_test` (20) / `fw_clint_timer_irq.c` | ISR ran, `mcause`, re-arm | 6.5, 6.12 |
 | F-IRQ-2 | CLINT software interrupt (`msip`) to the core and its ISR | (21) / `fw_clint_sw_irq.c` | as above | 6.5, 6.12 |
@@ -44,7 +44,7 @@ Pass criteria: test PASS line / mailbox PASS; `UVM_ERROR : 0`, `UVM_FATAL : 0`; 
 | F-STR-1 | IRQ + memory stress with 2 RAM wait states (`fw_longrun_stress`, 40 iterations) | (35) | firmware checks, liveness | 6.13, 6.14 |
 | F-LONG-1 | **10 M-cycle long run**: `fw_longrun_stress` with continuous timer and software interrupts | `soc_full_longrun_test` (36), long runs only | PASS + liveness (bus, retire, interrupt) | **6.18** |
 | F-P05-1 | GPIO on the SoC: direction toggling, masks, read-back of `0xA5A55A5A` stimulus | suite 05 `test_gpio` / `tops_soc_gpio_01.S` | `tohost` | 6.4 |
-| F-P05-2 | 16550: divisor latch, internal loopback TX → RX, FIFO status, RX drain | `test_uart` / `tops_soc_uart_01.S` | `tohost` | 6.4 |
+| F-P05-2 | UART (R17, 8N1): reset values, divisor latch, TX → RX through the bench loopback (UARTSout wired to UARTSin), RX-data / THR-empty interrupts and IIR, overrun, ignored FCR / MCR / MSR | `test_uart` / `tops_soc_uart_01.S` | `tohost` | 6.4 |
 | F-P05-3 | CLINT `mtime`, `mtimecmp`, timer trap | `test_clint` / `tops_soc_clint_01.S` | `tohost` | 6.5 |
 | F-P05-4 | PLIC priorities, enables, threshold, claim/complete | `test_plic` / `tops_soc_plic_01.S` | `tohost` | 6.5 |
 | F-SYS-1 | SYSCTRL on the SoC (R12 reset controller): synchronised reset release, ID, reset vector default, POR flag, soft core reset to RESET_VEC, peripheral reset, remap on/off | suite 05 `test_boot_sysctrl` tests 1-2 | `REGRESSION SUMMARY: 26 PASSED, 0 FAILED` (whole bench) | 6.2, 6.11 |

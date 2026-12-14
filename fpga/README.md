@@ -104,17 +104,9 @@ fpga/
 | `ft1248_miso` | **PMOD JB Pin 3 (B15)** | Input | FT1248 Read Available Status (MISO / RXF# from FT232H) |
 | `ft1248_miosio` | **PMOD JB Pin 4 (B16)** | Inout | FT1248 Bidirectional Serial Data Bus |
 | `UARTSin` | **PMOD JA Pin 1 (J1)** | Input | Application UART RX (connect to USB-UART dongle TXD) |
-| `UARTSout` | **PMOD JA Pin 2 (L2)** | Output | Application UART TX (connect to USB-UART dongle RXD) |
-| `UARTRTSb` | **PMOD JA Pin 3 (J2)** | Output | 16550 RTS# (`MCR[1]`), R13 |
-| `UARTCTSb` | **PMOD JA Pin 4 (G2)** | Input | 16550 CTS# (`MSR[4]`), pull-down (asserted when open), R13 |
-| `UARTDTRb` | **PMOD JA Pin 7 (H1)** | Output | 16550 DTR# (`MCR[0]`), R13 |
-| `UARTDSRb` | **PMOD JA Pin 8 (K2)** | Input | 16550 DSR# (`MSR[5]`), pull-up, R13 |
-| `UARTDCDb` | **PMOD JA Pin 9 (H2)** | Input | 16550 DCD# (`MSR[7]`), pull-up, R13 |
-| `UARTRIb` | **PMOD JA Pin 10 (G3)** | Input | 16550 RI# (`MSR[6]`), pull-up, R13 |
+| `UARTSout` | **PMOD JA Pin 2 (L2)** | Output | Application UART TX (connect to USB-UART dongle RXD). R17: TX / RX only (the R13 modem pins on JA 3/4/7-10 and the OUT1#/OUT2# LEDs 2/3 are removed) |
 | `led_core_halted` | **Pin U16 (LED 0)** | Output | Status LED (lit when CPU core is halted by debugger) |
 | `led_dbg_sel` | **Pin E19 (LED 1)** | Output | Status LED (lit when FT1248 mode is selected) |
-| `led_uart_out1` | **Pin U19 (LED 2)** | Output | Lit while 16550 OUT1# is asserted (`MCR[2]`), R13 |
-| `led_uart_out2` | **Pin V19 (LED 3)** | Output | Lit while 16550 OUT2# is asserted (`MCR[3]`), R13 |
 | `led_rx_detect` | **Pin L1 (LED 15)** | Output | UART RX Activity / Prompt `]` Detector (Blinks ~200ms on any byte, latches ON upon detecting `]`) |
 
 ---

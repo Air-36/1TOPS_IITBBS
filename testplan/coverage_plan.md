@@ -44,7 +44,7 @@ Implementation, decisions, checks and design findings: [coverage_impl.md](../cov
 | 6.1 | UVM SoC testbench built | … peripheral VIPs and coverage model | UVM collectors (`soc_coverage`, `soc_reg_field_cov`, `soc_full_coverage`) + bound models | — | — | — | Met |
 | 6.2 | Register tests pass | 100 % of addressable registers read and written; RW/RO/W1C verified | `soc_reg_field_cov` `reg_read_cg` / `reg_write_cg`; `uart_registers`, `sysctrl_access`, `coredbg_registers` | 100 % | UVM 28 `soc_reg_all_test` | `functional.txt` | Collected, % not archived |
 | 6.3 | Register field coverage closed | Field-level functional coverage on enable and mode combinations met | `soc_reg_field_cov` field groups + `spi_mode_cg`; **mode combinations as the hardware uses them**: `uart_character` (word length × stop × parity per direction, FIFO, divisor), `uart_fifo`, `uart_interrupts`, `spi_frame` (mode × bit order × length, CS mode × CSID, delays), `gpio_interrupts`, `plic_config`, `plic_arbitration`, `clint_writes`, `sysctrl_controls` | 100 % | UVM unit tests, coreless, full SoC, suite 05 | `coverage_summary.md` row 6.3 | Implemented, not measured (was "coverage percentage not captured") |
-| 6.4 | Per-IP use cases pass | TX and RX path exercised for each peripheral against its VIP | `uart_character` rx/tx, `uart_modem`, `spi_frame`, `gpio_pins` | 100 % | as 6.3 | as 6.3 | Implemented, not measured |
+| 6.4 | Per-IP use cases pass | TX and RX path exercised for each peripheral against its VIP | `uart_characters` rx/tx (R17: no modem group), `spi_frame`, `gpio_pins` | 100 % | as 6.3 | as 6.3 | Implemented, not measured |
 | 6.5 | Interrupt path verified end to end | Every source from peripheral event to controller input; masking and priority checked | `gpio_interrupts`, `uart_interrupts`, `spi_fifo_irq`, `plic_arbitration` (+ check C-8), `clint_timer`, `soc_interrupt_lines` (source × core state × enabled), `core_interrupts` | 100 % | coreless, full SoC, suite 02/05 | as listed | Implemented, not measured |
 | 6.6 | Bus bridge protocol verified | Ordering, responses, alignment and byte enables correct (AHB-Lite) | `apb_transfers` (+ C-11), `soc_write_strobes`, `soc_back_to_back`, `debug_bus_mux` | 100 % | suite 04, coreless, full SoC | as listed | Implemented, not measured |
 | 6.7 | Memory map decode verified | Every address range hit; unmapped access returns the defined error | `soc_address_map` (12 targets incl. hole × r/w, remap alias), `soc_data_phase` ERROR r/w (+ check C-7), `soc_bus_cg` (UVM) | 100 % | coreless 9/28, full SoC | `uncore_cov`, `soc_coverage` | Implemented, not measured |
@@ -66,3 +66,18 @@ Implementation, decisions, checks and design findings: [coverage_impl.md](../cov
 2. **Triage every hole** of `coverage_summary.md` and the detailed reports as T / B / U (coverage_impl.md §6). Write the T tests; they go into the regression.
 3. **Repeat** until all items are PASS or the remaining holes are waived.
 4. **Sign-off run on VCS** with `SIM=vcs` on the frozen tag. Run with `FCOV_FINDINGS_FATAL=1` (the models are then compiled with `+define+FCOV_FINDINGS_FATAL`) unless the findings are closed. Archive `regression_logs/<stamp>/coverage/` and fill the workbook Evidence cells with its paths.
+
+## Beyond the workbook (added 2026-12-14)
+
+The workbook lists base-ISA items only. These rows cover the other features the RTL implements; the goal is the same (100 % of the bins, or a written waiver). Details are in coverage_impl.md §3.1, the checks in §4 (C-13..C-23) and the new findings in §5 (F-9, F-10). UART 16550 is not extended (it is being replaced).
+
+| Feature | Coverage items | Goal | Runs | Status |
+|---|---|---|---|---|
+| Register file use | `core_registers` (x1..x31 as rd / rs1 / rs2) | 100 % | suite 02 `isa_operands_stress` | Open: not run yet |
+| Immediates and offsets | `core_ldst_offset`, `core_transfer_offset` (branch to +4092 / −4096, JAL, JALR) | 100 % | suite 02 `isa_operands_stress` | Open: not run yet |
+| Zicntr | `core_counters` + checks C-13, C-14 | 100 % | suite 02 `zicntr_stress` (+ 5.6 sweep) | Open: not run yet |
+| Zicsr fields, values, read-only writes, ordering | `core_csr_fields`, `core_csr_write_values`, `core_csr_ro_write_trap`, `core_csr_ordering` + checks C-15, C-16 | 100 % | suite 02 `csr_fields_stress`, `trap_corner_stress` | Open: not run yet |
+| Interrupt vs exception, WFI × cause | `core_interrupt_vs_exception`, `core_interrupts.cp_wfi_cause` | 100 % | suite 02 `trap_corner_stress` | Open: not run yet |
+| Zifencei (self-modifying code) | `core_fencei_smc` + check C-17 | 100 % | suite 02 `trap_corner_stress` | Open: not run yet |
+| CLINT / PLIC / GPIO / SPI / SYSCTRL register maps and corners | `clint_access`, `clint_compare64`, `plic_enable_writes`, `plic_access`, `plic_mextint`, `gpio_access`, `gpio_pin_edges`, `gpio_outputs`, `gpio_corners`, `spi_access`, `spi_interrupt_enables`, `sysctrl_corners` + checks C-18..C-21 | 100 % | UVM unit benches (`unit_tests/<ip>`) | Open: not run yet |
+| Debugger links | `dbg_uart_rx`, `dbg_uart_tx`, `dbg_uart_divider`, `ft1248_transitions`, `ft1248_transfers`, `ft1248_nak_backpressure` + checks C-22, C-23 | 100 % | suite 06 `test_adp_protocol` (part 6) | Open: not run yet |

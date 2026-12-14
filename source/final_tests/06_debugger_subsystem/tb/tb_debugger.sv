@@ -461,6 +461,23 @@ module tb_debugger;
         end
     endtask
 
+    // one frame with a chosen stop-bit level (0 = framing error), then the line idles high
+    task send_uart_frame(input [7:0] data, input stop);
+        integer i;
+        begin
+            uart_rx = 1'b0;
+            #(current_bit_period);
+            for (i = 0; i < 8; i = i + 1) begin
+                uart_rx = data[i];
+                #(current_bit_period);
+            end
+            uart_rx = stop;
+            #(current_bit_period);
+            uart_rx = 1'b1;
+            #(current_bit_period * 3);
+        end
+    endtask
+
     task send_uart_string(input string str);
         integer j;
         begin
@@ -1071,6 +1088,169 @@ module tb_debugger;
         end
 
         //---------------------------------------------------------------------
+        // TEST SUITE PART 6: LINK CORNERS (functional coverage: dbg_uart_cov, ft1248_cov)
+        //---------------------------------------------------------------------
+        $display("\n===============================================================================");
+        $display("   TEST SUITE PART 6: UART / FT1248 LINK CORNERS                               ");
+        $display("===============================================================================");
+
+        // 6.1 UART receiver corners with FT1248 selected: the UART link is drained, nothing
+        //     reaches the ADP. False start bit, bad stop bit, bytes 0x00 / 0xFF / 0x80 / 'A'.
+        $display("\n>>> [LINK] 6.1: UART glitch, framing error, byte classes (UART drained) <<<");
+        dbg_sel = 1'b1;
+        #(current_bit_period * 4);
+        uart_rx = 1'b0;
+        #(current_bit_period / 4);               // shorter than half a bit: false start
+        uart_rx = 1'b1;
+        #(current_bit_period * 2);
+        send_uart_frame(8'h55, 1'b0);            // stop bit 0: byte dropped
+        send_uart_byte(8'h00);
+        send_uart_byte(8'hFF);
+        send_uart_byte(8'h80);
+        send_uart_byte("A");
+        dbg_sel = 1'b0;
+        #(current_bit_period * 4);
+        if (dut_debugger.u_uart.rx_state !== 2'd0) begin
+            $display("    [FAIL] UART receiver not idle after the corner frames");
+            error_count = error_count + 1;
+        end else begin
+            $display("    [PASS] UART receiver idle after glitch / framing error / byte classes");
+            pass_count = pass_count + 1;
+        end
+
+        // 6.2 full duplex: the host sends a byte while a reply is being transmitted
+        $display("\n>>> [LINK] 6.2: UART full duplex (byte received during a reply) <<<");
+        send_uart_string("B\n");
+        wait (dut_debugger.u_uart.tx_state != 2'd0);
+        send_uart_byte(8'h0A);                   // an empty line: one more prompt
+        wait_for_prompt();
+        #(current_bit_period * 60);
+        wait_for_prompt();
+        $display("    [PASS] Reply and incoming byte overlapped");
+        pass_count = pass_count + 1;
+
+        // 6.3 UART divider corners through the core-side port (0x0B00_00E0)
+        $display("\n>>> [LINK] 6.3: UART divider below 4 ignored, deferred while busy, small / large <<<");
+        @(posedge clk);
+        tb_ahb_uart_clkdiv_val = 16'd3;          // below the minimum: ignored by the UART
+        tb_ahb_uart_clkdiv_we  = 1'b1;
+        @(posedge clk);
+        tb_ahb_uart_clkdiv_we  = 1'b0;
+        repeat (8) @(posedge clk);
+        if (dut_debugger.u_uart.clks_per_bit_reg !== 16'd20) begin
+            $display("    [FAIL] UART took divider 3: %0d", dut_debugger.u_uart.clks_per_bit_reg);
+            error_count = error_count + 1;
+        end else begin
+            $display("    [PASS] UART divider 3 ignored (stays 20)");
+            pass_count = pass_count + 1;
+        end
+        @(posedge clk);
+        tb_ahb_uart_clkdiv_val = 16'd20;
+        tb_ahb_uart_clkdiv_we  = 1'b1;
+        @(posedge clk);
+        tb_ahb_uart_clkdiv_we  = 1'b0;
+        // request 40 while a reply is sent, withdraw it before the UART is idle
+        send_uart_string("B\n");
+        wait (dut_debugger.u_uart.tx_state != 2'd0);
+        @(posedge clk);
+        tb_ahb_uart_clkdiv_val = 16'd40;
+        tb_ahb_uart_clkdiv_we  = 1'b1;
+        @(posedge clk);
+        tb_ahb_uart_clkdiv_val = 16'd20;
+        @(posedge clk);
+        tb_ahb_uart_clkdiv_we  = 1'b0;
+        wait_for_prompt();
+        if (dut_debugger.u_uart.clks_per_bit_reg !== 16'd20) begin
+            $display("    [FAIL] UART changed its divider during a reply: %0d", dut_debugger.u_uart.clks_per_bit_reg);
+            error_count = error_count + 1;
+        end else begin
+            $display("    [PASS] Divider request held while busy, withdrawn: stays 20");
+            pass_count = pass_count + 1;
+        end
+        // small (8) and large (300) dividers, one byte each, UART drained (FT1248 selected)
+        dbg_sel = 1'b1;
+        #(current_bit_period * 4);
+        @(posedge clk);
+        tb_ahb_uart_clkdiv_val = 16'd8;
+        tb_ahb_uart_clkdiv_we  = 1'b1;
+        @(posedge clk);
+        tb_ahb_uart_clkdiv_we  = 1'b0;
+        wait (dut_debugger.u_uart.clks_per_bit_reg == 16'd8);
+        current_bit_period = BIT_PERIOD * 8 / 20;
+        send_uart_byte(8'h5A);
+        @(posedge clk);
+        tb_ahb_uart_clkdiv_val = 16'd300;
+        tb_ahb_uart_clkdiv_we  = 1'b1;
+        @(posedge clk);
+        tb_ahb_uart_clkdiv_we  = 1'b0;
+        wait (dut_debugger.u_uart.clks_per_bit_reg == 16'd300);
+        current_bit_period = BIT_PERIOD * 300 / 20;
+        send_uart_byte(8'hA5);
+        @(posedge clk);
+        tb_ahb_uart_clkdiv_val = 16'd20;
+        tb_ahb_uart_clkdiv_we  = 1'b1;
+        @(posedge clk);
+        tb_ahb_uart_clkdiv_we  = 1'b0;
+        wait (dut_debugger.u_uart.clks_per_bit_reg == 16'd20);
+        current_bit_period = BIT_PERIOD;
+        #(current_bit_period * 4);
+        $display("    [PASS] UART dividers 8 and 300 taken while idle, restored to 20");
+        pass_count = pass_count + 1;
+
+        // 6.4 FT1248 (still selected): slow divider 20, back-pressure, NAK on a write and a read
+        $display("\n>>> [LINK] 6.4: FT1248 divider 20, back-pressure, write / read NAK <<<");
+        @(posedge clk);
+        tb_ahb_ft_clkdiv_val = 8'd20;
+        tb_ahb_ft_clkdiv_we  = 1'b1;
+        @(posedge clk);
+        tb_ahb_ft_clkdiv_we  = 1'b0;
+        send_ft1248_string("D\n");
+        wait_for_prompt();
+        @(posedge clk);
+        tb_ahb_ft_clkdiv_val = 8'd2;
+        tb_ahb_ft_clkdiv_we  = 1'b1;
+        @(posedge clk);
+        tb_ahb_ft_clkdiv_we  = 1'b0;
+        // two commands back to back: bytes arrive while the ADP is busy replying
+        send_ft1248_string("D\nD\n");
+        wait_for_prompt();
+        #(BIT_PERIOD * 200);
+        wait_for_prompt();
+        // NAK of a write (a reply byte): MISO high in the first data phase; the byte is retried
+        fork
+            send_ft1248_string("D\n");
+            begin
+                wait (dut_debugger.u_ft1248.ft_state == 5'b11111);
+                force ft1248_miso = 1'b1;
+                wait (dut_debugger.u_ft1248.ft_state != 5'b11111);
+                release ft1248_miso;
+            end
+        join
+        wait_for_prompt();
+        #(BIT_PERIOD * 100);
+        // NAK of a read (a command byte): the device's byte is not consumed and comes again
+        fork
+            send_ft1248_string("D\n");
+            begin
+                wait (dut_debugger.u_ft1248.ft_state == 5'b11001);
+                force ft1248_miso = 1'b1;
+                wait (dut_debugger.u_ft1248.ft_state != 5'b11001);
+                release ft1248_miso;
+            end
+        join
+        wait_for_prompt();
+        #(BIT_PERIOD * 100);
+        if (dut_debugger.dbg_ft_clkdiv !== 8'd2) begin
+            $display("    [FAIL] FT1248 link lost after the NAKs: divider query %0d", dut_debugger.dbg_ft_clkdiv);
+            error_count = error_count + 1;
+        end else begin
+            $display("    [PASS] FT1248 link survives write / read NAKs");
+            pass_count = pass_count + 1;
+        end
+        dbg_sel = 1'b0;
+        #(current_bit_period * 4);
+
+        //---------------------------------------------------------------------
         // FINAL TEST SUMMARY
         //---------------------------------------------------------------------
         $display("\n===============================================================================");
@@ -1089,9 +1269,9 @@ module tb_debugger;
         $finish;
     end
 
-    // Safety watchdog timeout (15 milliseconds)
+    // Safety watchdog timeout (30 milliseconds; part 6 added ~1 ms of link traffic)
     initial begin
-        #15_000_000;
+        #30_000_000;
         $display("\n[TB] [ERROR] Simulation Watchdog Timeout!");
         $fatal(1);
     end

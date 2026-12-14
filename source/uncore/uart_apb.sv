@@ -1,8 +1,8 @@
 // uart_apb.sv
-// Purpose: APB interface to the PC16550D-compatible UART (uartPC16550D: baud generator,
-//          16-byte TX/RX FIFOs, line status, interrupts). R12: the simulation model
-//          (gen_fast_model, USE_REAL_UART = 0) is removed; the real UART is the only one.
-//          Simulation console output comes from uartPC16550D's guarded $write on THR.
+// Purpose: APB interface to the UART (uartPC16550D). R17 (2026-12-14): the UART is a basic
+//          8N1 TX / RX UART with the 16550 register layout (no FIFOs, no modem / DMA pins);
+//          its only pins are SIN, SOUT and the interrupt. Simulation console output comes
+//          from uartPC16550D's guarded $write on THR.
 
 module uart_apb #(
     parameter XLEN          = 32,
@@ -19,26 +19,12 @@ module uart_apb #(
     output logic              PREADY,
     input  logic              SIN,
     output logic              SOUT,
-    output logic              INTR,
-
-    // Optional Modem & Flow Control Pins (1TOPS SoC UART RS232 driver)
-    input  logic              DSRb,
-    input  logic              DCDb,
-    input  logic              CTSb,
-    input  logic              RIb,
-    output logic              RTSb,
-    output logic              DTRb,
-    output logic              OUT1b,
-    output logic              OUT2b,
-    output logic              TXRDYb,
-    output logic              RXRDYb
+    output logic              INTR
 );
 
-    // Full bit-by-bit TI PC16550D hardware UART with baud generator & FIFOs
     logic [2:0] entry;
     logic       MEMRb, MEMWb, memread, memwrite;
     logic [7:0] Din, Dout;
-    logic       BAUDOUTb;
 
     assign memwrite = PWRITE & PENABLE & PSEL;
     assign memread  = ~PWRITE & PENABLE & PSEL;
@@ -60,22 +46,8 @@ module uart_apb #(
         .MEMRb(MEMRb),
         .MEMWb(MEMWb),
         .INTR(INTR),
-        .TXRDYb(TXRDYb),
-        .RXRDYb(RXRDYb),
-        .BAUDOUTb(BAUDOUTb),
-        .RCLK(BAUDOUTb),
         .SIN(SIN),
-        .DSRb(DSRb),
-        .DCDb(DCDb),
-        .CTSb(CTSb),
-        .RIb(RIb),
-        .SOUT(SOUT),
-        .RTSb(RTSb),
-        .DTRb(DTRb),
-        .OUT1b(OUT1b),
-        .OUT2b(OUT2b)
+        .SOUT(SOUT)
     );
-
-
 
 endmodule

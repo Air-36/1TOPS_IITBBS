@@ -14,9 +14,14 @@
 //
 // Self-checks: a sampled event that breaks the specification is reported with $error
 // ("[FCOV CHECK]") and NOT sampled, so a bug can never show up as a covered bin.
-// Spec deviations that are open findings (coverage_impl.md section 5, F-2 / F-3) are
+// Spec deviations that are open findings (coverage_impl.md section 5, F-2 / F-3 / F-9) are
 // reported once with $warning("[FCOV FINDING]"); +define+FCOV_FINDINGS_FATAL turns them
 // into errors. Each check is listed in coverage_impl.md (section 4).
+//
+// Sections 9-13 (added 2026-12-14, coverage_impl.md section 3.1) cover the features beyond
+// the workbook: register use, offsets, Zicntr behaviour (mcycle / minstret checked every
+// cycle against a reference), CSR fields / values / read-only writes / ordering, interrupt
+// versus exception on one instruction, and FENCE.I with self-modifying code.
 // =============================================================================
 `ifndef CORE_COV_SV
 `define CORE_COV_SV
@@ -72,7 +77,12 @@ module core_cov (
   input logic [ 1:0] ebu_hold_owner,
   input logic        ebu_ifu_hold_stale,
   input logic [ 1:0] ebu_fresh_owner,
-  input logic        ebu_IFUReq, ebu_LSUReq
+  input logic        ebu_IFUReq, ebu_LSUReq,
+  // Zicntr / CSR internals (csr_inst), added 2026-12-14 (sections 9-13)
+  input logic [63:0] cycle_cnt, instret_cnt, MTIME_CLINT,
+  input logic [31:0] mcountinhibit, mscratch, CSRWriteValM, CSRReadValM,
+  input logic        cnt_wr_cyl, cnt_wr_cyh, cnt_wr_irl, cnt_wr_irh,
+  input logic        InstrMisalignedM
 );
   timeunit 1ns; timeprecision 1ps;
   import cov_pkg::*;
@@ -389,6 +399,8 @@ module core_cov (
       ignore_bins none = {3'b000};
     }
     cp_nested: coverpoint nested { bins nested_irq = {1}; }
+    // each cause taken while a WFI is in M (WFI executes as a NOP and is re-executed)
+    cp_wfi_cause: coverpoint cause iff (c == C_WFI) { bins msi = {3}; bins mti = {7}; bins mei = {11}; }
   endgroup
 
   // an enabled, pending interrupt that waits: why (N8 / N10 / N3 gates)
@@ -526,6 +538,151 @@ module core_cov (
     }
   endgroup
 
+  // ===========================================================================
+  // 9. Register file use (every architectural register as rd, rs1 and rs2)
+  // ===========================================================================
+  covergroup cg_regs with function sample(logic [4:0] rd, logic [4:0] rs1, logic [4:0] rs2,
+                                          bit wr_rd, bit rd_rs1, bit rd_rs2);
+    option.per_instance = 1;
+    option.name = "core_registers";
+    cp_rd:  coverpoint rd  iff (wr_rd)  { bins r[] = {[1:31]}; }
+    cp_rs1: coverpoint rs1 iff (rd_rs1) { bins r[] = {[1:31]}; }
+    cp_rs2: coverpoint rs2 iff (rd_rs2) { bins r[] = {[1:31]}; }
+  endgroup
+
+  // ===========================================================================
+  // 10. Immediates and offsets (sign and size of every offset field)
+  // ===========================================================================
+  // load / store address offset (I / S immediate) x direction
+  covergroup cg_ldst_imm with function sample(bit store, iclass12_e imm);
+    option.per_instance = 1;
+    option.name = "core_ldst_offset";
+    cp_dir: coverpoint store { bins load = {0}; bins store = {1}; }
+    cp_imm: coverpoint imm;
+    x_dir_imm: cross cp_dir, cp_imm;
+  endgroup
+
+  // control-transfer offsets. Code is 4-byte aligned, so the largest branch offsets are
+  // +4092 / -4096. JAL "far" is >= 2 KiB (its +-1 MiB limit is beyond the 32 KiB IRAM).
+  typedef enum int {O_NEAR, O_MID, O_FAR, O_MAX} odist_e;
+  covergroup cg_xfer_off with function sample(bit is_jal, bit back, odist_e d, bit jalr, iclass12_e jimm);
+    option.per_instance = 1;
+    option.name = "core_transfer_offset";
+    cp_kind: coverpoint is_jal iff (!jalr) { bins branch = {0}; bins jal = {1}; }
+    cp_back: coverpoint back iff (!jalr) { bins forward = {0}; bins backward = {1}; }
+    cp_dist: coverpoint d iff (!jalr);
+    x_kind_back_dist: cross cp_kind, cp_back, cp_dist iff (!jalr) {
+      ignore_bins jal_max = binsof(cp_kind.jal) && binsof(cp_dist) intersect {O_MAX};
+    }
+    // JALR immediate classes (odd results have bit 0 cleared, N9)
+    cp_jalr_imm: coverpoint jimm iff (jalr);
+  endgroup
+
+  // ===========================================================================
+  // 11. Zicntr behaviour (cycle / time / instret and the machine aliases)
+  //     Values are checked every cycle against a reference (section "counters" below).
+  // ===========================================================================
+  typedef enum int {
+    CE_CY_READ_RUN, CE_CY_READ_INH, CE_IR_READ_RUN, CE_IR_READ_INH,   // read while counting / inhibited
+    CE_CY_CARRY, CE_IR_CARRY,                                         // low word carried into the high word
+    CE_CY_RUN_AFTER_WR, CE_IR_RUN_AFTER_WR,                           // counting resumed from a written value
+    CE_TIME_READ, CE_TIMEH_READ,                                      // time / timeh = CLINT mtime
+    CE_HI_CHANGED,                                                    // a high half read changed between two reads
+    CE_IR_TRAP_NOCOUNT,                                               // a trapped instruction is not counted
+    CE_IR_STALL_NOCOUNT                                               // a held instruction is counted once
+  } cev_e;
+  covergroup cg_cntr with function sample(cev_e e);
+    option.per_instance = 1;
+    option.name = "core_counters";
+    cp_e: coverpoint e;
+  endgroup
+
+  // ===========================================================================
+  // 12. CSR fields, written values, illegal writes, ordering
+  // ===========================================================================
+  typedef enum int {
+    FE_MIE_SET, FE_MIE_CLR, FE_MPIE_SET, FE_MPIE_CLR,                 // mstatus by software
+    FE_MSIE_SET, FE_MSIE_CLR, FE_MTIE_SET, FE_MTIE_CLR, FE_MEIE_SET, FE_MEIE_CLR,   // mie bits
+    FE_MIE_RSVD_WR, FE_MSTATUS_RSVD_WR,                               // reserved bits written (dropped, checked)
+    FE_MEPC_MISALIGNED_WR,                                            // mepc[1:0] written != 0 (forced 0, checked)
+    FE_MTVEC_DIRECT_WR, FE_MTVEC_VECTORED_WR,
+    FE_MISA_WR, FE_MIP_WR                                             // writes ignored
+  } fev_e;
+  covergroup cg_csr_field with function sample(fev_e e);
+    option.per_instance = 1;
+    option.name = "core_csr_fields";
+    cp_e: coverpoint e;
+  endgroup
+
+  // value written by csrw / csrwi to every writable CSR: zero, all ones, other
+  typedef enum int {WV_ZERO, WV_ALL1, WV_OTHER} wval_e;
+  covergroup cg_csr_val with function sample(csr_e c, wval_e v);
+    option.per_instance = 1;
+    option.name = "core_csr_write_values";
+    cp_c: coverpoint c {
+      bins rw[] = {S_MSTATUS, S_MIE, S_MTVEC, S_MCOUNTEREN, S_MCOUNTINHIBIT, S_MSCRATCH, S_MEPC,
+                   S_MCAUSE, S_MTVAL, S_MCYCLE, S_MCYCLEH, S_MINSTRET, S_MINSTRETH};
+      ignore_bins rest = {S_MISA, S_MIP, S_MVENDORID, S_MARCHID, S_MIMPID, S_MHARTID, S_CYCLE,
+                          S_CYCLEH, S_TIME, S_TIMEH, S_INSTRET, S_INSTRETH, S_UNIMPL};
+    }
+    cp_v: coverpoint v;
+    x_c_v: cross cp_c, cp_v;
+  endgroup
+
+  // a write to a read-only CSR (csr[11:10] == 11): which CSR and which operation trapped
+  covergroup cg_csr_ro_ill with function sample(csr_e c, csrop_e k);
+    option.per_instance = 1;
+    option.name = "core_csr_ro_write_trap";
+    cp_c: coverpoint c {
+      bins ro[] = {S_MVENDORID, S_MARCHID, S_MIMPID, S_MHARTID, S_CYCLE, S_CYCLEH, S_TIME,
+                   S_TIMEH, S_INSTRET, S_INSTRETH, S_UNIMPL};
+      ignore_bins rw = {S_MSTATUS, S_MISA, S_MIE, S_MTVEC, S_MCOUNTEREN, S_MCOUNTINHIBIT,
+                        S_MSCRATCH, S_MEPC, S_MCAUSE, S_MTVAL, S_MIP, S_MCYCLE, S_MCYCLEH,
+                        S_MINSTRET, S_MINSTRETH};
+    }
+    cp_k: coverpoint k { bins wr = {K_WRITE}; bins set = {K_SET}; bins clr = {K_CLEAR}; ignore_bins rd = {K_READ}; }
+  endgroup
+
+  // CSR write followed at once by the event it configures
+  typedef enum int {OE_MTVEC_THEN_EXC, OE_MTVEC_THEN_INT, OE_MIE_THEN_INT, OE_MSTATUS_THEN_INT,
+                    OE_MEPC_THEN_MRET, OE_MSTATUS_THEN_MRET} oev_e;
+  covergroup cg_csr_order with function sample(oev_e e);
+    option.per_instance = 1;
+    option.name = "core_csr_ordering";
+    cp_e: coverpoint e;
+  endgroup
+
+  // an interrupt taken on an instruction that raises an exception itself (the interrupt wins,
+  // the instruction is re-executed after mret and traps then); an interrupt taken on a CSR write
+  // (the write must not happen: checked)
+  typedef enum int {IX_ECALL, IX_EBREAK, IX_ILLEGAL, IX_LMIS, IX_SMIS, IX_JMIS, IX_CSR_WRITE} ixev_e;
+  covergroup cg_int_exc with function sample(ixev_e e);
+    option.per_instance = 1;
+    option.name = "core_interrupt_vs_exception";
+    cp_e: coverpoint e;
+  endgroup
+
+  // ===========================================================================
+  // 13. FENCE.I with self-modifying code (store to IRAM, fence.i, execute the new word)
+  // ===========================================================================
+  typedef enum int {SE_FENCEI_AFTER_STORE, SE_NEW_CODE_RUN} sev_e;
+  covergroup cg_smc with function sample(sev_e e);
+    option.per_instance = 1;
+    option.name = "core_fencei_smc";
+    cp_e: coverpoint e;
+  endgroup
+
+  cg_regs         u_cg_regs;
+  cg_ldst_imm     u_cg_ldst_imm;
+  cg_xfer_off     u_cg_xfer_off;
+  cg_cntr         u_cg_cntr;
+  cg_csr_field    u_cg_csr_field;
+  cg_csr_val      u_cg_csr_val;
+  cg_csr_ro_ill   u_cg_csr_ro_ill;
+  cg_csr_order    u_cg_csr_order;
+  cg_int_exc      u_cg_int_exc;
+  cg_smc          u_cg_smc;
+
   cg_retire       u_cg_retire;
   cg_alu_r        u_cg_alu_r;
   cg_alu_i        u_cg_alu_i;
@@ -572,6 +729,16 @@ module core_cov (
     u_cg_ebu       = new();
     u_cg_extstall  = new();
     u_cg_boot      = new();
+    u_cg_regs      = new();
+    u_cg_ldst_imm  = new();
+    u_cg_xfer_off  = new();
+    u_cg_cntr      = new();
+    u_cg_csr_field = new();
+    u_cg_csr_val   = new();
+    u_cg_csr_ro_ill = new();
+    u_cg_csr_order = new();
+    u_cg_int_exc   = new();
+    u_cg_smc       = new();
   end
 
   // ---------------------------------------------------------------------------
@@ -765,6 +932,252 @@ module core_cov (
     end
   end
 
+  // ===========================================================================
+  // sections 9-13: sampling and reference checks
+  // ===========================================================================
+  function automatic bit writes_rd(instr_e m);
+    return !(m inside {I_BEQ, I_BNE, I_BLT, I_BGE, I_BLTU, I_BGEU, I_SB, I_SH, I_SW, I_FENCE,
+                       I_FENCE_I, I_ECALL, I_EBREAK, I_MRET, I_WFI, I_ILLEGAL});
+  endfunction
+  function automatic bit reads_rs1(instr_e m);
+    return !(m inside {I_LUI, I_AUIPC, I_JAL, I_CSRRWI, I_CSRRSI, I_CSRRCI, I_FENCE, I_FENCE_I,
+                       I_ECALL, I_EBREAK, I_MRET, I_WFI, I_ILLEGAL});
+  endfunction
+  function automatic odist_e odist(int off, bit is_jal);
+    int a;
+    a = (off < 0) ? -off : off;
+    if (!is_jal && (off == 4092 || off == -4096)) return O_MAX;
+    if (a < 64)   return O_NEAR;
+    if (a < 2048) return O_MID;
+    return O_FAR;
+  endfunction
+  function automatic wval_e wval(logic [31:0] v);
+    return (v == 32'h0) ? WV_ZERO : (v == 32'hFFFF_FFFF) ? WV_ALL1 : WV_OTHER;
+  endfunction
+  function automatic bit is_cy(csr_e c);  return c inside {S_CYCLE, S_CYCLEH, S_MCYCLE, S_MCYCLEH}; endfunction
+  function automatic bit is_ir(csr_e c);  return c inside {S_INSTRET, S_INSTRETH, S_MINSTRET, S_MINSTRETH}; endfunction
+
+  // counter reference: values of the previous cycle
+  logic        cq_v;
+  logic [63:0] cy_q, ir_q;
+  logic [31:0] inh_q, cwv_q;
+  logic        cyl_q, cyh_q, irl_q, irh_q, ret_q, cy_wrd, ir_wrd, held_d;
+  // ordering / side-effect / self-modifying-code trackers (blocking, in the sampling block)
+  csr_e        last_wr;
+  int unsigned n_since = 3;
+  bit          se_pend;
+  logic [31:0] se_mscratch, se_mtvec, se_mie;
+  bit          smc_have, smc_armed;
+  logic [31:0] smc_addr, smc_data;
+  bit          hi_v [3];
+  logic [31:0] hi_last [3];
+  bit          f9_seen;
+
+  always @(posedge clk) begin
+    if (!reset) begin
+      // ---------------- counters: reference checks (value one cycle later) ------
+      if (cq_v) begin
+        logic [63:0] ecy, eir;
+        ecy = cyl_q ? {cy_q[63:32], cwv_q} : cyh_q ? {cwv_q, cy_q[31:0]} : inh_q[0] ? cy_q : cy_q + 64'd1;
+        eir = irl_q ? {ir_q[63:32], cwv_q} : irh_q ? {cwv_q, ir_q[31:0]} :
+              (!inh_q[2] && ret_q) ? ir_q + 64'd1 : ir_q;
+        if (cycle_cnt !== ecy)
+          $error("[FCOV CHECK] core: mcycle 0x%016h, expected 0x%016h (was 0x%016h, inhibit %0b)",
+                 cycle_cnt, ecy, cy_q, inh_q[0]);
+        if (instret_cnt !== eir)
+          $error("[FCOV CHECK] core: minstret 0x%016h, expected 0x%016h (was 0x%016h, retired %0b, inhibit %0b)",
+                 instret_cnt, eir, ir_q, ret_q, inh_q[2]);
+        if (!cyl_q && !cyh_q && !inh_q[0] && cy_q[31:0] == 32'hFFFF_FFFF) u_cg_cntr.sample(CE_CY_CARRY);
+        if (!irl_q && !irh_q && !inh_q[2] && ret_q && ir_q[31:0] == 32'hFFFF_FFFF) u_cg_cntr.sample(CE_IR_CARRY);
+        if (cy_wrd && !cyl_q && !cyh_q && !inh_q[0]) u_cg_cntr.sample(CE_CY_RUN_AFTER_WR);
+        if (ir_wrd && !irl_q && !irh_q && !inh_q[2] && ret_q) u_cg_cntr.sample(CE_IR_RUN_AFTER_WR);
+      end
+      if (TrapM && !mcountinhibit[2] && ValidM) u_cg_cntr.sample(CE_IR_TRAP_NOCOUNT);
+      if (ValidM && StallW && !TrapM && !mcountinhibit[2] && !held_d) u_cg_cntr.sample(CE_IR_STALL_NOCOUNT);
+      if (!f9_seen && mcountinhibit[1]) begin
+        f9_seen = 1'b1;
+        finding("F-9", $sformatf("mcountinhibit = 0x%08h: bit 1 (TM) must be read-only zero", mcountinhibit));
+      end
+
+      // ---------------- CSR invariants (WARL / read-only-zero fields) -----------
+      if ((mie & ~32'h0000_0888) != 32'd0)
+        $error("[FCOV CHECK] core: mie = 0x%08h holds bits other than MSIE/MTIE/MEIE", mie);
+      if ((mstatus & ~32'h0000_1888) != 32'd0)
+        $error("[FCOV CHECK] core: mstatus = 0x%08h holds bits other than MIE/MPIE/MPP", mstatus);
+      if (mepc[1:0] != 2'b00)
+        $error("[FCOV CHECK] core: mepc = 0x%08h is not 4-byte aligned (IALIGN = 32)", mepc);
+
+      // ---------------- side effect of a CSR write cancelled by an interrupt ------
+      if (se_pend) begin
+        se_pend = 1'b0;
+        if (mscratch !== se_mscratch || mtvec !== se_mtvec || mie !== se_mie)
+          $error("[FCOV CHECK] core: CSR changed by the instruction an interrupt cancelled (mscratch 0x%08h->0x%08h, mtvec 0x%08h->0x%08h, mie 0x%08h->0x%08h)",
+                 se_mscratch, mscratch, se_mtvec, mtvec, se_mie, mie);
+      end
+
+      // ---------------- retire ----------------------------------------------------
+      if (retire && !(mnM inside {I_ILLEGAL, I_ECALL, I_EBREAK})) begin
+        int boff, joff;
+        boff = $signed({{19{InstrM[31]}}, InstrM[31], InstrM[7], InstrM[30:25], InstrM[11:8], 1'b0});
+        joff = $signed({{11{InstrM[31]}}, InstrM[31], InstrM[19:12], InstrM[20], InstrM[30:21], 1'b0});
+        u_cg_regs.sample(InstrM[11:7], InstrM[19:15], InstrM[24:20],
+                         writes_rd(mnM) && InstrM[11:7] != 5'd0,
+                         reads_rs1(mnM) && InstrM[19:15] != 5'd0,
+                         (clM inside {C_ALU_R, C_STORE, C_BRANCH}) && InstrM[24:20] != 5'd0);
+        if (clM == C_LOAD)   u_cg_ldst_imm.sample(1'b0, imm_class(InstrM[31:20]));
+        if (clM == C_STORE)  u_cg_ldst_imm.sample(1'b1, imm_class({InstrM[31:25], InstrM[11:7]}));
+        if (clM == C_BRANCH) u_cg_xfer_off.sample(1'b0, boff < 0, odist(boff, 1'b0), 1'b0, M_ZERO);
+        if (clM == C_JAL)    u_cg_xfer_off.sample(1'b1, joff < 0, odist(joff, 1'b1), 1'b0, M_ZERO);
+        if (clM == C_JALR)   u_cg_xfer_off.sample(1'b0, 1'b0, O_NEAR, 1'b1, imm_class(InstrM[31:20]));
+
+        // ordering events closed by mret
+        if (mnM == I_MRET && n_since == 0) begin
+          if (last_wr == S_MEPC)    u_cg_csr_order.sample(OE_MEPC_THEN_MRET);
+          if (last_wr == S_MSTATUS) u_cg_csr_order.sample(OE_MSTATUS_THEN_MRET);
+        end
+
+        if (clM == C_CSR) begin
+          csr_e        c;
+          csrop_e      k;
+          logic [31:0] wv, ov, nv;
+          c  = csr_id(InstrM[31:20]);
+          wv = InstrM[14] ? {27'd0, InstrM[19:15]} : SrcAM;
+          ov = CSRReadValM;                                  // CSRRead is set for every CSR op
+          if (!csr_writes(InstrM))         begin k = K_READ;  nv = ov;       end
+          else if (InstrM[13:12] == 2'b01) begin k = K_WRITE; nv = wv;       end
+          else if (InstrM[13:12] == 2'b10) begin k = K_SET;   nv = ov | wv;  end
+          else                             begin k = K_CLEAR; nv = ov & ~wv; end
+          // counters: reads and their values
+          if (is_cy(c)) u_cg_cntr.sample(mcountinhibit[0] ? CE_CY_READ_INH : CE_CY_READ_RUN);
+          if (is_ir(c)) u_cg_cntr.sample(mcountinhibit[2] ? CE_IR_READ_INH : CE_IR_READ_RUN);
+          if (InstrM[11:7] != 5'd0) begin
+            logic [31:0] exp_rd;
+            bit          known;
+            known = 1'b1;
+            case (c)
+              S_CYCLE, S_MCYCLE:       exp_rd = cycle_cnt[31:0];
+              S_CYCLEH, S_MCYCLEH:     exp_rd = cycle_cnt[63:32];
+              S_INSTRET, S_MINSTRET:   exp_rd = instret_cnt[31:0];
+              S_INSTRETH, S_MINSTRETH: exp_rd = instret_cnt[63:32];
+              S_TIME:                  exp_rd = MTIME_CLINT[31:0];
+              S_TIMEH:                 exp_rd = MTIME_CLINT[63:32];
+              S_MISA:                  exp_rd = 32'h4000_0100;    // RV32I, read-only (WARL)
+              S_MIP:                   exp_rd = mip;
+              S_MVENDORID, S_MARCHID, S_MIMPID, S_MHARTID: exp_rd = 32'd0;
+              default:                 known = 1'b0;
+            endcase
+            if (known && CSRReadValM !== exp_rd)
+              $error("[FCOV CHECK] core: CSR 0x%03h read 0x%08h, expected 0x%08h", InstrM[31:20], CSRReadValM, exp_rd);
+            if (c == S_TIME)  u_cg_cntr.sample(CE_TIME_READ);
+            if (c == S_TIMEH) u_cg_cntr.sample(CE_TIMEH_READ);
+            // high halves: did the value change since the previous read of the same counter?
+            if (c inside {S_CYCLEH, S_MCYCLEH, S_INSTRETH, S_MINSTRETH, S_TIMEH}) begin
+              int h;
+              h = (c inside {S_CYCLEH, S_MCYCLEH}) ? 0 : (c == S_TIMEH) ? 2 : 1;
+              if (hi_v[h] && hi_last[h] != CSRReadValM) u_cg_cntr.sample(CE_HI_CHANGED);
+              hi_v[h] = 1'b1;
+              hi_last[h] = CSRReadValM;
+            end
+          end
+          // fields and written values
+          if (k != K_READ) begin
+            if (k == K_WRITE) u_cg_csr_val.sample(c, wval(wv));
+            case (c)
+              S_MSTATUS: begin
+                if (!ov[3] &&  nv[3]) u_cg_csr_field.sample(FE_MIE_SET);
+                if ( ov[3] && !nv[3]) u_cg_csr_field.sample(FE_MIE_CLR);
+                if (!ov[7] &&  nv[7]) u_cg_csr_field.sample(FE_MPIE_SET);
+                if ( ov[7] && !nv[7]) u_cg_csr_field.sample(FE_MPIE_CLR);
+                if ((nv & ~32'h0000_1888) != 32'd0) u_cg_csr_field.sample(FE_MSTATUS_RSVD_WR);
+              end
+              S_MIE: begin
+                if (!ov[3]  &&  nv[3])  u_cg_csr_field.sample(FE_MSIE_SET);
+                if ( ov[3]  && !nv[3])  u_cg_csr_field.sample(FE_MSIE_CLR);
+                if (!ov[7]  &&  nv[7])  u_cg_csr_field.sample(FE_MTIE_SET);
+                if ( ov[7]  && !nv[7])  u_cg_csr_field.sample(FE_MTIE_CLR);
+                if (!ov[11] &&  nv[11]) u_cg_csr_field.sample(FE_MEIE_SET);
+                if ( ov[11] && !nv[11]) u_cg_csr_field.sample(FE_MEIE_CLR);
+                if ((nv & ~32'h0000_0888) != 32'd0) u_cg_csr_field.sample(FE_MIE_RSVD_WR);
+              end
+              S_MEPC:  if (nv[1:0] != 2'b00) u_cg_csr_field.sample(FE_MEPC_MISALIGNED_WR);
+              S_MTVEC: begin
+                if (nv[1:0] == 2'b00) u_cg_csr_field.sample(FE_MTVEC_DIRECT_WR);
+                if (nv[1:0] == 2'b01) u_cg_csr_field.sample(FE_MTVEC_VECTORED_WR);
+              end
+              S_MISA:  u_cg_csr_field.sample(FE_MISA_WR);
+              S_MIP:   u_cg_csr_field.sample(FE_MIP_WR);
+              default: ;
+            endcase
+            last_wr = c;
+            n_since = 0;
+          end else if (n_since < 3) n_since++;
+        end else if (n_since < 3) n_since++;
+
+        // self-modifying code
+        if (mnM == I_SW && region(ALUResultM, 1'b0) == R_IRAM) begin
+          smc_have = 1'b1; smc_armed = 1'b0; smc_addr = ALUResultM; smc_data = WriteDataM;
+        end
+        if (mnM == I_FENCE_I && smc_have) begin
+          u_cg_smc.sample(SE_FENCEI_AFTER_STORE);
+          smc_armed = 1'b1;
+        end
+        if (smc_armed && PCM == smc_addr) begin
+          if (InstrM !== smc_data)
+            $error("[FCOV CHECK] core: 0x%08h executed 0x%08h after fence.i, 0x%08h was stored there",
+                   PCM, InstrM, smc_data);
+          else
+            u_cg_smc.sample(SE_NEW_CODE_RUN);
+        end
+      end
+
+      // ---------------- exceptions: read-only CSR writes, ordering -----------------
+      if (exc) begin
+        if (TrapCauseM[4:0] == 5'd2 && mnM == I_ILLEGAL && ill_kind(InstrM) == X_ILL_CSR_RO)
+          u_cg_csr_ro_ill.sample(csr_id(InstrM[31:20]),
+                                 (InstrM[13:12] == 2'b01) ? K_WRITE : (InstrM[13:12] == 2'b10) ? K_SET : K_CLEAR);
+        if (n_since == 0 && last_wr == S_MTVEC) u_cg_csr_order.sample(OE_MTVEC_THEN_EXC);
+        n_since = 3;
+      end
+
+      // ---------------- interrupts: ordering, collision with exceptions ---------
+      if (intr) begin
+        if (n_since == 0 && last_wr == S_MTVEC)   u_cg_csr_order.sample(OE_MTVEC_THEN_INT);
+        if (n_since == 0 && last_wr == S_MIE)     u_cg_csr_order.sample(OE_MIE_THEN_INT);
+        if (n_since == 0 && last_wr == S_MSTATUS) u_cg_csr_order.sample(OE_MSTATUS_THEN_INT);
+        n_since = 3;
+        if (mnM == I_ECALL)        u_cg_int_exc.sample(IX_ECALL);
+        if (mnM == I_EBREAK)       u_cg_int_exc.sample(IX_EBREAK);
+        if (mnM == I_ILLEGAL)      u_cg_int_exc.sample(IX_ILLEGAL);
+        if (LoadMisalignedM)       u_cg_int_exc.sample(IX_LMIS);
+        if (StoreMisalignedM)      u_cg_int_exc.sample(IX_SMIS);
+        if (InstrMisalignedM)      u_cg_int_exc.sample(IX_JMIS);
+        if (clM == C_CSR && csr_writes(InstrM)) u_cg_int_exc.sample(IX_CSR_WRITE);
+        // trap entry never writes mscratch / mtvec / mie: any change next cycle came from the
+        // cancelled instruction
+        se_pend = 1'b1; se_mscratch = mscratch; se_mtvec = mtvec; se_mie = mie;
+      end
+    end
+  end
+
+  always_ff @(posedge clk or posedge reset) begin
+    if (reset) begin
+      cq_v <= 1'b0; cy_q <= '0; ir_q <= '0; inh_q <= '0; cwv_q <= '0;
+      cyl_q <= 1'b0; cyh_q <= 1'b0; irl_q <= 1'b0; irh_q <= 1'b0; ret_q <= 1'b0;
+      cy_wrd <= 1'b0; ir_wrd <= 1'b0; held_d <= 1'b0;
+    end else begin
+      held_d <= ValidM && StallW;
+      cq_v  <= 1'b1;
+      cy_q  <= cycle_cnt;     ir_q  <= instret_cnt;
+      inh_q <= mcountinhibit; cwv_q <= CSRWriteValM;
+      cyl_q <= cnt_wr_cyl;    cyh_q <= cnt_wr_cyh;
+      irl_q <= cnt_wr_irl;    irh_q <= cnt_wr_irh;
+      ret_q <= retire;
+      // "a counter was written": cleared once it counted again from the written value
+      cy_wrd <= (cnt_wr_cyl || cnt_wr_cyh) ? 1'b1 : (cq_v && !cyl_q && !cyh_q && !inh_q[0]) ? 1'b0 : cy_wrd;
+      ir_wrd <= (cnt_wr_irl || cnt_wr_irh) ? 1'b1 : (cq_v && !irl_q && !irh_q && !inh_q[2] && ret_q) ? 1'b0 : ir_wrd;
+    end
+  end
+
   // trackers
   always_ff @(posedge clk or posedge reset) begin
     if (reset) begin
@@ -813,7 +1226,13 @@ module cov_bind_core;
     .HPROT(HPROT), .HADDR(HADDR),
     .ebu_hold_valid(ebu_inst.hold_valid), .ebu_hold_owner(ebu_inst.hold_owner),
     .ebu_ifu_hold_stale(ebu_inst.ifu_hold_stale), .ebu_fresh_owner(ebu_inst.fresh_owner),
-    .ebu_IFUReq(ebu_inst.IFUReq), .ebu_LSUReq(ebu_inst.LSUReq)
+    .ebu_IFUReq(ebu_inst.IFUReq), .ebu_LSUReq(ebu_inst.LSUReq),
+    .cycle_cnt(csr_inst.cycle_cnt), .instret_cnt(csr_inst.instret_cnt), .MTIME_CLINT(MTIME_CLINT),
+    .mcountinhibit(csr_inst.mcountinhibit), .mscratch(csr_inst.mscratch),
+    .CSRWriteValM(csr_inst.CSRWriteValM), .CSRReadValM(CSRReadValM),
+    .cnt_wr_cyl(csr_inst.csr_write_cycle_l), .cnt_wr_cyh(csr_inst.csr_write_cycle_h),
+    .cnt_wr_irl(csr_inst.csr_write_instret_l), .cnt_wr_irh(csr_inst.csr_write_instret_h),
+    .InstrMisalignedM(InstrMisalignedM)
   );
 endmodule
 `endif
