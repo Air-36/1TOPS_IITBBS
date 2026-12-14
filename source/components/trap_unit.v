@@ -37,7 +37,11 @@ module trap_unit #(parameter WIDTH = 32) (
 );
 
     // 1. Pending & Enabled Interrupts
-    wire [11:0] PendingInts = mip[11:0] & mie[11:0];
+    // R18c (2026-12-15): only the three implemented machine interrupts (MSI 3, MTI 7, MEI 11).
+    // Any other bit set in both mip and mie used to raise an interrupt with cause 0 (no cause
+    // matched). csr_file keeps those bits 0 today; the mask makes the trap unit safe on its own
+    // if more mip sources are added without extending the cause encoder below.
+    wire [11:0] PendingInts = mip[11:0] & mie[11:0] & 12'h888;
     // R12: InterruptM / IntPendingM are internal (were unconnected outputs); the testbenches
     // read them hierarchically (tu.InterruptM).
     wire InterruptM, IntPendingM;

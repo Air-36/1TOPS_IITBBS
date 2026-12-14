@@ -43,13 +43,17 @@ module ahbinterface #(
 
     reg state, next_state;
 
-    // Registers to delay write data and strobe by 1 clock cycle (Address -> Data phase)
-    // Gated by Write signal so byte strobes are only asserted on write cycles
-    always @(posedge HCLK or negedge HRESETn) begin
-        if (!HRESETn) begin
-            HWDATA <= 32'd0;
-            HWSTRB <= 4'd0;
-        end else begin
+    // Write data and strobes of the data phase (Address -> Data phase).
+    // R18b (finding C-2, 2026-12-15): captured when this unit's own address phase is accepted
+    // (HTRANS NONSEQ with HREADY) and held for the whole data phase, and NOT reset. The core is
+    // reset on its own by the debugger / SYSCTRL soft reset while the bus keeps running: a reset
+    // during the data phase of a store used to clear HWDATA / HWSTRB, so the slave, which still
+    // completes the transfer, wrote 0 / no lanes instead of the store data (AHB-Lite: HWDATA must
+    // stay valid for the whole data phase). During a core reset the unit requests nothing (its
+    // requester is reset), so no address phase is accepted and the registers hold. Before the
+    // first transfer they are undefined; a slave looks at them only in a write data phase.
+    always @(posedge HCLK) begin
+        if (HTRANS[1] && HREADY) begin
             HWDATA <= WriteData;
             HWSTRB <= (Write) ? ByteMask : 4'd0;
         end

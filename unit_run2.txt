@@ -1,0 +1,19 @@
+make: Entering directory '/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/unit_verification'
+=== [UNIT] trap ===
+--- trap_test seed 1
+  # UVM_INFO ../common/unit_base_pkg.sv(218) @ 60825000: uvm_test_top [TEST_RESULT] trap_test PASSED
+  [CHECK] PASS (logs/trap_test_s1.log)
+=== [UNIT] memcluster ===
+--- memcluster_zero_wait_test seed 1
+  # UVM_INFO memcluster_pkg.sv(198) @ 199995000: uvm_test_top [TEST_RESULT] memcluster_zero_wait_test PASSED
+  # [AHB CHECK] core_bus: NONSEQ 16043, rule violations 0, findings C-1 0 cycles, C-2 0, read data phases with strobes 5688 (O-5)
+  [CHECK] PASS (logs/memcluster_zero_wait_test_s1.log)
+--- memcluster_coupled_test seed 1
+  # UVM_INFO memcluster_pkg.sv(198) @ 199995000: uvm_test_top [TEST_RESULT] memcluster_coupled_test PASSED
+  # [AHB CHECK] core_bus: NONSEQ 12269, rule violations 0, findings C-1 0 cycles, C-2 0, read data phases with strobes 5373 (O-5)
+  [CHECK] PASS (logs/memcluster_coupled_test_s1.log)
+--- memcluster_decoupled_test seed 1
+  # UVM_INFO memcluster_pkg.sv(198) @ 199995000: uvm_test_top [TEST_RESULT] memcluster_decoupled_test PASSED
+  # [AHB CHECK] core_bus: NONSEQ 18102, rule violations 0, findings C-1 0 cycles, C-2 0, read data phases with strobes 5652 (O-5)
+  [CHECK] PASS (logs/memcluster_decoupled_test_s1.log)
+make: Leaving directory '/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/unit_verification'

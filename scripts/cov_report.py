@@ -58,7 +58,11 @@ SCOPES = {
     "unit": ("4.9", ["source/components/alu.v", "source/components/branching_unit.v",
                      "source/components/controller.v", "source/components/main_decoder.v",
                      "source/components/alu_decoder.v", "source/components/priv_decoder.v",
-                     "source/components/hazard.v", "source/components/reg_file.v"], None),
+                     "source/components/hazard.v", "source/components/reg_file.v",
+                     "source/components/imm_extend.v", "source/components/subword_unit.v",
+                     "source/components/csr_file.v", "source/components/trap_unit.v",
+                     "source/components/ahbinterface.v", "source/components/ebu.v",
+                     "source/components/pl_reg_*.v"], None),
 }
 
 # functional coverage groups -> checklist item (matched on the covergroup type name)
@@ -74,8 +78,12 @@ FCOV_ITEMS = [
      [r"^(u_)?(uncore|soc|apb_bridge)_cov/", r"^soc_(full_)?coverage/"], 100.0),
     ("dbg",  "debugger (ADP, step controller, bus mux, debug registers, UART / FT1248 links)",
      [r"^(u_)?(adp|dbg_step|ahb_mux|coredbg|dbg_uart|ft1248)_cov/"], 100.0),
-    ("4.x",  "unit benches (ALU, branch, controller, hazard, register file)",
-     [r"^(alu|branch|controller|hazard|regfile)_coverage/"], 100.0),
+    ("4.x",  "unit benches (ALU, branch, immediates, subword, register file, decoders, hazard, CSR, "
+             "trap, pipeline registers, AHB interface, IFU/LSU/EBU cluster)",
+     [r"^(alu|branch|imm|subword|regfile|controller|hazard|csr|trap|plregs)_coverage/",
+      r"^(ifu_client|lsu_client|ebu_monitor)/"], 100.0),
+    ("core", "core environment (resets, debugger freezes, interrupt requests, bus transfers)",
+     [r"^core_env_coverage/"], 100.0),
 ]
 
 
