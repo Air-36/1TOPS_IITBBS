@@ -20,8 +20,6 @@ quasi_static -name "dft_scan_en"
 #    virtual clock domain of their own so that CDC checks the synchroniser on every path from them:
 #      GPIOIN[31:0]  general-purpose inputs (urgent_fix.md U4: no synchroniser yet)
 #      UARTSin       application UART receive (synchronised inside uartPC16550D)
-#      UARTCTSb, UARTDSRb, UARTDCDb, UARTRIb  UART modem status inputs (R13; same 2-flop
-#                    synchroniser inside uartPC16550D)
 #      SPIIn         SPI MISO (sampled on SPI shift edges generated from clk)
 #      MExtInt       external interrupt pin into the core's mip.MEIP (urgent_fix.md U9)
 #      uart_rx       debugger UART receive
@@ -30,10 +28,6 @@ quasi_static -name "dft_scan_en"
 clock -tag "vclk_async_pins" -domain "ASYNC_PINS" -period 10.0
 input -name "GPIOIN"        -clock "vclk_async_pins"
 input -name "UARTSin"       -clock "vclk_async_pins"
-input -name "UARTCTSb"      -clock "vclk_async_pins"
-input -name "UARTDSRb"      -clock "vclk_async_pins"
-input -name "UARTDCDb"      -clock "vclk_async_pins"
-input -name "UARTRIb"       -clock "vclk_async_pins"
 input -name "SPIIn"         -clock "vclk_async_pins"
 input -name "MExtInt"       -clock "vclk_async_pins"
 input -name "uart_rx"       -clock "vclk_async_pins"

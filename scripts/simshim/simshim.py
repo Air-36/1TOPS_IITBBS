@@ -80,6 +80,8 @@ COV_MODELS = {
     "ahb_mux.sv":              ("ahb_mux_cov.sv",    "cov_bind_ahb_mux"),
     "socdebug_adp_control.v":  ("adp_cov.sv",        "cov_bind_adp"),
     "core_debug_ahb.v":        ("coredbg_cov.sv",    "cov_bind_coredbg"),
+    "socdebug_uart.v":         ("dbg_uart_cov.sv",   "cov_bind_dbg_uart"),
+    "socdebug_ft1248_control.v": ("ft1248_cov.sv",   "cov_bind_ft1248"),
 }
 
 HDL_EXT = (".v", ".sv", ".vh", ".svh", ".vp", ".svp", ".vlib")

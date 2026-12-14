@@ -72,8 +72,8 @@ FCOV_ITEMS = [
      [r"^soc_reg_field_cov/", r"^(u_)?(uart|spi|gpio|plic|clint|sysctrl)_cov/"], 100.0),
     ("6.15", "address map, interrupt sources, boot paths",
      [r"^(u_)?(uncore|soc|apb_bridge)_cov/", r"^soc_(full_)?coverage/"], 100.0),
-    ("dbg",  "debugger (ADP, step controller, bus mux, debug registers)",
-     [r"^(u_)?(adp|dbg_step|ahb_mux|coredbg)_cov/"], 100.0),
+    ("dbg",  "debugger (ADP, step controller, bus mux, debug registers, UART / FT1248 links)",
+     [r"^(u_)?(adp|dbg_step|ahb_mux|coredbg|dbg_uart|ft1248)_cov/"], 100.0),
     ("4.x",  "unit benches (ALU, branch, controller, hazard, register file)",
      [r"^(alu|branch|controller|hazard|regfile)_coverage/"], 100.0),
 ]

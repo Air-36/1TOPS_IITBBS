@@ -52,7 +52,7 @@ module tb(
     .GPIOIN(32'hA5A5_5A5A), // Loopback/stimulus pattern for GPIO inputs
     .GPIOOUT(GPIOOUT),
     .GPIOEN(GPIOEN),
-    .UARTSin(1'b1),        // UART idle high
+    .UARTSin(UARTSout),    // R17: external loopback (the UART has no internal loopback any more)
     .UARTSout(UARTSout),
     .dbg_sel(1'b0),
     .uart_rx(1'b1),

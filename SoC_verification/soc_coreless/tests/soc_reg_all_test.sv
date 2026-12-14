@@ -10,8 +10,8 @@
 //               SPI TX/RX FIFOs and watermarks, SYSCTRL remap
 //            6. every field value class of soc_reg_field_cov (all bins hit)
 //            7. a system reset, then all reset values again (every register really resets)
-//          Peripherals: SYSCTRL, GPIO, CLINT, PLIC, UART (16550 register model,
-//          USE_REAL_UART = 0), SPI. The empty accelerator socket at 0x3000_0000 has no registers.
+//          Peripherals: SYSCTRL, GPIO, CLINT, PLIC, UART (16550 register layout, 8N1 TX / RX
+//          only since R17), SPI. The empty accelerator socket at 0x3000_0000 has no registers.
 // =============================================================================
 
 `ifndef SOC_REG_ALL_TEST_SV
@@ -77,14 +77,14 @@ class soc_reg_all_test extends soc_check_test_base;
         chk(PLIC + 32'h2000, 32'h0, 32'hFFFF_FFFF, {tag, " PLIC ENABLE"});
         chk(PLIC + 32'h20_0000, 32'h0, 32'hFFFF_FFFF, {tag, " PLIC THRESHOLD"});
         chk(PLIC + 32'h20_0004, 32'h0, 32'hFFFF_FFFF, {tag, " PLIC CLAIM"});
-        // UART (16550 register model)
+        // UART (R17: 16550 register layout, 8N1 TX / RX only; every register read as a full byte)
         chk8(UART + 0, 8'h00, 8'hFF, {tag, " UART RBR"});
-        chk8(UART + 1, 8'h00, 8'h0F, {tag, " UART IER"});
-        chk8(UART + 2, 8'h01, 8'h0F, {tag, " UART IIR (no interrupt pending)"});
+        chk8(UART + 1, 8'h00, 8'hFF, {tag, " UART IER"});
+        chk8(UART + 2, 8'h01, 8'hFF, {tag, " UART IIR (no interrupt pending, no FIFO bits)"});
         chk8(UART + 3, 8'h03, 8'hFF, {tag, " UART LCR (8N1)"});
-        chk8(UART + 4, 8'h00, 8'h1F, {tag, " UART MCR"});
-        chk8(UART + 5, 8'h60, 8'h60, {tag, " UART LSR (THRE, TEMT)"});
-        chk8(UART + 6, 8'h10, 8'hF0, {tag, " UART MSR (CTS asserted)"});
+        chk8(UART + 4, 8'h00, 8'hFF, {tag, " UART MCR (reads 0)"});
+        chk8(UART + 5, 8'h60, 8'hFF, {tag, " UART LSR (THRE, TEMT)"});
+        chk8(UART + 6, 8'h00, 8'hFF, {tag, " UART MSR (no modem pins since R17: reads 0)"});
         chk8(UART + 7, 8'h00, 8'hFF, {tag, " UART SCR"});
         // SPI
         chk(SPI + 32'h00, 32'h0000_0003, 32'hFFFF_FFFF, {tag, " SPI SCKDIV"});
@@ -290,15 +290,15 @@ class soc_reg_all_test extends soc_check_test_base;
     endtask
 
     // -------------------------------------------------------------------------
-    // 6. UART (16550 register set)
+    // 6. UART (R17: 16550 register layout, 8N1 TX / RX only: no FIFOs, no modem registers)
     // -------------------------------------------------------------------------
     task test_uart();
         bit [7:0] fcr[5] = '{8'h00, 8'h07, 8'h41, 8'h81, 8'hC1};
         `uvm_info("TEST", "--- UART ---", UVM_LOW)
-        // every LCR value (word length x stop x parity x stick x break x DLAB)
+        // every LCR value: only DLAB (bit 7) is kept, the format always reads 8N1 (0x03)
         for (int v = 0; v < 256; v++) begin
             wr8(UART + 3, v[7:0]);
-            chk8(UART + 3, v[7:0], 8'hFF, $sformatf("UART LCR = 0x%02h", v));
+            chk8(UART + 3, {v[7], 7'h03}, 8'hFF, $sformatf("UART LCR written 0x%02h", v));
         end
         // divisor latch (DLAB = 1)
         wr8(UART + 3, 8'h83);
@@ -309,29 +309,31 @@ class soc_reg_all_test extends soc_check_test_base;
         wr8(UART + 1, 8'h01); chk8(UART + 1, 8'h01, 8'hFF, "UART DLM = 0x01");
         wr8(UART + 3, 8'h03);
         chk8(UART + 1, 8'h00, 8'h0F, "UART IER unchanged by DLM writes");
-        // IER (DLAB = 0); ETBEI raises the interrupt while THR is empty
+        // IER (DLAB = 0): bits 1:0 only; ETBEI raises the interrupt while THR is empty
         for (int v = 0; v < 16; v++) begin
             wr8(UART + 1, v[7:0]);
-            chk8(UART + 1, v[7:0], 8'h0F, $sformatf("UART IER = 0x%0h", v));
+            chk8(UART + 1, v[7:0] & 8'h03, 8'hFF, $sformatf("UART IER written 0x%0h", v));
             clk(2);
             expect_true(env.irq_vif.uart_intr === v[1], $sformatf("UART INTR = IER.ETBEI (IER 0x%0h)", v));
         end
         wr8(UART + 1, 8'h00);
-        // FCR (write-only); IIR keeps reporting "no interrupt pending"
+        // FCR writes are ignored (no FIFOs); IIR keeps reporting "no interrupt pending"
         foreach (fcr[i]) begin
             wr8(UART + 2, fcr[i]);
             chk8(UART + 2, 8'h01, 8'h0F, $sformatf("UART IIR after FCR = 0x%02h", fcr[i]));
         end
         wr8(UART + 2, 8'h00);
-        wr8(UART + 4, 8'h1F); chk8(UART + 4, 8'h1F, 8'h1F, "UART MCR = 0x1F");
-        wr8(UART + 4, 8'h0A); chk8(UART + 4, 8'h0A, 8'h1F, "UART MCR = 0x0A");
-        wr8(UART + 4, 8'h00); chk8(UART + 4, 8'h00, 8'h1F, "UART MCR = 0x00");
+        // MCR / MSR do not exist any more (no modem pins): writes ignored, read 0
+        wr8(UART + 4, 8'h1F); chk8(UART + 4, 8'h00, 8'hFF, "UART MCR write ignored");
+        wr8(UART + 4, 8'h0A); chk8(UART + 4, 8'h00, 8'hFF, "UART MCR write ignored");
+        wr8(UART + 4, 8'h00); chk8(UART + 4, 8'h00, 8'hFF, "UART MCR reads 0");
         wr8(UART + 7, 8'h00); chk8(UART + 7, 8'h00, 8'hFF, "UART SCR = 0x00");
         wr8(UART + 7, 8'hFF); chk8(UART + 7, 8'hFF, 8'hFF, "UART SCR = 0xFF");
         wr8(UART + 7, 8'h5A); chk8(UART + 7, 8'h5A, 8'hFF, "UART SCR = 0x5A");
         wr8(UART + 5, 8'h00); chk8(UART + 5, 8'h60, 8'h60, "UART LSR is read-only");
-        wr8(UART + 6, 8'hFF); chk8(UART + 6, 8'h10, 8'hF0, "UART MSR is read-only");
-        // transmit: control, printable and high bytes (set divisor = 1 for fast TX drain)
+        wr8(UART + 6, 8'hFF); chk8(UART + 6, 8'h00, 8'hFF, "UART MSR write ignored, reads 0");
+        // transmit: control, printable and high bytes (set divisor = 1 for fast TX drain);
+        // single holding register: back-to-back THR writes overwrite a waiting byte
         wr8(UART + 3, 8'h83); wr8(UART + 0, 8'h01); wr8(UART + 1, 8'h00); wr8(UART + 3, 8'h03);
         wr8(UART + 0, 8'h4F); wr8(UART + 0, 8'h4B); wr8(UART + 0, 8'h0A); wr8(UART + 0, 8'hC8);
         chk8(UART + 5, 8'h00, 8'h60, "UART LSR: transmitter busy after THR writes");

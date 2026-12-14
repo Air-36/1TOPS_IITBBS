@@ -186,6 +186,74 @@ class gpio_unit_test extends uvm_test;
         apb_seq.write(GPIO_RISE_IE, 32'h0000_0000);
         apb_seq.write(GPIO_RISE_IP, 32'hFFFF_FFFF);
 
+        // ---------------------------------------------------------------------
+        // Phase 7 (functional coverage closure, gpio_cov): register map, every pin edge,
+        // output lanes, INPUT_EN-made edges, late interrupt enable, two interrupt types at
+        // once, LOW type and its W1C
+        // ---------------------------------------------------------------------
+        `uvm_info("TEST", "--- Phase 7: Register map, pin sweep, outputs, corners ---", UVM_LOW)
+        begin
+            bit [7:0]  regs[13] = '{GPIO_INPUT_VAL, GPIO_INPUT_EN, GPIO_OUTPUT_EN, GPIO_OUTPUT_VAL,
+                                   GPIO_RISE_IE, GPIO_RISE_IP, GPIO_FALL_IE, GPIO_FALL_IP,
+                                   GPIO_HIGH_IE, GPIO_HIGH_IP, GPIO_LOW_IE, GPIO_LOW_IP, 8'h10};
+            bit [31:0] v;
+            bit        se;
+            // 7a. every register and a hole: read, then written with the value read
+            //     (INPUT_VAL and the hole ignore the write; the IP registers are W1C)
+            gpio_seq.drive_pattern(32'h0000_0000, 32'hFFFF_FFFF, 2);
+            foreach (regs[i]) begin
+                apb_seq.read(regs[i], v, se);
+                apb_seq.write(regs[i], v);
+            end
+            apb_seq.read_check(8'h10, 32'h0, 32'hFFFF_FFFF, "unmapped offset reads 0");
+            // 7b. every pin rises and falls with its input enabled
+            apb_seq.write(GPIO_INPUT_EN, 32'hFFFF_FFFF);
+            for (int p = 0; p < 32; p++) begin
+                gpio_seq.drive_pattern(32'h1 << p, 32'h1 << p, 2);
+                gpio_seq.drive_pattern(32'h0,      32'h1 << p, 2);
+            end
+            apb_seq.write(GPIO_RISE_IP, 32'hFFFF_FFFF);
+            apb_seq.write(GPIO_FALL_IP, 32'hFFFF_FFFF);
+            // 7c. every output byte lane driven 1 and 0, output enables on and off
+            apb_seq.write(GPIO_OUTPUT_EN,  32'hFFFF_FFFF);
+            apb_seq.write(GPIO_OUTPUT_VAL, 32'hFFFF_FFFF);
+            apb_seq.write(GPIO_OUTPUT_VAL, 32'h0000_0000);
+            apb_seq.write(GPIO_OUTPUT_EN,  32'h0000_0000);
+            if (env.gpio_vif.gpio_en !== 32'h0 || env.gpio_vif.gpio_out !== 32'h0)
+                `uvm_error("TEST", "outputs not returned to 0")
+            // 7d. INPUT_EN makes the edges: pin 0 high while disabled, then enabled (rise),
+            //     then disabled while still high (fall)
+            apb_seq.write(GPIO_INPUT_EN, 32'h0000_0000);
+            gpio_seq.drive_pattern(32'h0000_0001, 32'h0000_0001, 4);
+            apb_seq.write(GPIO_INPUT_EN, 32'h0000_0001);
+            #40;
+            apb_seq.read_check(GPIO_RISE_IP, 32'h1, 32'h1, "rise captured when INPUT_EN set on a high pin");
+            // 7e. late enable: RISE_IP[0] already set, RISE_IE[0] set afterwards
+            apb_seq.write(GPIO_RISE_IE, 32'h0000_0001);
+            #20;
+            if (env.gpio_vif.gpio_intr !== 1'b1) `uvm_error("TEST", "late RISE_IE did not raise GPIOIntr")
+            // 7f. two interrupt types at once (rise + high on pin 0)
+            apb_seq.write(GPIO_HIGH_IE, 32'h0000_0001);
+            #40;
+            apb_seq.write(GPIO_RISE_IP, 32'h0000_0001);
+            apb_seq.write(GPIO_HIGH_IE, 32'h0000_0000);
+            apb_seq.write(GPIO_RISE_IE, 32'h0000_0000);
+            apb_seq.write(GPIO_INPUT_EN, 32'h0000_0000);          // fall made by INPUT_EN
+            #40;
+            apb_seq.write(GPIO_FALL_IP, 32'hFFFF_FFFF);
+            // 7g. LOW type on pin 0: enabled input driven low, then W1C
+            apb_seq.write(GPIO_INPUT_EN, 32'h0000_0001);
+            apb_seq.write(GPIO_LOW_IE, 32'h0000_0001);
+            gpio_seq.drive_pattern(32'h0000_0000, 32'h0000_0001, 4);
+            #20;
+            if (env.gpio_vif.gpio_intr !== 1'b1) `uvm_error("TEST", "LOW interrupt not raised")
+            apb_seq.write(GPIO_LOW_IP, 32'h0000_0001);
+            apb_seq.write(GPIO_LOW_IE, 32'h0000_0000);
+            apb_seq.write(GPIO_INPUT_EN, 32'h0000_0000);
+            apb_seq.write(GPIO_RISE_IP, 32'hFFFF_FFFF);
+            apb_seq.write(GPIO_FALL_IP, 32'hFFFF_FFFF);
+        end
+
         `uvm_info("TEST", "==================================================", UVM_NONE)
         `uvm_info("TEST", " GPIO IP UNIT VERIFICATION PASSED SUCCESSFULLY!   ", UVM_NONE)
         `uvm_info("TEST", "==================================================", UVM_NONE)

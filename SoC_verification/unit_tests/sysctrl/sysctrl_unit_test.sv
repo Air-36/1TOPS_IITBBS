@@ -103,6 +103,54 @@ class sysctrl_unit_test extends uvm_test;
         apb_seq.write(REG_RESET_CTRL, 32'h0000_0001); // soft core reset clears core_boot_dbg -> cp_dbgboot_clr
         #400;
 
+        // ---------------------------------------------------------------------
+        // Phase 8 (functional coverage closure, sysctrl_cov): soft reset re-triggered while
+        // its pulse runs, soft and debugger core reset in the same cycle, RESET_CTRL written
+        // without byte lane 0, DFT test mode (resets follow the pad)
+        // ---------------------------------------------------------------------
+        `uvm_info("TEST", "--- Phase 8: Reset corners and test mode ---", UVM_LOW)
+        // 8a. re-trigger: the second write lands inside the 16-cycle pulse and extends it
+        apb_seq.write(REG_RESET_CTRL, 32'h0000_0001);
+        apb_seq.write(REG_RESET_CTRL, 32'h0000_0001);
+        apb_seq.read_check(REG_RESET_CTRL, 32'h0000_0001, 32'h0000_0001, "CORE_RST pulse running after re-trigger");
+        #400;
+        apb_seq.read_check(REG_RESET_CTRL, 32'h0000_0000, 32'h0000_0001, "CORE_RST pulse ended");
+        // 8b. RESET_CTRL written without byte lane 0: no soft reset, no peripheral reset
+        apb_seq.write(REG_RESET_CTRL, 32'h0000_0003, 4'b1110);
+        apb_seq.read_check(REG_RESET_CTRL, 32'h0000_0000, 32'h0000_0003, "RESET_CTRL write without lane 0 ignored");
+        // 8c. soft core reset and debugger core reset in the same cycle: DbgBoot is set
+        fork
+            apb_seq.write(REG_RESET_CTRL, 32'h0000_0001);
+            begin
+                wait (tb_sysctrl_unit.dut.apb_wr === 1'b1);
+                tb_sysctrl_unit.dbg_core_rst = 1'b1;
+                @(posedge tb_sysctrl_unit.clk);
+                #1 tb_sysctrl_unit.dbg_core_rst = 1'b0;
+            end
+        join
+        #20;
+        if (tb_sysctrl_unit.dut.core_boot_dbg_o !== 1'b1)
+            `uvm_error("TEST", "simultaneous soft + debugger reset: DbgBoot not set")
+        #400;
+        apb_seq.write(REG_RESET_CTRL, 32'h0000_0020);     // clear the DBG flag
+        apb_seq.write(REG_RESET_CTRL, 32'h0000_0001);     // soft reset clears DbgBoot again
+        #400;
+        // 8d. DFT test mode: every reset output follows the pad reset (last: it resets the block)
+        @(negedge tb_sysctrl_unit.clk);
+        tb_sysctrl_unit.test_mode = 1'b1;
+        #60;
+        tb_sysctrl_unit.rst_n = 1'b0;
+        #60;
+        if (tb_sysctrl_unit.dut.core_rst_n_o !== 1'b0 || tb_sysctrl_unit.dut.periph_rst_n_o !== 1'b0)
+            `uvm_error("TEST", "test mode: resets do not follow the pad reset (asserted)")
+        tb_sysctrl_unit.rst_n = 1'b1;
+        #60;
+        if (tb_sysctrl_unit.dut.core_rst_n_o !== 1'b1 || tb_sysctrl_unit.dut.periph_rst_n_o !== 1'b1)
+            `uvm_error("TEST", "test mode: resets do not follow the pad reset (released)")
+        @(negedge tb_sysctrl_unit.clk);
+        tb_sysctrl_unit.test_mode = 1'b0;
+        #1000;                                            // system reset re-synchronised (18 cycles)
+
         `uvm_info("TEST", "==================================================", UVM_NONE)
         `uvm_info("TEST", " SYSCTRL IP UNIT VERIFICATION PASSED SUCCESSFULLY!", UVM_NONE)
         `uvm_info("TEST", "==================================================", UVM_NONE)

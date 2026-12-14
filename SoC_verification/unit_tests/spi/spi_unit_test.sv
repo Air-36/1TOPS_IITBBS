@@ -155,6 +155,82 @@ class spi_unit_test extends uvm_test;
             for (int k = 0; k < 12; k++) apb_seq.read(SPI_RXDATA, rxv, slverr);
         end
 
+        // ---------------------------------------------------------------------
+        // Phase 5 (functional coverage closure, spi_cov): register map, interrupt enables,
+        // RXDATA read race (finding F-10)
+        // ---------------------------------------------------------------------
+        `uvm_info("TEST", "--- Phase 5: Register map, interrupt enables, RXDATA race ---", UVM_LOW)
+        begin
+            bit [7:0]  regs[15] = '{SPI_SCKDIV, SPI_SCKMODE, SPI_CSID, SPI_CSDEF, SPI_CSMODE, SPI_DELAY0,
+                                   SPI_DELAY1, SPI_FMT, SPI_TXDATA, SPI_RXDATA, SPI_TXMARK, SPI_RXMARK,
+                                   SPI_IE, SPI_IP, 8'h7C};
+            bit [31:0] v;
+            bit        se;
+            int        polls;
+            // fast AUTO-mode frames, zero delays, 8 bits
+            apb_seq.write(SPI_IE, 32'd0);
+            apb_seq.write(SPI_CSMODE, 32'd0);
+            apb_seq.write(SPI_SCKDIV, 32'd0);
+            apb_seq.write(SPI_DELAY0, 32'h0);
+            apb_seq.write(SPI_DELAY1, 32'h0);
+            apb_seq.write(SPI_FMT, 32'd8 << 16);
+            #2000;
+            for (int k = 0; k < 10; k++) apb_seq.read(SPI_RXDATA, v, se);   // RX FIFO empty
+            // 5a. every register and a hole read; the configuration registers written back
+            //     with the value read; TXDATA written (one frame); RXDATA, IP and the hole
+            //     written (read-only / unmapped: ignored; the RX FIFO is empty here)
+            foreach (regs[i]) begin
+                apb_seq.read(regs[i], v, se);
+                if (!(regs[i] inside {SPI_TXDATA, SPI_RXDATA, SPI_IP, 8'h7C}))
+                    apb_seq.write(regs[i], v);
+            end
+            apb_seq.write(SPI_RXDATA, 32'hFF);
+            apb_seq.write(SPI_IP, 32'h3);
+            apb_seq.write(8'h7C, 32'hFFFF_FFFF);
+            apb_seq.read_check(8'h7C, 32'h0, 32'hFFFF_FFFF, "unmapped offset reads 0");
+            apb_seq.write(SPI_TXDATA, 32'h3C);
+            #2000;
+            for (int k = 0; k < 4; k++) apb_seq.read(SPI_RXDATA, v, se);
+            // 5b. TX watermark pending (FIFO empty < TXMARK 1) with its enable off, then on
+            apb_seq.write(SPI_TXMARK, 32'd1);
+            apb_seq.write(SPI_RXMARK, 32'd0);
+            #40;
+            apb_seq.read_check(SPI_IP, 32'h1, 32'h1, "TXWM pending");
+            if (env.irq_vif.spi_intr !== 1'b0) `uvm_error("TEST", "SPIIntr with IE = 0")
+            apb_seq.write(SPI_IE, 32'd1);
+            #40;
+            if (env.irq_vif.spi_intr !== 1'b1) `uvm_error("TEST", "SPIIntr not raised by TXWM with IE[0]")
+            // 5c. RX watermark pending (1 entry > RXMARK 0) with its enable off, then both on
+            apb_seq.write(SPI_TXDATA, 32'h5A);
+            #2000;
+            apb_seq.read_check(SPI_IP, 32'h2, 32'h2, "RXWM pending");
+            apb_seq.write(SPI_IE, 32'd0);
+            apb_seq.write(SPI_IE, 32'd3);
+            #40;
+            if (env.irq_vif.spi_intr !== 1'b1) `uvm_error("TEST", "SPIIntr not raised with IE = 3")
+            apb_seq.write(SPI_IE, 32'd0);
+            for (int k = 0; k < 4; k++) apb_seq.read(SPI_RXDATA, v, se);
+            // 5d. RXDATA polled while a frame completes: the FIFO fills at a varying point of the
+            //     read (frame length and start offset change every round). A fill between the
+            //     setup and the access phase is the race: the read reports "empty" but pops the
+            //     byte. Back-to-back reads (even rounds) still return it with the next read; with
+            //     a gap between reads (odd rounds) it is lost (finding F-10: one [FCOV FINDING
+            //     F-10] warning). Neither is an error here.
+            for (int k = 0; k < 32; k++) begin
+                apb_seq.write(SPI_FMT, ((k % 8) + 1) << 16);
+                apb_seq.write(SPI_TXDATA, 32'h40 + k);
+                #((k % 3) * 20);
+                polls = 0;
+                do begin
+                    apb_seq.read(SPI_RXDATA, v, se);
+                    if (k % 2) #20;
+                    polls++;
+                end while (v[31] && polls < 40);
+            end
+            apb_seq.write(SPI_FMT, 32'd8 << 16);
+            apb_seq.write(SPI_TXMARK, 32'd0);
+        end
+
         `uvm_info("TEST", "==================================================", UVM_NONE)
         `uvm_info("TEST", " SPI IP UNIT VERIFICATION PASSED SUCCESSFULLY!    ", UVM_NONE)
         `uvm_info("TEST", "==================================================", UVM_NONE)

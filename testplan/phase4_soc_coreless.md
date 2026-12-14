@@ -45,7 +45,7 @@ Pass criteria: `UVM_ERROR : 0`, `UVM_FATAL : 0`, the test's own PASS line, no li
 | X-IP-2 | CLINT | `clint_unit_test` (2) | reset values; `mtime` counting; timer interrupt via `mtimecmp`; software interrupt via `msip` (IRQ VIP) | 6.2, 6.4, 6.5 |
 | X-IP-3 | PLIC | `plic_unit_test` (3) | reset values; disabled source masked; enable + claim; priority arbitration of simultaneous sources; threshold filtering | 6.2, 6.5 |
 | X-IP-4 | SYSCTRL | `sysctrl_unit_test` (4) | read-only `SYS_ID` (write ignored); RESET_CTRL reset value and POR W1C; reset vector register; remap control; peripheral reset bit; soft core reset pulse self-clears; removed offsets 0x08/0x10/0x14 read `0xDEAD_BEEF` (R12) | 6.2, 6.11 |
-| X-IP-5 | 16550 UART | `uart_unit_test` (5) | LSR; scratchpad; baud divisor latches (DLAB); transmitter interrupt | 6.2, 6.4 |
+| X-IP-5 | UART (R17: 8N1, 16550 register layout) | `uart_unit_test` (5) | reset values; scratchpad; divisor latches (DLAB); LCR / IER masking; THR-empty and RX-data interrupts, IIR; TX frame on SOUT; RX, overrun, framing error; ignored FCR / MCR / MSR | 6.2, 6.4 |
 | X-IP-6 | SPI controller | `spi_unit_test` (6) | clock divider; chip select and mode registers; watermark and interrupt configuration | 6.2, 6.4 |
 
 ### 2.3 Uncore with a master VIP (UVM Level 2, `soc_coreless/`)
@@ -96,7 +96,7 @@ make -C SoC_verification/unit_tests/gpio run
 
 | # | Gap | Effect on the checklist | Proposed action |
 |---|---|---|---|
-| G4-1 | **UART RX is not driven by a VIP.** `uart_vip` is a monitor only; the Level 1 UART test checks registers and the TX interrupt. RX is exercised only through the 16550 internal loopback (suite 05 `test_uart`). | 6.4 asks for "TX and RX path for each peripheral against its VIP". | Add a driver to `uart_vip` and an RX phase (byte in → RBR, LSR.DR, RX interrupt, FIFO levels) to `uart_unit_test`. |
+| G4-1 | **UART RX is not driven by a VIP.** `uart_vip` is a monitor only. Since R17 `uart_unit_test` bit-bangs RX frames (RBR, LSR.DR, RX interrupt, overrun, framing error) and checks TX frames on SOUT, and suite 05 `test_uart` loops UARTSout back to UARTSin. | 6.4 asks for "TX and RX path for each peripheral against its VIP". | Partly closed by R17 (RX and TX checked by the bench itself); a driver in `uart_vip` is still missing if the VIP itself must do it. |
 | G4-2 | **SPI has no VIP.** SPI data transfer is checked by `soc_reg_all_test` (TX→RX loopback frames), the full-SoC flash model test (Phase 5) and the boot partner model (boot plan); the Level 1 SPI test checks registers only. | 6.4 is weaker for SPI. | Accept the slave models as the SPI "VIP" (state it in 6.4), or add a mode-0..3 SPI slave VIP to `unit_tests/spi`. |
 | G4-3 | **Closed 2026-12-09 (R11):** unmapped accesses now get an AHB ERROR response; X-SOC-3, X-SOC-11 (`chk_err`), X-SOC-12..15 (traffic reads of holes) and suite 08 S11.1 expect it. | 6.7 can close once the G1 1.8 text says "ERROR" and the Questa/VCS run passes. | — |
 | G4-4 | Coverage percentages are not stored anywhere. | 6.3 and 6.15 need a number. | Run with coverage on the frozen RTL (VCS/urg, or Questa until the port) and archive the report under `SoC_verification/regression_logs/`. |

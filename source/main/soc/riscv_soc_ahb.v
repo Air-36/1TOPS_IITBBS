@@ -42,16 +42,7 @@ module riscv_soc_ahb #(
     output     [31:0] GPIOOUT,
     output     [31:0] GPIOEN,
     input             UARTSin,
-    output            UARTSout,
-    // R13: 16550 modem control / status pins (active low)
-    input             UARTCTSb,        // clear to send
-    input             UARTDSRb,        // data set ready
-    input             UARTDCDb,        // data carrier detect
-    input             UARTRIb,         // ring indicator
-    output            UARTRTSb,        // request to send
-    output            UARTDTRb,        // data terminal ready
-    output            UARTOUT1b,       // user output 1
-    output            UARTOUT2b,       // user output 2
+    output            UARTSout,        // R17: the UART has only its TX / RX pins
     input             SPIIn,
     output            SPIOut,
     output     [ 3:0] SPICS,
@@ -164,10 +155,6 @@ module riscv_soc_ahb #(
 `ifdef ALTERA_RESERVED_QIS
     wire [31:0] gpio_in_safe      = GPIOIN;
     wire        uart_sin_safe     = UARTSin;
-    wire        uart_ctsb_safe    = UARTCTSb;
-    wire        uart_dsrb_safe    = UARTDSRb;
-    wire        uart_dcdb_safe    = UARTDCDb;
-    wire        uart_rib_safe     = UARTRIb;
     wire        spi_in_safe       = SPIIn;
     wire        dbg_sel_safe      = dbg_sel;
     wire        uart_rx_safe      = uart_rx;
@@ -178,10 +165,6 @@ module riscv_soc_ahb #(
 `elsif SYNTHESIS
     wire [31:0] gpio_in_safe      = GPIOIN;
     wire        uart_sin_safe     = UARTSin;
-    wire        uart_ctsb_safe    = UARTCTSb;
-    wire        uart_dsrb_safe    = UARTDSRb;
-    wire        uart_dcdb_safe    = UARTDCDb;
-    wire        uart_rib_safe     = UARTRIb;
     wire        spi_in_safe       = SPIIn;
     wire        dbg_sel_safe      = dbg_sel;
     wire        uart_rx_safe      = uart_rx;
@@ -192,10 +175,6 @@ module riscv_soc_ahb #(
 `elsif VERILATOR
     wire [31:0] gpio_in_safe      = GPIOIN;
     wire        uart_sin_safe     = UARTSin;
-    wire        uart_ctsb_safe    = UARTCTSb;
-    wire        uart_dsrb_safe    = UARTDSRb;
-    wire        uart_dcdb_safe    = UARTDCDb;
-    wire        uart_rib_safe     = UARTRIb;
     wire        spi_in_safe       = SPIIn;
     wire        dbg_sel_safe      = dbg_sel;
     wire        uart_rx_safe      = uart_rx;
@@ -207,11 +186,6 @@ module riscv_soc_ahb #(
     // synthesis translate_off
     wire [31:0] gpio_in_safe      = (GPIOIN  === 32'bzzzz_zzzz_zzzz_zzzz_zzzz_zzzz_zzzz_zzzz || GPIOIN === 32'bxxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx) ? 32'd0 : GPIOIN;
     wire        uart_sin_safe     = (UARTSin === 1'bz || UARTSin === 1'bx) ? 1'b1 : UARTSin;
-    // R13: unconnected modem inputs behave as before R13 (CTS asserted, DSR/DCD/RI inactive)
-    wire        uart_ctsb_safe    = (UARTCTSb === 1'bz || UARTCTSb === 1'bx) ? 1'b0 : UARTCTSb;
-    wire        uart_dsrb_safe    = (UARTDSRb === 1'bz || UARTDSRb === 1'bx) ? 1'b1 : UARTDSRb;
-    wire        uart_dcdb_safe    = (UARTDCDb === 1'bz || UARTDCDb === 1'bx) ? 1'b1 : UARTDCDb;
-    wire        uart_rib_safe     = (UARTRIb  === 1'bz || UARTRIb  === 1'bx) ? 1'b1 : UARTRIb;
     wire        spi_in_safe       = (SPIIn   === 1'bz || SPIIn   === 1'bx) ? 1'b0 : SPIIn;
     wire        dbg_sel_safe      = (dbg_sel === 1'bz || dbg_sel === 1'bx) ? 1'b0 : dbg_sel;
     wire        uart_rx_safe      = (uart_rx === 1'bz || uart_rx === 1'bx) ? 1'b1 : uart_rx;
@@ -548,14 +522,6 @@ module riscv_soc_ahb #(
         .GPIOEN(GPIOEN),
         .UARTSin(uart_sin_safe),
         .UARTSout(UARTSout),
-        .UARTCTSb(uart_ctsb_safe),
-        .UARTDSRb(uart_dsrb_safe),
-        .UARTDCDb(uart_dcdb_safe),
-        .UARTRIb(uart_rib_safe),
-        .UARTRTSb(UARTRTSb),
-        .UARTDTRb(UARTDTRb),
-        .UARTOUT1b(UARTOUT1b),
-        .UARTOUT2b(UARTOUT2b),
         .SPIIn(spi_in_safe),
         .SPIOut(SPIOut),
         .SPICS(SPICS),

@@ -44,17 +44,9 @@ module riscv_soc_asic #(
     output     [31:0] GPIOOUT,
     output     [31:0] GPIOEN,
 
-    // 16550 UART (Serial + Modem Control/Status)
+    // UART (R17: serial TX / RX only)
     input             UARTSin,
     output            UARTSout,
-    input             UARTCTSb,
-    input             UARTDSRb,
-    input             UARTDCDb,
-    input             UARTRIb,
-    output            UARTRTSb,
-    output            UARTDTRb,
-    output            UARTOUT1b,
-    output            UARTOUT2b,
 
     // SPI Master
     input             SPIIn,
@@ -129,14 +121,6 @@ module riscv_soc_asic #(
 
         .UARTSin         (UARTSin),
         .UARTSout        (UARTSout),
-        .UARTCTSb        (UARTCTSb),
-        .UARTDSRb        (UARTDSRb),
-        .UARTDCDb        (UARTDCDb),
-        .UARTRIb         (UARTRIb),
-        .UARTRTSb        (UARTRTSb),
-        .UARTDTRb        (UARTDTRb),
-        .UARTOUT1b       (UARTOUT1b),
-        .UARTOUT2b       (UARTOUT2b),
 
         .SPIIn           (SPIIn),
         .SPIOut          (SPIOut),

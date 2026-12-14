@@ -137,6 +137,57 @@ class clint_unit_test extends uvm_test;
         apb_seq.write(CLINT_MTIMECMPH, 32'hFFFF_FFFF, 4'b1111);
         apb_seq.write(CLINT_MTIMECMP,  32'hFFFF_FFFF, 4'b1111);
 
+        // ---------------------------------------------------------------------
+        // Phase 6 (functional coverage closure, clint_cov): register map, 64-bit compare,
+        // mtime carry, interrupt raised by a compare write below mtime
+        // ---------------------------------------------------------------------
+        `uvm_info("TEST", "--- Phase 6: Register map, 64-bit compare, carry ---", UVM_LOW)
+        begin
+            bit [15:0] regs[7] = '{CLINT_MSIP, CLINT_MTIMECMP, CLINT_MTIMECMPH, CLINT_MTIME,
+                                   CLINT_MTIMEH, 16'h0004, 16'h8000};
+            // every register and two unmapped offsets: read, and the holes written (ignored)
+            foreach (regs[i]) apb_seq.read(regs[i], mtime_1, slverr);
+            apb_seq.write(16'h0004, 32'hFFFF_FFFF);
+            apb_seq.write(16'h8000, 32'hFFFF_FFFF);
+            apb_seq.read_check(16'h0004, 32'h0, 32'hFFFF_FFFF, "Unmapped offset 0x0004 reads 0");
+            apb_seq.read_check(16'h8000, 32'h0, 32'hFFFF_FFFF, "Unmapped offset 0x8000 reads 0");
+            if (env.irq_vif.msw_int !== 1'b0 || env.irq_vif.mtimer_int !== 1'b0)
+                `uvm_error("TEST", "A write to an unmapped CLINT offset raised an interrupt")
+
+            // 6a. low word past the compare value, high word below it: no interrupt
+            apb_seq.write(CLINT_MTIMEH,    32'h0000_0000);
+            apb_seq.write(CLINT_MTIME,     32'h0000_0100);
+            apb_seq.write(CLINT_MTIMECMPH, 32'h0000_0001);
+            apb_seq.write(CLINT_MTIMECMP,  32'h0000_0000);
+            #100;
+            if (env.irq_vif.mtimer_int !== 1'b0)
+                `uvm_error("TEST", "MTimerInt asserted while mtime[63:32] < mtimecmp[63:32]")
+            // 6b. the high word passes the compare value: the high word decides
+            apb_seq.write(CLINT_MTIMEH,    32'h0000_0002);
+            #40;
+            if (env.irq_vif.mtimer_int !== 1'b1)
+                `uvm_error("TEST", "MTimerInt not asserted after mtime[63:32] > mtimecmp[63:32]")
+            // 6c. interrupt raised by a compare write below the current mtime
+            apb_seq.write(CLINT_MTIMECMPH, 32'hFFFF_FFFF);
+            #40;
+            if (env.irq_vif.mtimer_int !== 1'b0)
+                `uvm_error("TEST", "MTimerInt not cleared by a larger mtimecmp")
+            apb_seq.write(CLINT_MTIMECMPH, 32'h0000_0000);
+            #40;
+            if (env.irq_vif.mtimer_int !== 1'b1)
+                `uvm_error("TEST", "MTimerInt not raised by a compare write below mtime")
+            // 6d. mtime[31:0] carries into mtime[63:32]
+            apb_seq.write(CLINT_MTIMECMPH, 32'hFFFF_FFFF);
+            apb_seq.write(CLINT_MTIMEH,    32'h0000_0000);
+            apb_seq.write(CLINT_MTIME,     32'hFFFF_FFF0);
+            #800;                                   // 40 cycles: passes 0xFFFF_FFFF
+            apb_seq.read_check(CLINT_MTIMEH, 32'h0000_0001, 32'hFFFF_FFFF, "mtime carry into mtimeh");
+            // restore
+            apb_seq.write(CLINT_MTIMEH,    32'h0000_0000);
+            apb_seq.write(CLINT_MTIME,     32'h0000_0000);
+            apb_seq.write(CLINT_MTIMECMP,  32'hFFFF_FFFF);
+        end
+
         `uvm_info("TEST", "==================================================", UVM_NONE)
         `uvm_info("TEST", " CLINT IP UNIT VERIFICATION PASSED SUCCESSFULLY!  ", UVM_NONE)
         `uvm_info("TEST", "==================================================", UVM_NONE)

@@ -56,6 +56,9 @@ In HTerm (115200 Baud, 8-N-1, Send on Enter = `CR`):
 
 ## Method 1: 16550 UART Internal Hardware Loopback & Scratchpad (Zero-CPU)
 
+> [!WARNING]
+> **R17 (2026-12-14): the UART is now a basic 8N1 TX / RX UART** with the 16550 register layout. It has no internal loopback (`MCR` reads 0 and ignores writes), no FIFOs (`FCR` writes are ignored), no modem pins and no parity / word-length / stop-bit options (`LCR` keeps only `DLAB`). In this method only the scratchpad steps, the divisor latches, `THR` / `RBR` and `LSR` (`DR`, `OE`, `FE`, `THRE`, `TEMT`) still apply; to receive, wire `UARTSout` (JA2) to `UARTSin` (JA1) instead of using `MCR[4]`. Part C (modem pins) no longer exists.
+
 ### Principle
 The integrated 16550 UART (`uartPC16550D.sv`) provides an internal **Loopback Diagnostic Mode** triggered by Bit 4 of the Modem Control Register (`MCR[4] = 1`). When active:
 - Transmit output is internally connected directly to the receive input.
@@ -154,7 +157,7 @@ The scratchpad register retains any 8-bit value written to it and has no effect 
 
 ---
 
-#### Part C: External Modem Pins (R13, Basys 3 PMOD JA / LEDs)
+#### Part C: External Modem Pins (R13, Basys 3 PMOD JA / LEDs) — REMOVED in R17 (kept for reference)
 Since R13 the 16550 modem pins are real SoC pins. Basys 3 mapping (all active low):
 
 | Signal | Direction | Basys 3 | 16550 register bit |

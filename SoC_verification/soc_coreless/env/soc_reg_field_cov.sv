@@ -130,31 +130,13 @@ class soc_reg_field_cov extends uvm_subscriber #(ahb_transfer#(32, 32));
     endgroup
 
     // -------------------------------------------------------------------------
-    // UART (16550 register set) fields
+    // UART fields (R17: 8N1 TX / RX only; LCR keeps DLAB, IER bits 1:0; no FCR / MCR fields)
     // -------------------------------------------------------------------------
     covergroup uart_cg with function sample(reg_id_e id, bit [7:0] d);
         option.per_instance = 1;
-        cp_lcr_wls   : coverpoint d[1:0] iff (id == R_UART_LCR);     // 5/6/7/8 data bits
-        cp_lcr_stb   : coverpoint d[2]   iff (id == R_UART_LCR);     // 1 / 2 stop bits
-        cp_lcr_pen   : coverpoint d[3]   iff (id == R_UART_LCR);     // parity enable
-        cp_lcr_eps   : coverpoint d[4]   iff (id == R_UART_LCR);     // even parity
-        cp_lcr_stick : coverpoint d[5]   iff (id == R_UART_LCR);
-        cp_lcr_break : coverpoint d[6]   iff (id == R_UART_LCR);
         cp_lcr_dlab  : coverpoint d[7]   iff (id == R_UART_LCR);
-        x_lcr_frame  : cross cp_lcr_wls, cp_lcr_stb, cp_lcr_pen;
         cp_ier_erbfi : coverpoint d[0]   iff (id == R_UART_IER);
         cp_ier_etbei : coverpoint d[1]   iff (id == R_UART_IER);
-        cp_ier_elsi  : coverpoint d[2]   iff (id == R_UART_IER);
-        cp_ier_edssi : coverpoint d[3]   iff (id == R_UART_IER);
-        cp_fcr_en    : coverpoint d[0]   iff (id == R_UART_IIR_FCR);
-        cp_fcr_rxrst : coverpoint d[1]   iff (id == R_UART_IIR_FCR);
-        cp_fcr_txrst : coverpoint d[2]   iff (id == R_UART_IIR_FCR);
-        cp_fcr_trig  : coverpoint d[7:6] iff (id == R_UART_IIR_FCR);
-        cp_mcr_dtr   : coverpoint d[0]   iff (id == R_UART_MCR);
-        cp_mcr_rts   : coverpoint d[1]   iff (id == R_UART_MCR);
-        cp_mcr_out1  : coverpoint d[2]   iff (id == R_UART_MCR);
-        cp_mcr_out2  : coverpoint d[3]   iff (id == R_UART_MCR);
-        cp_mcr_loop  : coverpoint d[4]   iff (id == R_UART_MCR);
         cp_dll       : coverpoint d iff (id == R_UART_DLL) { bins zero = {0}; bins div_lo = {[1:15]}; bins div_hi = {[16:255]}; }
         cp_dlm       : coverpoint d iff (id == R_UART_DLM) { bins zero = {0}; bins nonzero = {[1:255]}; }
         cp_scr       : coverpoint d iff (id == R_UART_SCR) { bins zero = {0}; bins ones = {8'hFF}; bins other = {[1:254]}; }

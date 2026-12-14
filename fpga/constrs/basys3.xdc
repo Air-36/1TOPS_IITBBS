@@ -21,7 +21,7 @@ set_property PULLDOWN TRUE [get_ports dbg_sel]
 
 ## 3.1 (Removed 2026-12-10, R12: the SoC has no boot-mode pin; SW1 / V16 is unused.)
 
-## 4. Uncore Application 16550 UART on PMOD JA (Top Row)
+## 4. Uncore application UART (TX / RX only, R17) on PMOD JA (Top Row)
 ## Pin 1 (J1) = UARTSin (Connect to external USB-UART Dongle TXD)
 set_property PACKAGE_PIN J1 [get_ports UARTSin]
 set_property IOSTANDARD LVCMOS33 [get_ports UARTSin]
@@ -31,30 +31,6 @@ set_property PULLUP TRUE [get_ports UARTSin]
 set_property PACKAGE_PIN L2 [get_ports UARTSout]
 set_property IOSTANDARD LVCMOS33 [get_ports UARTSout]
 
-## 4.1 16550 modem pins on the rest of PMOD JA (R13), all active low.
-## Unconnected inputs read as before R13: CTS# asserted (pull-down), DSR#/DCD#/RI# inactive (pull-up).
-## Pin 3 (J2) = UARTRTSb (out, RTS#)
-set_property PACKAGE_PIN J2 [get_ports UARTRTSb]
-set_property IOSTANDARD LVCMOS33 [get_ports UARTRTSb]
-## Pin 4 (G2) = UARTCTSb (in, CTS#)
-set_property PACKAGE_PIN G2 [get_ports UARTCTSb]
-set_property IOSTANDARD LVCMOS33 [get_ports UARTCTSb]
-set_property PULLDOWN TRUE [get_ports UARTCTSb]
-## Pin 7 (H1) = UARTDTRb (out, DTR#)
-set_property PACKAGE_PIN H1 [get_ports UARTDTRb]
-set_property IOSTANDARD LVCMOS33 [get_ports UARTDTRb]
-## Pin 8 (K2) = UARTDSRb (in, DSR#)
-set_property PACKAGE_PIN K2 [get_ports UARTDSRb]
-set_property IOSTANDARD LVCMOS33 [get_ports UARTDSRb]
-set_property PULLUP TRUE [get_ports UARTDSRb]
-## Pin 9 (H2) = UARTDCDb (in, DCD#)
-set_property PACKAGE_PIN H2 [get_ports UARTDCDb]
-set_property IOSTANDARD LVCMOS33 [get_ports UARTDCDb]
-set_property PULLUP TRUE [get_ports UARTDCDb]
-## Pin 10 (G3) = UARTRIb (in, RI#)
-set_property PACKAGE_PIN G3 [get_ports UARTRIb]
-set_property IOSTANDARD LVCMOS33 [get_ports UARTRIb]
-set_property PULLUP TRUE [get_ports UARTRIb]
 
 ## 5. Dedicated FT1248 High-Speed Interface on PMOD JB (Top Row)
 ## Pin 1 (A14) = SCLK Clock Out
@@ -118,18 +94,12 @@ set_property IOSTANDARD LVCMOS33 [get_ports led_dbg_sel]
 set_property PACKAGE_PIN L1 [get_ports led_rx_detect]
 set_property IOSTANDARD LVCMOS33 [get_ports led_rx_detect]
 
-## LED2 / LED3 = 16550 OUT1# / OUT2# (R13), lit while asserted
-set_property PACKAGE_PIN U19 [get_ports led_uart_out1]
-set_property IOSTANDARD LVCMOS33 [get_ports led_uart_out1]
-set_property PACKAGE_PIN V19 [get_ports led_uart_out2]
-set_property IOSTANDARD LVCMOS33 [get_ports led_uart_out2]
 
 ## 8. Asynchronous I/O False Paths (Buttons, Switches, LEDs, Serial Lines, FT1248 PMOD)
 set_false_path -from [get_ports reset_btn]
 set_false_path -from [get_ports dbg_sel]
 set_false_path -from [get_ports uart_rx]
 set_false_path -from [get_ports UARTSin]
-set_false_path -from [get_ports {UARTCTSb UARTDSRb UARTDCDb UARTRIb}]
 set_false_path -from [get_ports ft1248_miso]
 set_false_path -from [get_ports ft1248_miosio*]
 set_false_path -from [get_ports spi_miso]
@@ -137,7 +107,6 @@ set_false_path -to   [get_ports spi_*]
 set_false_path -to   [get_ports led_*]
 set_false_path -to   [get_ports uart_tx]
 set_false_path -to   [get_ports UARTSout]
-set_false_path -to   [get_ports {UARTRTSb UARTDTRb}]
 set_false_path -to   [get_ports ft1248_*]
 
 ## 9. Bitstream Generation Configuration (SPI Quad-Mode for Fast Basys 3 Boot)

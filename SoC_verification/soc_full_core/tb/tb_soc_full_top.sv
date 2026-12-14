@@ -271,15 +271,60 @@ module tb_soc_full_top #(
     // and then no test class is registered with the UVM factory (+UVM_TESTNAME ... not found).
     soc_full_tests_pkg::soc_full_base_test keep_tests_pkg_h;
 
+    // R17: the UART is a basic 8N1 UART (16550 register layout, single holding register);
+    // a THR write (APB write to offset 0 with LCR.DLAB = 0) is a character sent
+    logic [7:0] thr_q[$];                       // THR writes not yet seen on the serial line
     always @(posedge clk) begin
-        // R12: the UART is the real PC16550D only; a THR write (APB write to offset 0 with
-        // LCR.DLAB = 0) is a character sent
+        if (reset) thr_q.delete();
         if (!reset && u_dut.uncore.gen_uart.uart.memwrite) begin
             if (u_dut.uncore.gen_uart.uart.PADDR == 3'b000 && !u_dut.uncore.gen_uart.uart.uartPC.DLAB) begin
+                thr_q.push_back(u_dut.uncore.gen_uart.uart.Din);
                 root_h = uvm_root::get();
                 if ($cast(env_h, root_h.find("uvm_test_top.env"))) begin
                     env_h.uart_agt.monitor.record_char(u_dut.uncore.gen_uart.uart.Din);
                 end
+            end
+        end
+    end
+
+    // R17: serial-line check (+UART_SERIAL_CHECK). Every 8N1 frame on UARTSout is decoded at the
+    // programmed divisor (bit = 16 x {DLM,DLL} PCLKs: UART_PRESCALE = 0 in the uncore) and must
+    // equal the oldest THR write still waiting. The firmware must poll THRE before each write
+    // (a write to a full holding register replaces the waiting byte, which is never sent).
+    initial begin : uart_serial_check
+        int unsigned bit_clks;
+        logic [7:0]  b, e;
+        bit          ok;
+        if ($test$plusargs("UART_SERIAL_CHECK")) begin
+            $display("[TB_TOP] UART serial-line check on");
+            forever begin
+                @(negedge UARTSout);
+                if (reset) continue;
+                bit_clks = 16 * {u_dut.uncore.gen_uart.uart.uartPC.DLM, u_dut.uncore.gen_uart.uart.uartPC.DLL};
+                repeat (bit_clks / 2) @(posedge clk);
+                if (UARTSout !== 1'b0) continue;                    // not a start bit
+                for (int i = 0; i < 8; i++) begin
+                    repeat (bit_clks) @(posedge clk);
+                    b[i] = UARTSout;
+                end
+                repeat (bit_clks) @(posedge clk);
+                ok = 1'b1;
+                if (UARTSout !== 1'b1) begin
+                    $error("[TB_TOP] UART serial line: byte 0x%02h without a stop bit", b);
+                    ok = 1'b0;
+                end
+                if (thr_q.size() == 0) begin
+                    $error("[TB_TOP] UART serial line: byte 0x%02h sent without a THR write", b);
+                    ok = 1'b0;
+                end else begin
+                    e = thr_q.pop_front();
+                    if (b !== e) begin
+                        $error("[TB_TOP] UART serial line: byte 0x%02h, THR write was 0x%02h", b, e);
+                        ok = 1'b0;
+                    end
+                end
+                root_h = uvm_root::get();
+                if ($cast(env_h, root_h.find("uvm_test_top.env"))) env_h.scb.record_serial(b, ok);
             end
         end
     end
