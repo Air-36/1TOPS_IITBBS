@@ -1,0 +1,32 @@
+1TOPS SoC regression  20261214_210026
+git: f52426e Merge pull request #22 from Air-36/bootrom-flow  7 uncommitted file(s)
+simulator: Questa Sim-64 vsim 2023.4_5 Simulator 2025.06 Jun 12 2025
+coverage: on, databases in regression_logs/20261214_210026/coverage_db
+groups: unit suites random std uvm   seeds: 1 2 3   long runs: 0
+
+GROUP    STEP                       RESULT  SECONDS  XFAIL  LOG
+unit     unit_uvm                   PASS         69      0  regression_logs/20261214_210026/unit_uvm.log
+suites   suite01_core_modules       PASS         14      0  regression_logs/20261214_210026/suite01_core_modules.log
+suites   suite02_pipeline           PASS        105      0  regression_logs/20261214_210026/suite02_pipeline.log
+suites   suite03_arch               PASS         74      0  regression_logs/20261214_210026/suite03_arch.log
+suites   suite07_benchmarks         PASS         26      0  regression_logs/20261214_210026/suite07_benchmarks.log
+random   suite02_latency_sweep      PASS       1463      0  regression_logs/20261214_210026/suite02_latency_sweep.log
+random   arch_waitrand_s1           PASS        152      0  regression_logs/20261214_210026/arch_waitrand_s1.log
+random   berkeley_waitrand_s1       PASS         75      0  regression_logs/20261214_210026/berkeley_waitrand_s1.log
+random   torture_waitrand_s1        PASS         18      0  regression_logs/20261214_210026/torture_waitrand_s1.log
+random   arch_waitrand_s2           PASS        151      0  regression_logs/20261214_210026/arch_waitrand_s2.log
+random   berkeley_waitrand_s2       PASS         75      0  regression_logs/20261214_210026/berkeley_waitrand_s2.log
+random   torture_waitrand_s2        PASS         17      0  regression_logs/20261214_210026/torture_waitrand_s2.log
+random   arch_waitrand_s3           PASS        151      0  regression_logs/20261214_210026/arch_waitrand_s3.log
+random   berkeley_waitrand_s3       PASS         76      0  regression_logs/20261214_210026/berkeley_waitrand_s3.log
+random   torture_waitrand_s3        PASS         17      0  regression_logs/20261214_210026/torture_waitrand_s3.log
+std      std01_riscv_arch           PASS        149      0  regression_logs/20261214_210026/std01_riscv_arch.log
+std      std02_berkeley             PASS         75      0  regression_logs/20261214_210026/std02_berkeley.log
+std      std03_coremark             PASS         33      0  regression_logs/20261214_210026/std03_coremark.log
+std      std04_dhrystone            PASS          7      0  regression_logs/20261214_210026/std04_dhrystone.log
+std      std05_embench              PASS         73      0  regression_logs/20261214_210026/std05_embench.log
+std      std06_torture              PASS         18      0  regression_logs/20261214_210026/std06_torture.log
+
+TOTAL: 21 steps, 21 passed, 0 failed, 0 not run (environment), 2838 s
+REGRESSION PASSED
+coverage: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/regression_logs/20261214_210026/coverage/coverage_summary.md

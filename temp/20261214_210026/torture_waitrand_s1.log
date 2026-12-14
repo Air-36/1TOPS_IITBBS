@@ -1,0 +1,31 @@
+[*] Random wait states, seed 1
+==================================================================
+ Google RISCV-DV / Constrained Random Torture Suite (CPU Core)    
+==================================================================
+[*] Compiling riscv_cpu RTL and testbench fresh in QuestaSim...
+[+] RTL Compilation successful.
+
+[*] Running torture_raw_hazards...
+    [+] torture_raw_hazards: PASSED (Cycles: 300, Instructions: 103, CPI: 2.91)
+[*] Running torture_load_use_hazard...
+    [+] torture_load_use_hazard: PASSED (Cycles: 300, Instructions: 79, CPI: 3.80)
+[*] Running torture_branch_storm...
+    [+] torture_branch_storm: PASSED (Cycles: 14919, Instructions: 4266, CPI: 3.50)
+[*] Running torture_memory_stress...
+    [+] torture_memory_stress: PASSED (Cycles: 321, Instructions: 81, CPI: 3.96)
+[*] Running torture_complex_random...
+    [+] torture_complex_random: PASSED (Cycles: 1995, Instructions: 805, CPI: 2.48)
+
+------------------------------------------------------------------
+ GOOGLE RISCV-DV / TORTURE TEST RESULTS SUMMARY
+------------------------------------------------------------------
+Test Name                    | Status | Cycles   | Instrs   | CPI  
+------------------------------------------------------------------
+torture_raw_hazards          | PASS   | 300      | 103      | 2.91 
+torture_load_use_hazard      | PASS   | 300      | 79       | 3.80 
+torture_branch_storm         | PASS   | 14919    | 4266     | 3.50 
+torture_memory_stress        | PASS   | 321      | 81       | 3.96 
+torture_complex_random       | PASS   | 1995     | 805      | 2.48 
+------------------------------------------------------------------
+>>> ALL GOOGLE RISCV-DV / TORTURE TESTS PASSED! <<<
+

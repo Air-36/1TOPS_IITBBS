@@ -106,18 +106,17 @@ module uartPC16550D #(parameter UART_PRESCALE = 1) (
       endcase
     end
 
-  always_comb
-    if (rd)
-      case (A)
-        UART_DLL_RBR: Dout = DLAB ? DLL : RBR;
-        UART_DLM_IER: Dout = DLAB ? DLM : {6'b0, IER};
-        UART_IIR:     Dout = rxintr ? 8'h04 : thrintr ? 8'h02 : 8'h01;
-        UART_LCR:     Dout = {DLAB, 7'b000_0011};
-        UART_LSR:     Dout = {1'b0, THRE & ~txsrfull, THRE, 1'b0, framingerr, 1'b0, overrunerr, rxdataready};
-        UART_SCR:     Dout = SCR;
-        default:      Dout = 8'h00;                  // MCR, MSR
-      endcase
-    else Dout = 8'h00;
+  always_ff @(posedge PCLK or negedge PRESETn)
+    if (~PRESETn) Dout <= 8'h00;
+    else case (A)
+      UART_DLL_RBR: Dout <= DLAB ? DLL : RBR;
+      UART_DLM_IER: Dout <= DLAB ? DLM : {6'b0, IER};
+      UART_IIR:     Dout <= rxintr ? 8'h04 : thrintr ? 8'h02 : 8'h01;
+      UART_LCR:     Dout <= {DLAB, 7'b000_0011};
+      UART_LSR:     Dout <= {1'b0, THRE & ~txsrfull, THRE, 1'b0, framingerr, 1'b0, overrunerr, rxdataready};
+      UART_SCR:     Dout <= SCR;
+      default:      Dout <= 8'h00;                  // MCR, MSR
+    endcase
 
   ///////////////////////////////////////////
   // baud rate generator: one pulse every 2^UART_PRESCALE x {DLM,DLL} PCLKs (16x the bit rate)

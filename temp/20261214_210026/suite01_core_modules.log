@@ -1,0 +1,20 @@
+make[1]: Entering directory '/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/final_tests/01_core_modules'
+\n=== [01_CORE_MODULES] Running ALU Unit Test ===
+  # [TB] Test Result: PASSED! (0 errors across all ALU operations)
+  [CHECK] PASS (test_alu.log)
+\n=== [01_CORE_MODULES] Running Branching Unit Test ===
+  # [TB] Test Result: PASSED! (0 errors across all branch conditions)
+  [CHECK] PASS (test_branch.log)
+\n=== [01_CORE_MODULES] Running Immediate Extender Test ===
+  # [TB] Test Result: PASSED! (0 errors across all immediate formats)
+  [CHECK] PASS (test_imm.log)
+\n=== [01_CORE_MODULES] Running Subword Unit Test ===
+  # [TB] Test Result: PASSED! (0 errors across subword alignments & extensions)
+  [CHECK] PASS (test_subword.log)
+\n=== [01_CORE_MODULES] Running Decoder Legality Test (N2) ===
+  # Test Result: PASSED
+  [CHECK] PASS (test_decoder.log)
+\n=======================================================
+ ALL 5 CORE MODULE UNIT TESTS PASSED!
+=======================================================
+make[1]: Leaving directory '/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/final_tests/01_core_modules'

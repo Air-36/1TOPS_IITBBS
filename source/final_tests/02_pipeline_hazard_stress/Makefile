@@ -20,7 +20,7 @@ DBG_DIR    := $(ROOT_DIR)/debugger
 # Pass/fail is judged from the simulation log (no false PASS from grep's exit code)
 CHECK      := $(REPO_DIR)/scripts/check_sim_log.sh
 
-CFLAGS     := -march=rv32i_zicsr -mabi=ilp32 -static -mcmodel=medany -nostdlib -nostartfiles -g -T $(SRC_DIR)/link.ld
+CFLAGS     := -march=rv32i_zicsr_zifencei -mabi=ilp32 -static -mcmodel=medany -nostdlib -nostartfiles -g -T $(SRC_DIR)/link.ld
 
 # ------------------------------------------------------------------------------
 # Memory latency / back-pressure knobs (checklist 5.6)

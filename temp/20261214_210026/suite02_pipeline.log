@@ -1,0 +1,91 @@
+make[1]: Entering directory '/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/final_tests/02_pipeline_hazard_stress'
+\n=== [02_PIPELINE_STRESS] Running hazard_forwarding_stress (RAM_LATENCY=0 EXT_STALL_PCT=0 SEED=1) ===
+  # [SIGNAL-LEVEL TEST] Result: PASSED! (Cycles: 278)
+  # [TRAP CHECK] traps 0 (interrupts 0); interrupts that became pending on a bubble 0, on a stall 0; mret resumes checked 0 (bad 0); longest interrupt latency 0 cycles
+  [CHECK] PASS (logs/hazard_forwarding_stress.log)
+\n=== [02_PIPELINE_STRESS] Running branch_collision_stress (RAM_LATENCY=0 EXT_STALL_PCT=0 SEED=1) ===
+  # [SIGNAL-LEVEL TEST] Result: PASSED! (Cycles: 360)
+  # [TRAP CHECK] traps 0 (interrupts 0); interrupts that became pending on a bubble 0, on a stall 0; mret resumes checked 0 (bad 0); longest interrupt latency 0 cycles
+  [CHECK] PASS (logs/branch_collision_stress.log)
+\n=== [02_PIPELINE_STRESS] Running interrupt_trap_stress (RAM_LATENCY=0 EXT_STALL_PCT=0 SEED=1) ===
+  # [SIGNAL-LEVEL TEST] Result: PASSED! (Cycles: 105)
+  # [TRAP CHECK] traps 1 (interrupts 1); interrupts that became pending on a bubble 0, on a stall 0; mret resumes checked 1 (bad 0); longest interrupt latency 0 cycles
+  [CHECK] PASS (logs/interrupt_trap_stress.log)
+\n=== [02_PIPELINE_STRESS] Running interrupt_bubble_stress (RAM_LATENCY=0 EXT_STALL_PCT=0 SEED=1) ===
+  # [SIGNAL-LEVEL TEST] Result: PASSED! (Cycles: 34261)
+  # [TRAP CHECK] traps 426 (interrupts 426); interrupts that became pending on a bubble 168, on a stall 0; mret resumes checked 426 (bad 0); longest interrupt latency 3 cycles
+  [CHECK] PASS (logs/interrupt_bubble_stress.log)
+\n=== [02_PIPELINE_STRESS] Running exception_trap_stress (RAM_LATENCY=0 EXT_STALL_PCT=0 SEED=1) ===
+  # [SIGNAL-LEVEL TEST] Result: PASSED! (Cycles: 96)
+  # [TRAP CHECK] traps 3 (interrupts 0); interrupts that became pending on a bubble 0, on a stall 0; mret resumes checked 3 (bad 0); longest interrupt latency 0 cycles
+  [CHECK] PASS (logs/exception_trap_stress.log)
+\n=== [02_PIPELINE_STRESS] Running subword_access_stress (RAM_LATENCY=0 EXT_STALL_PCT=0 SEED=1) ===
+  # [SIGNAL-LEVEL TEST] Result: PASSED! (Cycles: 91)
+  # [TRAP CHECK] traps 0 (interrupts 0); interrupts that became pending on a bubble 0, on a stall 0; mret resumes checked 0 (bad 0); longest interrupt latency 0 cycles
+  [CHECK] PASS (logs/subword_access_stress.log)
+\n=== [02_PIPELINE_STRESS] Running apb_bus_stress (RAM_LATENCY=0 EXT_STALL_PCT=0 SEED=1) ===
+  # [SIGNAL-LEVEL TEST] Result: PASSED! (Cycles: 66)
+  # [TRAP CHECK] traps 0 (interrupts 0); interrupts that became pending on a bubble 0, on a stall 0; mret resumes checked 0 (bad 0); longest interrupt latency 0 cycles
+  [CHECK] PASS (logs/apb_bus_stress.log)
+\n=== [02_PIPELINE_STRESS] Running illegal_instr_stress (RAM_LATENCY=0 EXT_STALL_PCT=0 SEED=1) ===
+  # [SIGNAL-LEVEL TEST] Result: PASSED! (Cycles: 1742)
+  # [TRAP CHECK] traps 45 (interrupts 0); interrupts that became pending on a bubble 0, on a stall 0; mret resumes checked 45 (bad 0); longest interrupt latency 0 cycles
+  [CHECK] PASS (logs/illegal_instr_stress.log)
+\n=== [02_PIPELINE_STRESS] Running misaligned_jump_stress (RAM_LATENCY=0 EXT_STALL_PCT=0 SEED=1) ===
+  # [SIGNAL-LEVEL TEST] Result: PASSED! (Cycles: 431)
+  # [TRAP CHECK] traps 8 (interrupts 0); interrupts that became pending on a bubble 0, on a stall 0; mret resumes checked 8 (bad 0); longest interrupt latency 0 cycles
+  [CHECK] PASS (logs/misaligned_jump_stress.log)
+\n=== [02_PIPELINE_STRESS] Running misaligned_ldst_stress (RAM_LATENCY=0 EXT_STALL_PCT=0 SEED=1) ===
+  # [SIGNAL-LEVEL TEST] Result: PASSED! (Cycles: 822)
+  # [TRAP CHECK] traps 16 (interrupts 0); interrupts that became pending on a bubble 0, on a stall 0; mret resumes checked 16 (bad 0); longest interrupt latency 0 cycles
+  [CHECK] PASS (logs/misaligned_ldst_stress.log)
+\n=== [02_PIPELINE_STRESS] Running access_fault_stress (R10) ===
+--- access_fault  waits 0..0  stall 0%  seed 1
+  # [ACCESS FAULT] Result: PASSED (cycles 770)
+  [CHECK] PASS (logs/access_fault_w0_st0_s1.log)
+--- access_fault  waits 0..1  stall 25%  seed 2
+  # [ACCESS FAULT] Result: PASSED (cycles 1270)
+  [CHECK] PASS (logs/access_fault_w1_st25_s2.log)
+--- access_fault  waits 0..3  stall 50%  seed 3
+  # [ACCESS FAULT] Result: PASSED (cycles 2279)
+  [CHECK] PASS (logs/access_fault_w3_st50_s3.log)
+\n=== [02_PIPELINE_STRESS] Running access_fault_stress (RAM_LATENCY=0 EXT_STALL_PCT=0 SEED=1) ===
+  # [SIGNAL-LEVEL TEST] Result: PASSED! (Cycles: 789)
+  # [TRAP CHECK] traps 15 (interrupts 0); interrupts that became pending on a bubble 0, on a stall 0; mret resumes checked 15 (bad 0); longest interrupt latency 0 cycles
+  [CHECK] PASS (logs/access_fault_stress.log)
+\n=== [02_PIPELINE_STRESS] Running csr_exhaustive_stress (RAM_LATENCY=0 EXT_STALL_PCT=0 SEED=1) ===
+  # [SIGNAL-LEVEL TEST] Result: PASSED! (Cycles: 182)
+  # [TRAP CHECK] traps 0 (interrupts 0); interrupts that became pending on a bubble 0, on a stall 0; mret resumes checked 0 (bad 0); longest interrupt latency 0 cycles
+  [CHECK] PASS (logs/csr_exhaustive_stress.log)
+\n=== [02_PIPELINE_STRESS] Running alu_corner_stress (RAM_LATENCY=0 EXT_STALL_PCT=0 SEED=1) ===
+  # [SIGNAL-LEVEL TEST] Result: PASSED! (Cycles: 830)
+  # [TRAP CHECK] traps 0 (interrupts 0); interrupts that became pending on a bubble 0, on a stall 0; mret resumes checked 0 (bad 0); longest interrupt latency 0 cycles
+  [CHECK] PASS (logs/alu_corner_stress.log)
+\n=== [02_PIPELINE_STRESS] Running trap_vectored_nested_stress (RAM_LATENCY=0 EXT_STALL_PCT=0 SEED=1) ===
+  # [SIGNAL-LEVEL TEST] Result: PASSED! (Cycles: 918)
+  # [TRAP CHECK] traps 20 (interrupts 12); interrupts that became pending on a bubble 2, on a stall 0; mret resumes checked 21 (bad 0); longest interrupt latency 4 cycles
+  [CHECK] PASS (logs/trap_vectored_nested_stress.log)
+\n=== [02_PIPELINE_STRESS] Running isa_operands_stress (RAM_LATENCY=0 EXT_STALL_PCT=0 SEED=1) ===
+/home/23EC01043/tools/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/bin/ld: warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/final_tests/02_pipeline_hazard_stress/src/build/isa_operands_stress.elf has a LOAD segment with RWX permissions
+  # [SIGNAL-LEVEL TEST] Result: PASSED! (Cycles: 452)
+  # [TRAP CHECK] traps 0 (interrupts 0); interrupts that became pending on a bubble 0, on a stall 0; mret resumes checked 0 (bad 0); longest interrupt latency 0 cycles
+  [CHECK] PASS (logs/isa_operands_stress.log)
+\n=== [02_PIPELINE_STRESS] Running zicntr_stress (RAM_LATENCY=0 EXT_STALL_PCT=0 SEED=1) ===
+/home/23EC01043/tools/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/bin/ld: warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/final_tests/02_pipeline_hazard_stress/src/build/zicntr_stress.elf has a LOAD segment with RWX permissions
+  # [SIGNAL-LEVEL TEST] Result: PASSED! (Cycles: 269)
+  # [TRAP CHECK] traps 1 (interrupts 0); interrupts that became pending on a bubble 0, on a stall 0; mret resumes checked 1 (bad 0); longest interrupt latency 0 cycles
+  [CHECK] PASS (logs/zicntr_stress.log)
+\n=== [02_PIPELINE_STRESS] Running csr_fields_stress (RAM_LATENCY=0 EXT_STALL_PCT=0 SEED=1) ===
+/home/23EC01043/tools/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/bin/ld: warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/final_tests/02_pipeline_hazard_stress/src/build/csr_fields_stress.elf has a LOAD segment with RWX permissions
+  # [SIGNAL-LEVEL TEST] Result: PASSED! (Cycles: 1238)
+  # [TRAP CHECK] traps 34 (interrupts 0); interrupts that became pending on a bubble 0, on a stall 0; mret resumes checked 36 (bad 0); longest interrupt latency 0 cycles
+  [CHECK] PASS (logs/csr_fields_stress.log)
+\n=== [02_PIPELINE_STRESS] Running trap_corner_stress (RAM_LATENCY=0 EXT_STALL_PCT=0 SEED=1) ===
+/home/23EC01043/tools/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/bin/ld: warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/final_tests/02_pipeline_hazard_stress/src/build/trap_corner_stress.elf has a LOAD segment with RWX permissions
+  # [SIGNAL-LEVEL TEST] Result: PASSED! (Cycles: 1042)
+  # [TRAP CHECK] traps 18 (interrupts 12); interrupts that became pending on a bubble 8, on a stall 0; mret resumes checked 18 (bad 0); longest interrupt latency 2 cycles
+  [CHECK] PASS (logs/trap_corner_stress.log)
+\n=======================================================
+ ALL 19 PIPELINE HAZARD STRESS TESTS PASSED!
+=======================================================
+make[1]: Leaving directory '/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/final_tests/02_pipeline_hazard_stress'

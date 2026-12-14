@@ -1,0 +1,245 @@
+=== adp_cov/cg_bus (0 / 12) ===
+  cp_wr                      0 /   2 | missing: read, write
+  cp_size                    0 /   3 | missing: b, h, w
+  cp_err                     0 /   1 | missing: bus_error
+  x_wr_size                  0 /   6 | missing: <*,*>
+=== adp_cov/cg_cmd (0 / 43) ===
+  cp_c                       0 /  14 | missing: auto[AC_A], auto[AC_BAD], auto[AC_B], auto[AC_C], auto[AC_D], auto[AC_F], auto[AC_M], auto[AC_P], auto[AC_R], auto[AC_S], auto[AC_U], auto[AC_V], auto[AC_W], auto[AC_X]
+  cp_param                   0 /   2 | missing: auto[0], auto[1]
+  cp_case                    0 /   2 | missing: lower, upper
+  x_c_param                  0 /  25 | missing: <*,*>
+=== ahb_mux_cov/cg_arb (2 / 13) ===
+  cp_both                    0 /   1 | missing: contention
+  cp_sel                     0 /   3 | missing: held_m0, held_m1, m1_wins
+  cp_cap0                    0 /   1 | missing: hit
+  cp_cap1                    0 /   1 | missing: hit
+  cp_held0                   0 /   2 | missing: h0, h1
+  cp_err1                    0 /   1 | missing: hit
+  cp_w0                      0 /   1 | missing: hit
+  cp_w1                      0 /   1 | missing: hit
+=== apb_bridge_cov/cg_xfer (17 / 24) ===
+  cp_p                       5 /   6 | missing: p[3]
+  cp_sub                     1 /   3 | missing: clint, sysctrl
+  cp_next                    0 /   1 | missing: hit
+  x_p_wr                     9 /  12 | missing: <p[0],*>, <p[1],*>, <p[3],*>, <p[4],*>, <p[5],*>, <p[5],read>
+=== clint_cov/cg_acc (16 / 20) ===
+  cp_r                       5 /   6 | missing: auto[CA_HOLE]
+  x_r_wr                     9 /  12 | missing: <*,*>, <auto[CA_HOLE],*>, <auto[CA_TIMEH],read>
+=== clint_cov/cg_cmp (2 / 3) ===
+  cp_rise_word               1 /   2 | missing: high_word_decides
+=== clint_cov/cg_wr (11 / 16) ===
+  cp_strb                    1 /   2 | missing: partial
+  x_r_strb                   5 /   9 | missing: <*,*>, <*,partial>
+=== core_cov/cg_boot (2 / 5) ===
+  cp_src                     1 /   2 | missing: debugger
+  cp_vec                     1 /   3 | missing: boot_rom, other
+=== core_cov/cg_ebu (3 / 5) ===
+  cp_replay                  0 /   1 | missing: hit
+  cp_lsu_win                 0 /   1 | missing: hit
+=== core_cov/cg_extstall (8 / 9) ===
+  cp_len                     2 /   3 | missing: long_
+=== core_cov/cg_fwd (57 / 58) ===
+  cp_prod_m                  2 /   3 | missing: p[P_LINK]
+=== core_cov/cg_int (47 / 58) ===
+  cp_cls                    11 /  12 | missing: cls[C_MRET]
+  cp_pend                    4 /   7 | missing: all, mei_msi, mei_mti
+  x_cause_mode               5 /   6 | missing: <*,*>, <mei,auto[1]>
+  x_cause_cls               12 /  18 | missing: <*,*>, <mei,*>
+=== core_cov/cg_ldst (105 / 109) ===
+  cp_region                  8 /   9 | missing: r[R_SPI]
+  x_dir_region              14 /  17 | missing: <*,r[R_BOOTROM]>, <*,r[R_CLINT]>, <*,r[R_DRAM]>, <*,r[R_GPIO]>, <*,r[R_PLIC]>, <*,r[R_SPI]>, <*,r[R_SYSCTRL]>, <*,r[R_UART]>, <load,*>, <load,r[R_SYSCTRL]>
+=== core_cov/cg_xfer_off (28 / 29) ===
+  x_kind_back_dist          13 /  14 | missing: <*,*,auto[O_FAR]>, <*,*,auto[O_MAX]>, <*,backward,*>, <*,backward,auto[O_FAR]>, <*,backward,auto[O_MID]>, <*,backward,auto[O_NEAR]>, <*,forward,auto[O_FAR]>, <*,forward,auto[O_MAX]>, <branch,*,auto[O_FAR]>, <jal,*,auto[O_FAR]>, <jal,*,auto[O_MID]>, <jal,backward,*>
+=== coredbg_cov/cg_latch (7 / 20) ===
+  cp_c                       5 /   7 | missing: auto[LC_EBREAK], auto[LC_IFAULT]
+  cp_mode                    1 /   4 | missing: any_trap, both, ebreak_only
+  cp_autohalt                0 /   1 | missing: hit
+  x_c_mode                   1 /   8 | missing: <*,*>, <*,any_trap>, <*,both>, <*,ebreak_only>, <auto[LC_EBREAK],*>
+=== coredbg_cov/cg_misc (2 / 5) ===
+  cp_clr_w                   0 /   1 | missing: hit
+  cp_clr_r                   0 /   1 | missing: hit
+  cp_link                    1 /   2 | missing: ft1248
+=== coredbg_cov/cg_reg (0 / 26) ===
+  cp_r                       0 /  11 | missing: auto[DR_CLKDIV], auto[DR_CNT], auto[DR_CSR], auto[DR_CTRL], auto[DR_GPR], auto[DR_HOLE], auto[DR_LATCH], auto[DR_PIPE], auto[DR_STATUS], auto[DR_TRACECTL], auto[DR_TRACE]
+  cp_wr                      0 /   2 | missing: read, write
+  x_r_wr                     0 /  13 | missing: <*,*>
+=== dbg_step_cov/cg_tr (0 / 10) ===
+  cp_t                       0 /  10 | missing: auto[T_DONE_HALT], auto[T_DONE_RUN], auto[T_HALT_RUN], auto[T_HALT_STEP], auto[T_RUN_HALT_AUTO], auto[T_RUN_HALT_REQ], auto[T_STEP_DONE_MODE], auto[T_STEP_DONE_RETIRE], auto[T_STEP_DONE_WDOG], auto[T_STEP_RUN]
+=== dbg_uart_cov/cg_div (0 / 5) ===
+  cp_taken                   0 /   3 | missing: auto[DV_16_255], auto[DV_256_UP], auto[DV_4_15]
+  cp_small                   0 /   1 | missing: hit
+  cp_defer                   0 /   1 | missing: hit
+=== dbg_uart_cov/cg_rx (0 / 7) ===
+  cp_e                       0 /   3 | missing: auto[RE_BAD_STOP], auto[RE_GLITCH], auto[RE_OK]
+  cp_b                       0 /   4 | missing: auto[B_ONES], auto[B_OTHER], auto[B_PRINT], auto[B_ZERO]
+=== dbg_uart_cov/cg_tx (3 / 4) ===
+  cp_duplex                  0 /   1 | missing: hit
+=== ft1248_cov/cg_end (0 / 3) ===
+  cp_nak_wr                  0 /   1 | missing: hit
+  cp_nak_rd                  0 /   1 | missing: hit
+  cp_bp                      0 /   1 | missing: hit
+=== ft1248_cov/cg_tr (2 / 17) ===
+  cp_tr                      2 /  17 | missing: cmdhi_cmdlo, cmdlo_cmdhi, cmdlo_zbt, idle0_cmd, rdhi_rdlo, rdlo_idle, rdlo_rdhi, wdhi_end, wdhi_wdlo, wdlo_wdhi, zbt_read, zbt_write, zbthi_zbtlo, zcmd_cmdhi, zwd_idle
+=== ft1248_cov/cg_xfer (0 / 12) ===
+  cp_kind                    0 /   2 | missing: read, write
+  cp_both                    0 /   1 | missing: read_wins
+  cp_div                     0 /   3 | missing: auto[FD_16_UP], auto[FD_2_3], auto[FD_4_15]
+  x_kind_div                 0 /   6 | missing: <*,*>
+=== gpio_cov/cg_acc (13 / 41) ===
+  cp_r                       4 /  13 | missing: auto[GA_FALL_IE], auto[GA_FALL_IP], auto[GA_HIGH_IP], auto[GA_HOLE], auto[GA_IN_VAL], auto[GA_LOW_IE], auto[GA_LOW_IP], auto[GA_RISE_IE], auto[GA_RISE_IP]
+  x_r_wr                     7 /  26 | missing: <*,*>, <auto[GA_FALL_IE],*>, <auto[GA_FALL_IP],*>, <auto[GA_HIGH_IP],*>, <auto[GA_HOLE],*>, <auto[GA_IN_EN],read>, <auto[GA_IN_VAL],*>, <auto[GA_LOW_IE],*>, <auto[GA_LOW_IP],*>, <auto[GA_RISE_IE],*>, <auto[GA_RISE_IP],*>
+=== gpio_cov/cg_corner (2 / 4) ===
+  cp_fall_by_dis             0 /   1 | missing: hit
+  cp_multi                   0 /   1 | missing: hit
+=== gpio_cov/cg_irq (1 / 8) ===
+  cp_rise                    0 /   1 | missing: hit
+  cp_fall                    0 /   1 | missing: hit
+  cp_low                     0 /   1 | missing: hit
+  cp_w1c_rise                0 /   1 | missing: hit
+  cp_w1c_fall                0 /   1 | missing: hit
+  cp_w1c_high                0 /   1 | missing: hit
+  cp_w1c_low                 0 /   1 | missing: hit
+=== gpio_cov/cg_out (4 / 12) ===
+  cp_f0                      0 /   1 | missing: hit
+  cp_f1                      0 /   1 | missing: hit
+  cp_f2                      0 /   1 | missing: hit
+  cp_f3                      0 /   1 | missing: hit
+  cp_d0                      0 /   1 | missing: hit
+  cp_d1                      0 /   1 | missing: hit
+  cp_d2                      0 /   1 | missing: hit
+  cp_d3                      0 /   1 | missing: hit
+=== gpio_cov/cg_pin (3 / 98) ===
+  cp_pin                     1 /  32 | missing: p[0], p[10], p[11], p[12], p[13], p[14], p[15], p[16], p[17], p[18], p[19], p[20], p[21], p[22], p[23], p[24], p[25], p[26], p[27], p[28], p[29], p[2], p[30], p[31], p[3] (+6 more)
+  cp_dir                     1 /   2 | missing: fall
+  x_pin_dir                  1 /  64 | missing: <*,*>, <*,fall>, <p[0],*>, <p[10],*>, <p[11],*>, <p[12],*>, <p[13],*>, <p[14],*>, <p[15],*>, <p[16],*>, <p[17],*>, <p[18],*>, <p[19],*>, <p[20],*>, <p[21],*>, <p[22],*>, <p[23],*>, <p[24],*>, <p[25],*>, <p[26],*>, <p[27],*>, <p[28],*>, <p[29],*>, <p[2],*>, <p[30],*> (+8 more)
+=== gpio_cov/cg_pins (6 / 14) ===
+  cp_rise_l1                 0 /   1 | missing: hit
+  cp_rise_l2                 0 /   1 | missing: hit
+  cp_rise_l3                 0 /   1 | missing: hit
+  cp_fall_l0                 0 /   1 | missing: hit
+  cp_fall_l1                 0 /   1 | missing: hit
+  cp_fall_l2                 0 /   1 | missing: hit
+  cp_fall_l3                 0 /   1 | missing: hit
+  cp_edge_on_write           0 /   1 | missing: hit
+=== plic_cov/cg_acc (6 / 29) ===
+  cp_r                       2 /   9 | missing: auto[PA_HOLE], auto[PA_PENDING], auto[PA_PRIO1], auto[PA_PRIO2], auto[PA_PRIO3], auto[PA_PRIO4], auto[PA_THRESHOLD]
+  x_r_wr                     2 /  18 | missing: <*,*>, <auto[PA_CLAIM],write>, <auto[PA_ENABLE],read>, <auto[PA_HOLE],*>, <auto[PA_PENDING],*>, <auto[PA_PRIO1],*>, <auto[PA_PRIO2],*>, <auto[PA_PRIO3],*>, <auto[PA_PRIO4],*>, <auto[PA_THRESHOLD],*>
+=== plic_cov/cg_arb (3 / 28) ===
+  cp_win                     1 /   4 | missing: accel, spi, uart
+  cp_multi                   1 /   4 | missing: four, three, two
+  cp_tie                     0 /   1 | missing: hit
+  cp_masked_thr              0 /   1 | missing: hit
+  cp_masked_en               0 /   1 | missing: hit
+  cp_prio0                   0 /   1 | missing: hit
+  x_win_multi                1 /  16 | missing: <*,*>, <*,four>, <*,three>, <*,two>, <accel,*>, <spi,*>, <uart,*>
+=== plic_cov/cg_cfg (0 / 22) ===
+  cp_src                     0 /   4 | missing: s[1], s[2], s[3], s[4]
+  cp_prio                    0 /   3 | missing: max, mid, zero
+  cp_thr                     0 /   3 | missing: max, mid, zero
+  x_src_prio                 0 /  12 | missing: <*,*>
+=== plic_cov/cg_claim (2 / 5) ===
+  cp_id                      2 /   5 | missing: s[1], s[3], s[4]
+=== plic_cov/cg_en (3 / 14) ===
+  cp_src                     1 /   4 | missing: s[1], s[3], s[4]
+  cp_on                      1 /   2 | missing: disabled
+  x_src_on                   1 /   8 | missing: <*,*>, <*,disabled>, <s[1],*>, <s[3],*>, <s[4],*>
+=== soc_cov/cg_boot (3 / 13) ===
+  cp_k                       1 /   3 | missing: dbg, soft_rst
+  cp_r                       1 /   3 | missing: low_alias, rom
+  cp_remap                   1 /   2 | missing: auto[1]
+  x_k_r                      0 /   5 | missing: <*,*>
+=== soc_cov/cg_dbg_link (0 / 2) ===
+  cp_sel                     0 /   2 | missing: ft1248, uart
+=== soc_cov/cg_irq (18 / 24) ===
+  cp_src                     3 /   4 | missing: mei_pin
+  cp_st                      2 /   3 | missing: auto[CS_RESET]
+  x_src_st                   6 /   9 | missing: <*,*>, <*,auto[CS_RESET]>
+  x_src_en                   5 /   6 | missing: <*,*>, <mei_plic,enabled>
+=== soc_cov/cg_master (25 / 46) ===
+  cp_m                       1 /   2 | missing: debugger
+  cp_r                      10 /  13 | missing: auto[R_COREDBG], auto[R_EXT], auto[R_SPI]
+  x_m_r                     10 /  25 | missing: <*,auto[R_BOOTROM]>, <*,auto[R_CLINT]>, <*,auto[R_COREDBG]>, <*,auto[R_DRAM]>, <*,auto[R_EXT]>, <*,auto[R_GPIO]>, <*,auto[R_LOW_ALIAS]>, <*,auto[R_PLIC]>, <*,auto[R_SPI]>, <*,auto[R_SYSCTRL]>, <debugger,*>
+  x_m_wr                     2 /   4 | missing: <debugger,*>
+=== soc_cov/cg_reset (2 / 12) ===
+  cp_k                       1 /   4 | missing: auto[RST_DBG_CORE], auto[RST_PERIPH], auto[RST_SOFT_CORE]
+  cp_busy                    1 /   2 | missing: busy
+  x_k_busy                   0 /   6 | missing: <*,*>
+=== spi_cov/cg_acc (0 / 47) ===
+  cp_r                       0 /  15 | missing: auto[SA_CSDEF], auto[SA_CSID], auto[SA_CSMODE], auto[SA_DELAY0], auto[SA_DELAY1], auto[SA_FMT], auto[SA_HOLE], auto[SA_IE], auto[SA_IP], auto[SA_RXDATA], auto[SA_RXMARK], auto[SA_SCKDIV], auto[SA_SCKMODE], auto[SA_TXDATA], auto[SA_TXMARK]
+  cp_wr                      0 /   2 | missing: read, write
+  x_r_wr                     0 /  30 | missing: <*,*>
+=== spi_cov/cg_ctrl (0 / 15) ===
+  cp_to                      0 /   7 | missing: s[0], s[1], s[2], s[3], s[4], s[5], s[6]
+  cp_tr                      0 /   8 | missing: cssck_xmit, inact_cssck, inact_xmit, xmit_hold, xmit_inact, xmit_intercs, xmit_interx, xmit_sckcs
+=== spi_cov/cg_fifo (0 / 9) ===
+  cp_tx_drop                 0 /   1 | missing: hit
+  cp_rx_empty                0 /   1 | missing: hit
+  cp_txip                    0 /   3 | missing: max, mid, zero
+  cp_rxip                    0 /   3 | missing: max, mid, zero
+  cp_irq                     0 /   1 | missing: hit
+=== spi_cov/cg_frame (0 / 79) ===
+  cp_mode                    0 /   4 | missing: auto[0], auto[1], auto[2], auto[3]
+  cp_endian                  0 /   2 | missing: lsb_first, msb_first
+  cp_len                     0 /   8 | missing: l[1], l[2], l[3], l[4], l[5], l[6], l[7], l[8]
+  cp_csmode                  0 /   3 | missing: auto_, hold, off
+  cp_csid                    0 /   4 | missing: auto[0], auto[1], auto[2], auto[3]
+  cp_csdef                   0 /   2 | missing: auto[0], auto[1]
+  cp_div                     0 /   4 | missing: auto[SD_0], auto[SD_1], auto[SD_LARGE], auto[SD_SMALL]
+  cp_cssck                   0 /   2 | missing: nonzero, zero
+  cp_sckcs                   0 /   2 | missing: nonzero, zero
+  cp_intercs                 0 /   2 | missing: nonzero, zero
+  cp_interxfr                0 /   2 | missing: nonzero, zero
+  x_mode_endian              0 /   8 | missing: <*,*>
+  x_csmode_csid              0 /  12 | missing: <*,*>
+  x_mode_div                 0 /  16 | missing: <*,*>
+  x_auto_dly                 0 /   4 | missing: <*,*,*>
+  x_hold_xfr                 0 /   4 | missing: <*,*>
+=== spi_cov/cg_ie (0 / 6) ===
+  cp_tx                      0 /   2 | missing: enabled, masked
+  cp_rx                      0 /   2 | missing: enabled, masked
+  cp_both                    0 /   1 | missing: both
+  cp_race                    0 /   1 | missing: rx_filled_during_read
+=== sysctrl_cov/cg_acc (3 / 18) ===
+  cp_r                       1 /   5 | missing: auto[SR_CTRL], auto[SR_HOLE], auto[SR_ID], auto[SR_VEC]
+  cp_wr                      1 /   2 | missing: read
+  cp_vec_partial             0 /   1 | missing: byte_strobed
+  x_r_wr                     1 /  10 | missing: <*,*>, <*,read>, <auto[SR_CTRL],*>, <auto[SR_HOLE],*>, <auto[SR_ID],*>, <auto[SR_VEC],*>
+=== sysctrl_cov/cg_corner (0 / 5) ===
+  cp_retrig                  0 /   1 | missing: hit
+  cp_both                    0 /   1 | missing: hit
+  cp_no_strb                 0 /   1 | missing: hit
+  cp_tm_low                  0 /   1 | missing: hit
+  cp_tm_high                 0 /   1 | missing: hit
+=== sysctrl_cov/cg_ctl (3 / 9) ===
+  cp_soft                    0 /   1 | missing: hit
+  cp_prst_on                 0 /   1 | missing: hit
+  cp_w1c_por                 0 /   1 | missing: hit
+  cp_w1c_dbg                 0 /   1 | missing: hit
+  cp_dbg_rst                 0 /   1 | missing: hit
+  cp_dbgboot_clr             0 /   1 | missing: hit
+=== uart_cov/cg_char (3 / 20) ===
+  cp_dir                     1 /   2 | missing: rx
+  cp_div                     1 /   4 | missing: auto[D_LARGE], auto[D_MID], auto[D_SMALL]
+  cp_rx_byte                 0 /   4 | missing: auto[B_ONES], auto[B_OTHER], auto[B_PRINT], auto[B_ZERO]
+  cp_fe                      0 /   1 | missing: framing_error
+  cp_oe                      0 /   1 | missing: overrun
+  x_dir_div                  1 /   8 | missing: <*,*>, <*,auto[D_LARGE]>, <*,auto[D_MID]>, <*,auto[D_SMALL]>, <rx,*>
+=== uart_cov/cg_intr (0 / 2) ===
+  cp_rx                      0 /   1 | missing: rx_data
+  cp_thr                     0 /   1 | missing: thr_empty
+=== uart_cov/cg_reg (4 / 20) ===
+  cp_r                       4 /  20 | missing: auto[U_DLL_RD], auto[U_DLL_WR], auto[U_DLM_RD], auto[U_DLM_WR], auto[U_FCR_WR], auto[U_IER_RD], auto[U_IER_WR], auto[U_IIR_RD], auto[U_LCR_RD], auto[U_LCR_WR], auto[U_LSR_WR], auto[U_MCR_RD], auto[U_MCR_WR], auto[U_MSR_RD], auto[U_MSR_WR], auto[U_RBR_RD]
+=== uncore_cov/cg_b2b (16 / 24) ===
+  x_pc                       8 /  16 | missing: <*,k[K_ERR]>, <*,k[K_ROM]>, <k[K_APB],k[K_APB]>, <k[K_APB],k[K_ERR]>, <k[K_APB],k[K_ROM]>, <k[K_ERR],*>, <k[K_ERR],k[K_APB]>, <k[K_ERR],k[K_ROM]>, <k[K_ROM],*>, <k[K_ROM],k[K_APB]>, <k[K_ROM],k[K_ERR]>, <k[K_ROM],k[K_ROM]>
+=== uncore_cov/cg_dphase (17 / 26) ===
+  cp_k                       4 /   6 | missing: auto[K_DBG], auto[K_EXT]
+  cp_w                       3 /   4 | missing: auto[W_4_UP]
+  x_k_w                      6 /  12 | missing: <*,auto[W_2_3]>, <*,auto[W_4_UP]>, <auto[K_DBG],*>, <auto[K_ERR],*>, <auto[K_EXT],*>, <auto[K_ROM],*>
+=== uncore_cov/cg_map (30 / 41) ===
+  cp_tgt                     9 /  12 | missing: auto[T_COREDBG], auto[T_EXT], auto[T_SPI]
+  cp_rom_hidden              0 /   1 | missing: hit
+  x_tgt_wr                  16 /  23 | missing: <auto[T_CLINT],*>, <auto[T_COREDBG],*>, <auto[T_EXT],*>, <auto[T_GPIO],*>, <auto[T_NONE],*>, <auto[T_PLIC],*>, <auto[T_ROM],*>, <auto[T_SPI],*>, <auto[T_SYSCTRL],*>, <auto[T_SYSCTRL],read>
+=== uncore_cov/cg_periph_rst (0 / 2) ===
+  cp_wr                      0 /   2 | missing: read, write
+=== uncore_cov/cg_strb (19 / 23) ===
+  x_k_s                     10 /  14 | missing: <*,h0>, <*,h1>, <apb,b1>, <apb,b2>, <apb,h0>, <apb,h1>

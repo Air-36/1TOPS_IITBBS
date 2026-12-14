@@ -1,0 +1,17 @@
+Coverage Report Totals BY INSTANCES: Number of Instances 3540
+
+    Enabled Coverage              Bins      Hits    Misses    Weight  Coverage
+    ----------------              ----      ----    ------    ------  --------
+    Assertions                      19        17         2         1    89.47%
+    Branches                      6587      4287      2300         1    65.08%
+    Conditions                    1145       540       605         1    47.16%
+    Covergroups                    395        na        na         1    38.14%
+        Coverpoints/Crosses       1658        na        na         1        na
+            Covergroup Bins      19177      6724     12453         1    35.06%
+    Expressions                   3488      1562      1926         1    44.78%
+    FSM States                     172        56       116         1    32.55%
+    FSM Transitions                382        43       339         1    11.25%
+    Statements                    9291      7170      2121         1    77.17%
+    Toggles                     124318     69551     54767         1    55.94%
+Total coverage (filtered view): 51.28%
+

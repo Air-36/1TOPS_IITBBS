@@ -407,7 +407,7 @@ module tb_debugger_features;
         begin
             @(posedge clk); #1;
             force soc.dbg_HADDR = addr;  force soc.dbg_HTRANS = 2'b10; force soc.dbg_HWRITE = 1'b1;
-            force soc.dbg_HSIZE = 3'b010; force soc.dbg_HBURST = 3'b000; force soc.dbg_HPROT = 4'b0011; force soc.dbg_HMASTLOCK = 1'b0;
+            force soc.dbg_HSIZE = 3'b010; force soc.dbg_HPROT = 4'b0011; force soc.dbg_HMASTLOCK = 1'b0;
             @(posedge clk);
             while (!soc.dbg_HREADY) @(posedge clk);
             #1 force soc.dbg_HTRANS = 2'b00; force soc.dbg_HWDATA = wdata;   // data phase
@@ -415,7 +415,7 @@ module tb_debugger_features;
             while (!soc.dbg_HREADY) @(posedge clk);
             #1;
             release soc.dbg_HADDR; release soc.dbg_HTRANS; release soc.dbg_HWRITE; release soc.dbg_HSIZE;
-            release soc.dbg_HBURST; release soc.dbg_HPROT; release soc.dbg_HMASTLOCK; release soc.dbg_HWDATA;
+            release soc.dbg_HPROT; release soc.dbg_HMASTLOCK; release soc.dbg_HWDATA;
         end
     endtask
 
@@ -429,7 +429,6 @@ module tb_debugger_features;
             force soc.dbg_HTRANS    = 2'b10; // NONSEQ
             force soc.dbg_HWRITE    = 1'b0;
             force soc.dbg_HSIZE     = 3'b010;
-            force soc.dbg_HBURST    = 3'b000;
             force soc.dbg_HPROT     = 4'b0011;
             force soc.dbg_HMASTLOCK = 1'b0;
             @(posedge clk);                                  // address phase ends when HREADY=1 here
@@ -443,7 +442,6 @@ module tb_debugger_features;
             release soc.dbg_HTRANS;
             release soc.dbg_HWRITE;
             release soc.dbg_HSIZE;
-            release soc.dbg_HBURST;
             release soc.dbg_HPROT;
             release soc.dbg_HMASTLOCK;
         end

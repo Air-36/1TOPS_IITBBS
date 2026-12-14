@@ -1,0 +1,100 @@
+==================================================================
+ Dhrystone 2.1 Integer Benchmark (Pure CPU Core Only)             
+==================================================================
+[*] Compiling riscv_cpu RTL and testbench fresh in QuestaSim...
+[+] RTL Compilation successful.
+
+[*] Compiling Dhrystone C source with GCC...
+[+] Dhrystone ELF successfully compiled.
+[*] Running Dhrystone on riscv_cpu in QuestaSim...
+
+[simshim] coverage database: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/regression_logs/20261214_210026/coverage_db/questa/source.standard_core_tests.04_dhrystone__tb_core_dhrystone_dhrystone__20261214_214607_2287470.ucdb
+Reading pref.tcl
+2023.4_5
+vsim -coverage -c -voptargs="+acc -suppress 10717" -do "coverage save -onexit /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/regression_logs/20261214_210026/coverage_db/questa/source.standard_core_tests.04_dhrystone__tb_core_dhrystone_dhrystone__20261214_214607_2287470.ucdb; run -all; quit -f" work.tb_core_dhrystone "+HEX=/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/04_dhrystone/build/dhrystone.hex" work.cov_bind_core
+Start time: 21:46:07 on Dec 14,2026
+** Warning: (vopt-10587) Some optimizations are turned off because the +acc switch is in effect. This will cause your simulation to run slowly. Please use -access/-debug to maintain needed visibility.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/04_dhrystone/tb_core_dhrystone.sv(35): (vopt-2685) [TFMPC] - Too few port connections for 'dut'.  Expected 50, found 29.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/04_dhrystone/tb_core_dhrystone.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_flush_flags'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/04_dhrystone/tb_core_dhrystone.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_stall_flags'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/04_dhrystone/tb_core_dhrystone.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_instret_cnt'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/04_dhrystone/tb_core_dhrystone.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_cycle_cnt'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/04_dhrystone/tb_core_dhrystone.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mscratch'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/04_dhrystone/tb_core_dhrystone.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mip'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/04_dhrystone/tb_core_dhrystone.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mie'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/04_dhrystone/tb_core_dhrystone.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mtvec'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/04_dhrystone/tb_core_dhrystone.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mepc'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/04_dhrystone/tb_core_dhrystone.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mtval'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/04_dhrystone/tb_core_dhrystone.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mcause'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/04_dhrystone/tb_core_dhrystone.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mstatus'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/04_dhrystone/tb_core_dhrystone.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_TrapValM'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/04_dhrystone/tb_core_dhrystone.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_TrapCauseM'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/04_dhrystone/tb_core_dhrystone.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_InstrD'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/04_dhrystone/tb_core_dhrystone.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_InstrM'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/04_dhrystone/tb_core_dhrystone.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_PCM'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/04_dhrystone/tb_core_dhrystone.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_PCE'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/04_dhrystone/tb_core_dhrystone.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_PCD'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/04_dhrystone/tb_core_dhrystone.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_rf_rdata'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/04_dhrystone/tb_core_dhrystone.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_rf_raddr'.
+** Note: (vsim-12126) Error and warning message counts have been restored: Errors=0, Warnings=23.
+//  Questa Sim-64
+//  Version 2023.4_5 linux_x86_64 Jun 12 2025
+//
+//  Copyright 1991-2025 Mentor Graphics Corporation
+//  All Rights Reserved.
+//
+//  QuestaSim and its associated documentation contain trade
+//  secrets and commercial or financial information that are the property of
+//  Mentor Graphics Corporation and are privileged, confidential,
+//  and exempt from disclosure under the Freedom of Information Act,
+//  5 U.S.C. Section 552. Furthermore, this information
+//  is prohibited from disclosure under the Trade Secrets Act,
+//  18 U.S.C. Section 1905.
+//
+coverage save -onexit /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/regression_logs/20261214_210026/coverage_db/questa/source.standard_core_tests.04_dhrystone__tb_core_dhrystone_dhrystone__20261214_214607_2287470.ucdb
+ run -all
+#
+==================================================
+     Dhrystone 2.1 Benchmark (RV32I Core)
+==================================================
+Target Core  : Pure riscv_cpu Core (Core Only)
+Memory Model : AMBA 3 AHB-Lite Synchronous RAM
+Runs Count   : 100
+Starting benchmark execution...
+#
+  [SIM PROGRESS] Cycle: 100000 | Retired: 47027 | Current PC: 0x80010938
+--- Execution Verification ---
+  Int_Glob        : 5 (expected 5)
+  Bool_Glob       : 1 (expected 1)
+  Ch_1_Glob       : A (expected A)
+  Ch_2_Glob       : B (expected B)
+  Arr_1_Glob[8]   : 7 (expected 7)
+  Arr_2_Glob[8][7]: 110 (expected 110)
+  Int_1_Loc       : 5 (expected 5)
+  Int_2_Loc       : 13 (expected 13)
+  Int_3_Loc       : 7 (expected 7)
+#
+--- Hardware Performance Report ---
+  Total Benchmark Cycles : 79565
+  Total Instructions     : 36943
+  Core CPI               : 2.15
+  Core IPC               : 0.46
+  Cycles per Dhrystone   : 795
+  Dhrystones per Second  : 62893
+  DMIPS                  : 35
+  DMIPS/MHz              : 0.71
+==================================================
+>>> DHRYSTONE 2.1 VERIFICATION SUCCESSFUL! <<<
+#
+#
+>>> [PASS] Dhrystone 2.1 Benchmark Completed & Verified! <<<
+    Total Cycles: 124141 | Instructions Retired: 59294 | Overall CPI: 2.09
+#
+** Note: $finish    : /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/04_dhrystone/tb_core_dhrystone.sv(149)
+   Time: 2482870 ns  Iteration: 1  Instance: /tb_core_dhrystone
+Saving coverage database on exit...
+End time: 21:46:12 on Dec 14,2026, Elapsed time: 0:00:05
+Errors: 0, Warnings: 23
+
+>>> DHRYSTONE 2.1 BENCHMARK EXECUTION SUCCESSFUL! <<<
+

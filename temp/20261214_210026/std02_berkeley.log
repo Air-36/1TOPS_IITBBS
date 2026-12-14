@@ -1,0 +1,34 @@
+==================================================================
+ UC Berkeley Self-Checking ISA Tests (riscv-tests / Core Only)    
+==================================================================
+[*] Compiling riscv_cpu RTL and testbench fresh in QuestaSim...
+[+] RTL Compilation successful.
+
+#   [PASS] rv32ui-p-add         (tohost=1, Cycles: 136, Retired: 128, CPI: 1.06)
+#   [PASS] rv32ui-p-addi        (tohost=1, Cycles: 92, Retired: 84, CPI: 1.10)
+#   [PASS] rv32ui-p-sub         (tohost=1, Cycles: 98, Retired: 90, CPI: 1.09)
+#   [PASS] rv32ui-p-and         (tohost=1, Cycles: 70, Retired: 62, CPI: 1.13)
+#   [PASS] rv32ui-p-or          (tohost=1, Cycles: 70, Retired: 62, CPI: 1.13)
+#   [PASS] rv32ui-p-xor         (tohost=1, Cycles: 70, Retired: 62, CPI: 1.13)
+#   [PASS] rv32ui-p-sll         (tohost=1, Cycles: 73, Retired: 65, CPI: 1.12)
+#   [PASS] rv32ui-p-srl         (tohost=1, Cycles: 67, Retired: 59, CPI: 1.14)
+#   [PASS] rv32ui-p-sra         (tohost=1, Cycles: 67, Retired: 59, CPI: 1.14)
+#   [PASS] rv32ui-p-slt         (tohost=1, Cycles: 79, Retired: 71, CPI: 1.11)
+#   [PASS] rv32ui-p-sltu        (tohost=1, Cycles: 79, Retired: 71, CPI: 1.11)
+#   [PASS] rv32ui-p-lui         (tohost=1, Cycles: 63, Retired: 55, CPI: 1.15)
+#   [PASS] rv32ui-p-auipc       (tohost=1, Cycles: 55, Retired: 47, CPI: 1.17)
+#   [PASS] rv32ui-p-beq         (tohost=1, Cycles: 98, Retired: 75, CPI: 1.31)
+#   [PASS] rv32ui-p-bne         (tohost=1, Cycles: 98, Retired: 75, CPI: 1.31)
+#   [PASS] rv32ui-p-blt         (tohost=1, Cycles: 98, Retired: 75, CPI: 1.31)
+#   [PASS] rv32ui-p-bge         (tohost=1, Cycles: 109, Retired: 83, CPI: 1.31)
+#   [PASS] rv32ui-p-jal         (tohost=1, Cycles: 54, Retired: 43, CPI: 1.26)
+#   [PASS] rv32ui-p-jalr        (tohost=1, Cycles: 56, Retired: 45, CPI: 1.24)
+#   [PASS] rv32ui-p-lw          (tohost=1, Cycles: 77, Retired: 61, CPI: 1.26)
+#   [PASS] rv32ui-p-sw          (tohost=1, Cycles: 83, Retired: 63, CPI: 1.32)
+#   [PASS] rv32ui-p-hazard      (tohost=1, Cycles: 70, Retired: 59, CPI: 1.19)
+
+------------------------------------------------------------------
+ BERKELEY TEST RESULTS: 22 PASSED, 0 FAILED (Total: 22)
+------------------------------------------------------------------
+>>> ALL UC BERKELEY CPU CORE TESTS PASSED! <<<
+

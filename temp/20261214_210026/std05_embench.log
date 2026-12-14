@@ -1,0 +1,344 @@
+==================================================================
+ Embench-IoT Algorithmic Benchmark Suite (CPU Core Only)          
+==================================================================
+[*] Compiling riscv_cpu RTL and testbench fresh in QuestaSim...
+[+] RTL Compilation successful.
+
+
+[*] Compiling Embench kernel 'crc32' with GCC...
+[+] Kernel 'crc32' successfully compiled.
+[*] Running 'crc32' on riscv_cpu in QuestaSim...
+[simshim] coverage database: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/regression_logs/20261214_210026/coverage_db/questa/source.standard_core_tests.05_embench_iot__tb_core_embench_crc32__20261214_214613_2287777.ucdb
+Reading pref.tcl
+2023.4_5
+vsim -coverage -c -voptargs="+acc -suppress 10717" -do "coverage save -onexit /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/regression_logs/20261214_210026/coverage_db/questa/source.standard_core_tests.05_embench_iot__tb_core_embench_crc32__20261214_214613_2287777.ucdb; run -all; quit -f" work.tb_core_embench "+HEX=/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/build/crc32.hex" work.cov_bind_core
+Start time: 21:46:14 on Dec 14,2026
+** Warning: (vopt-10587) Some optimizations are turned off because the +acc switch is in effect. This will cause your simulation to run slowly. Please use -access/-debug to maintain needed visibility.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2685) [TFMPC] - Too few port connections for 'dut'.  Expected 50, found 29.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_flush_flags'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_stall_flags'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_instret_cnt'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_cycle_cnt'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mscratch'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mip'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mie'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mtvec'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mepc'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mtval'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mcause'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mstatus'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_TrapValM'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_TrapCauseM'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_InstrD'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_InstrM'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_PCM'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_PCE'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_PCD'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_rf_rdata'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_rf_raddr'.
+** Note: (vsim-12126) Error and warning message counts have been restored: Errors=0, Warnings=23.
+//  Questa Sim-64
+//  Version 2023.4_5 linux_x86_64 Jun 12 2025
+//
+//  Copyright 1991-2025 Mentor Graphics Corporation
+//  All Rights Reserved.
+//
+//  QuestaSim and its associated documentation contain trade
+//  secrets and commercial or financial information that are the property of
+//  Mentor Graphics Corporation and are privileged, confidential,
+//  and exempt from disclosure under the Freedom of Information Act,
+//  5 U.S.C. Section 552. Furthermore, this information
+//  is prohibited from disclosure under the Trade Secrets Act,
+//  18 U.S.C. Section 1905.
+//
+coverage save -onexit /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/regression_logs/20261214_210026/coverage_db/questa/source.standard_core_tests.05_embench_iot__tb_core_embench_crc32__20261214_214613_2287777.ucdb
+ run -all
+#
+==================================================
+     Embench-IoT Algorithmic Benchmark (RV32I)
+==================================================
+Target Core  : Pure riscv_cpu Core (Core Only)
+Bus Protocol : AMBA 3 AHB-Lite Synchronous RAM
+Initializing kernel data structures...
+Executing benchmark kernel...
+Verifying computational correctness...
+#
+--- Performance Metrics ---
+  Kernel Cycles  : 50281
+  Retired Instrs : 35904
+  Core CPI       : 1.40
+  Core IPC       : 0.71
+==================================================
+>>> [PASS] EMBENCH KERNEL VERIFICATION PASSED! <<<
+#
+#
+>>> [PASS] Embench-IoT Benchmark Completed & Verified! <<<
+    Total Cycles: 61237 | Instructions Retired: 41143 | Overall CPI: 1.49
+#
+** Note: $finish    : /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(149)
+   Time: 1224790 ns  Iteration: 1  Instance: /tb_core_embench
+Saving coverage database on exit...
+End time: 21:46:18 on Dec 14,2026, Elapsed time: 0:00:04
+Errors: 0, Warnings: 23
+
+[*] Compiling Embench kernel 'matmult-int' with GCC...
+[+] Kernel 'matmult-int' successfully compiled.
+[*] Running 'matmult-int' on riscv_cpu in QuestaSim...
+[simshim] coverage database: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/regression_logs/20261214_210026/coverage_db/questa/source.standard_core_tests.05_embench_iot__tb_core_embench_matmult-int__20261214_214618_2287960.ucdb
+Reading pref.tcl
+2023.4_5
+vsim -coverage -c -voptargs="+acc -suppress 10717" -do "coverage save -onexit /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/regression_logs/20261214_210026/coverage_db/questa/source.standard_core_tests.05_embench_iot__tb_core_embench_matmult-int__20261214_214618_2287960.ucdb; run -all; quit -f" work.tb_core_embench "+HEX=/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/build/matmult-int.hex" work.cov_bind_core
+Start time: 21:46:19 on Dec 14,2026
+** Warning: (vopt-10587) Some optimizations are turned off because the +acc switch is in effect. This will cause your simulation to run slowly. Please use -access/-debug to maintain needed visibility.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2685) [TFMPC] - Too few port connections for 'dut'.  Expected 50, found 29.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_flush_flags'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_stall_flags'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_instret_cnt'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_cycle_cnt'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mscratch'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mip'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mie'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mtvec'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mepc'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mtval'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mcause'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mstatus'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_TrapValM'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_TrapCauseM'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_InstrD'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_InstrM'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_PCM'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_PCE'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_PCD'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_rf_rdata'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_rf_raddr'.
+** Note: (vsim-12126) Error and warning message counts have been restored: Errors=0, Warnings=23.
+//  Questa Sim-64
+//  Version 2023.4_5 linux_x86_64 Jun 12 2025
+//
+//  Copyright 1991-2025 Mentor Graphics Corporation
+//  All Rights Reserved.
+//
+//  QuestaSim and its associated documentation contain trade
+//  secrets and commercial or financial information that are the property of
+//  Mentor Graphics Corporation and are privileged, confidential,
+//  and exempt from disclosure under the Freedom of Information Act,
+//  5 U.S.C. Section 552. Furthermore, this information
+//  is prohibited from disclosure under the Trade Secrets Act,
+//  18 U.S.C. Section 1905.
+//
+coverage save -onexit /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/regression_logs/20261214_210026/coverage_db/questa/source.standard_core_tests.05_embench_iot__tb_core_embench_matmult-int__20261214_214618_2287960.ucdb
+ run -all
+#
+==================================================
+     Embench-IoT Algorithmic Benchmark (RV32I)
+==================================================
+Target Core  : Pure riscv_cpu Core (Core Only)
+Bus Protocol : AMBA 3 AHB-Lite Synchronous RAM
+Initializing kernel data structures...
+  [SIM PROGRESS] Cycle: 100000 | Retired: 56706 | Current PC: 0x80010da0
+Executing benchmark kernel...
+  [SIM PROGRESS] Cycle: 200000 | Retired: 112038 | Current PC: 0x80010d64
+  [SIM PROGRESS] Cycle: 300000 | Retired: 167147 | Current PC: 0x80010d6c
+  [SIM PROGRESS] Cycle: 400000 | Retired: 222297 | Current PC: 0x80010d68
+  [SIM PROGRESS] Cycle: 500000 | Retired: 277374 | Current PC: 0x80010d70
+  [SIM PROGRESS] Cycle: 600000 | Retired: 332503 | Current PC: 0x80010d68
+  [SIM PROGRESS] Cycle: 700000 | Retired: 387655 | Current PC: 0x80010d7c
+  [SIM PROGRESS] Cycle: 800000 | Retired: 442779 | Current PC: 0x80010d84
+  [SIM PROGRESS] Cycle: 900000 | Retired: 497878 | Current PC: 0x80010d84
+  [SIM PROGRESS] Cycle: 1000000 | Retired: 553013 | Current PC: 0x80010d80
+  [SIM PROGRESS] Cycle: 1100000 | Retired: 608111 | Current PC: 0x80010a68
+  [SIM PROGRESS] Cycle: 1200000 | Retired: 663249 | Current PC: 0x80010d70
+Verifying computational correctness...
+#
+--- Performance Metrics ---
+  Kernel Cycles  :   [SIM PROGRESS] Cycle: 1300000 | Retired: 715835 | Current PC: 0x80010d90
+1138260
+  Retired Instrs : 626439
+  Core CPI       : 1.81
+  Core IPC       : 0.55
+==================================================
+>>> [PASS] EMBENCH KERNEL VERIFICATION PASSED! <<<
+#
+#
+>>> [PASS] Embench-IoT Benchmark Completed & Verified! <<<
+    Total Cycles: 1306326 | Instructions Retired: 719115 | Overall CPI: 1.82
+#
+** Note: $finish    : /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(149)
+   Time: 26126570 ns  Iteration: 1  Instance: /tb_core_embench
+Saving coverage database on exit...
+End time: 21:46:48 on Dec 14,2026, Elapsed time: 0:00:29
+Errors: 0, Warnings: 23
+
+[*] Compiling Embench kernel 'nettle-sha256' with GCC...
+[+] Kernel 'nettle-sha256' successfully compiled.
+[*] Running 'nettle-sha256' on riscv_cpu in QuestaSim...
+[simshim] coverage database: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/regression_logs/20261214_210026/coverage_db/questa/source.standard_core_tests.05_embench_iot__tb_core_embench_nettle-sha256__20261214_214649_2288611.ucdb
+Reading pref.tcl
+2023.4_5
+vsim -coverage -c -voptargs="+acc -suppress 10717" -do "coverage save -onexit /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/regression_logs/20261214_210026/coverage_db/questa/source.standard_core_tests.05_embench_iot__tb_core_embench_nettle-sha256__20261214_214649_2288611.ucdb; run -all; quit -f" work.tb_core_embench "+HEX=/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/build/nettle-sha256.hex" work.cov_bind_core
+Start time: 21:46:49 on Dec 14,2026
+** Warning: (vopt-10587) Some optimizations are turned off because the +acc switch is in effect. This will cause your simulation to run slowly. Please use -access/-debug to maintain needed visibility.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2685) [TFMPC] - Too few port connections for 'dut'.  Expected 50, found 29.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_flush_flags'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_stall_flags'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_instret_cnt'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_cycle_cnt'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mscratch'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mip'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mie'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mtvec'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mepc'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mtval'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mcause'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mstatus'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_TrapValM'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_TrapCauseM'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_InstrD'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_InstrM'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_PCM'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_PCE'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_PCD'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_rf_rdata'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_rf_raddr'.
+** Note: (vsim-12126) Error and warning message counts have been restored: Errors=0, Warnings=23.
+//  Questa Sim-64
+//  Version 2023.4_5 linux_x86_64 Jun 12 2025
+//
+//  Copyright 1991-2025 Mentor Graphics Corporation
+//  All Rights Reserved.
+//
+//  QuestaSim and its associated documentation contain trade
+//  secrets and commercial or financial information that are the property of
+//  Mentor Graphics Corporation and are privileged, confidential,
+//  and exempt from disclosure under the Freedom of Information Act,
+//  5 U.S.C. Section 552. Furthermore, this information
+//  is prohibited from disclosure under the Trade Secrets Act,
+//  18 U.S.C. Section 1905.
+//
+coverage save -onexit /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/regression_logs/20261214_210026/coverage_db/questa/source.standard_core_tests.05_embench_iot__tb_core_embench_nettle-sha256__20261214_214649_2288611.ucdb
+ run -all
+#
+==================================================
+     Embench-IoT Algorithmic Benchmark (RV32I)
+==================================================
+Target Core  : Pure riscv_cpu Core (Core Only)
+Bus Protocol : AMBA 3 AHB-Lite Synchronous RAM
+Initializing kernel data structures...
+Executing benchmark kernel...
+Verifying computational correctness...
+#
+--- Performance Metrics ---
+  Kernel Cycles  : 11076
+  Retired Instrs : 8538
+  Core CPI       : 1.29
+  Core IPC       : 0.77
+==================================================
+>>> [PASS] EMBENCH KERNEL VERIFICATION PASSED! <<<
+#
+#
+>>> [PASS] Embench-IoT Benchmark Completed & Verified! <<<
+    Total Cycles: 21594 | Instructions Retired: 13532 | Overall CPI: 1.60
+#
+** Note: $finish    : /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(149)
+   Time: 431930 ns  Iteration: 1  Instance: /tb_core_embench
+Saving coverage database on exit...
+End time: 21:46:52 on Dec 14,2026, Elapsed time: 0:00:03
+Errors: 0, Warnings: 23
+
+[*] Compiling Embench kernel 'edn' with GCC...
+[+] Kernel 'edn' successfully compiled.
+[*] Running 'edn' on riscv_cpu in QuestaSim...
+[simshim] coverage database: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/regression_logs/20261214_210026/coverage_db/questa/source.standard_core_tests.05_embench_iot__tb_core_embench_edn__20261214_214653_2288775.ucdb
+Reading pref.tcl
+2023.4_5
+vsim -coverage -c -voptargs="+acc -suppress 10717" -do "coverage save -onexit /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/regression_logs/20261214_210026/coverage_db/questa/source.standard_core_tests.05_embench_iot__tb_core_embench_edn__20261214_214653_2288775.ucdb; run -all; quit -f" work.tb_core_embench "+HEX=/home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/build/edn.hex" work.cov_bind_core
+Start time: 21:46:54 on Dec 14,2026
+** Warning: (vopt-10587) Some optimizations are turned off because the +acc switch is in effect. This will cause your simulation to run slowly. Please use -access/-debug to maintain needed visibility.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2685) [TFMPC] - Too few port connections for 'dut'.  Expected 50, found 29.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_flush_flags'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_stall_flags'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_instret_cnt'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_cycle_cnt'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mscratch'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mip'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mie'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mtvec'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mepc'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mtval'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mcause'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_mstatus'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_TrapValM'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_TrapCauseM'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_InstrD'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_InstrM'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_PCM'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_PCE'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_PCD'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_rf_rdata'.
+** Warning: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(35): (vopt-2718) [TFMPC] - Missing connection for port 'dbg_rf_raddr'.
+** Note: (vsim-12126) Error and warning message counts have been restored: Errors=0, Warnings=23.
+//  Questa Sim-64
+//  Version 2023.4_5 linux_x86_64 Jun 12 2025
+//
+//  Copyright 1991-2025 Mentor Graphics Corporation
+//  All Rights Reserved.
+//
+//  QuestaSim and its associated documentation contain trade
+//  secrets and commercial or financial information that are the property of
+//  Mentor Graphics Corporation and are privileged, confidential,
+//  and exempt from disclosure under the Freedom of Information Act,
+//  5 U.S.C. Section 552. Furthermore, this information
+//  is prohibited from disclosure under the Trade Secrets Act,
+//  18 U.S.C. Section 1905.
+//
+coverage save -onexit /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/regression_logs/20261214_210026/coverage_db/questa/source.standard_core_tests.05_embench_iot__tb_core_embench_edn__20261214_214653_2288775.ucdb
+ run -all
+#
+==================================================
+     Embench-IoT Algorithmic Benchmark (RV32I)
+==================================================
+Target Core  : Pure riscv_cpu Core (Core Only)
+Bus Protocol : AMBA 3 AHB-Lite Synchronous RAM
+Initializing kernel data structures...
+Executing benchmark kernel...
+  [SIM PROGRESS] Cycle: 100000 | Retired: 54905 | Current PC: 0x80011614
+  [SIM PROGRESS] Cycle: 200000 | Retired: 110464 | Current PC: 0x80011614
+  [SIM PROGRESS] Cycle: 300000 | Retired: 166017 | Current PC: 0x80011614
+  [SIM PROGRESS] Cycle: 400000 | Retired: 221587 | Current PC: 0x80011618
+  [SIM PROGRESS] Cycle: 500000 | Retired: 277132 | Current PC: 0x80011618
+  [SIM PROGRESS] Cycle: 600000 | Retired: 332689 | Current PC: 0x80011618
+  [SIM PROGRESS] Cycle: 700000 | Retired: 388784 | Current PC: 0x80011628
+  [SIM PROGRESS] Cycle: 800000 | Retired: 446191 | Current PC: 0x8001161c
+  [SIM PROGRESS] Cycle: 900000 | Retired: 503597 | Current PC: 0x8001160c
+  [SIM PROGRESS] Cycle: 1000000 | Retired: 561031 | Current PC: 0x80011610
+  [SIM PROGRESS] Cycle: 1100000 | Retired: 618450 | Current PC: 0x80011618
+  [SIM PROGRESS] Cycle: 1200000 | Retired: 675865 | Current PC: 0x80011624
+  [SIM PROGRESS] Cycle: 1300000 | Retired: 733261 | Current PC: 0x8001162c
+  [SIM PROGRESS] Cycle: 1400000 | Retired: 791431 | Current PC: 0x8001161c
+  [SIM PROGRESS] Cycle: 1500000 | Retired: 849517 | Current PC: 0x80011610
+Verifying computational correctness...
+#
+--- Performance Metrics ---
+  Kernel Cycles  : 1501053
+  Retired Instrs : 850732
+  Core CPI       : 1.76
+  Core IPC       : 0.56
+==================================================
+>>> [PASS] EMBENCH KERNEL VERIFICATION PASSED! <<<
+#
+#
+>>> [PASS] Embench-IoT Benchmark Completed & Verified! <<<
+    Total Cycles: 1529042 | Instructions Retired: 863987 | Overall CPI: 1.77
+#
+** Note: $finish    : /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/source/standard_core_tests/05_embench_iot/tb_core_embench.sv(149)
+   Time: 30580890 ns  Iteration: 1  Instance: /tb_core_embench
+Saving coverage database on exit...
+End time: 21:47:26 on Dec 14,2026, Elapsed time: 0:00:32
+Errors: 0, Warnings: 23
+
+------------------------------------------------------------------
+ EMBENCH-IOT RESULTS: 4 PASSED, 0 FAILED (Total: 4)
+------------------------------------------------------------------
+>>> ALL EMBENCH-IOT KERNELS PASSED AND VERIFIED! <<<
+

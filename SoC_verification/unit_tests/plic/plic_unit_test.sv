@@ -64,6 +64,7 @@ class plic_unit_test extends uvm_test;
         // ---------------------------------------------------------------------
         `uvm_info("TEST", "--- Phase 2: Interrupt Masking Test ---", UVM_LOW)
         // Assert GPIOIntr while enables = 0
+        @(negedge tb_plic_unit.clk);
         env.irq_vif.gpio_intr = 1'b1;
         #40;
         if (env.irq_vif.mext_int !== 1'b0) begin
@@ -92,6 +93,7 @@ class plic_unit_test extends uvm_test;
         apb_seq.read_check(PLIC_CLAIM, 32'd2, 32'h7, "Claimed Interrupt ID == 2 (GPIO)");
 
         // Deassert GPIOIntr
+        @(negedge tb_plic_unit.clk);
         env.irq_vif.gpio_intr = 1'b0;
         #40;
         if (env.irq_vif.mext_int !== 1'b0) begin
@@ -111,6 +113,7 @@ class plic_unit_test extends uvm_test;
         apb_seq.write(PLIC_PRIORITY_SRC2, 32'd5);
 
         // Assert both UART and GPIO interrupts simultaneously
+        @(negedge tb_plic_unit.clk);
         env.irq_vif.uart_intr = 1'b1;
         env.irq_vif.gpio_intr = 1'b1;
         #40;
@@ -152,6 +155,7 @@ class plic_unit_test extends uvm_test;
         end
 
         // Clean up
+        @(negedge tb_plic_unit.clk);
         env.irq_vif.uart_intr = 1'b0;
         env.irq_vif.gpio_intr = 1'b0;
         #40;
@@ -161,10 +165,12 @@ class plic_unit_test extends uvm_test;
         // ---------------------------------------------------------------------
         `uvm_info("TEST", "--- Phase 6: 3-Source Arbitration, SPI Win, and Tie-Breaking ---", UVM_LOW)
         // 6a: Fresh rising transition with UART(6) > GPIO(5) -> <uart, two>
+        @(negedge tb_plic_unit.clk);
         env.irq_vif.uart_intr = 1'b1;
         env.irq_vif.gpio_intr = 1'b1;
         #40;
         apb_seq.read_check(PLIC_CLAIM, 32'd1, 32'h7, "2-source winner: UART (prio 6 > 5)");
+        @(negedge tb_plic_unit.clk);
         env.irq_vif.uart_intr = 1'b0;
         env.irq_vif.gpio_intr = 1'b0;
         #40;
@@ -175,6 +181,7 @@ class plic_unit_test extends uvm_test;
         apb_seq.write(PLIC_PRIORITY_SRC1, 32'd2);
         apb_seq.write(PLIC_PRIORITY_SRC2, 32'd4);
         apb_seq.write(PLIC_PRIORITY_SRC3, 32'd7);
+        @(negedge tb_plic_unit.clk);
         env.irq_vif.uart_intr = 1'b1;
         env.irq_vif.gpio_intr = 1'b1;
         env.irq_vif.spi_intr  = 1'b1;
@@ -182,6 +189,7 @@ class plic_unit_test extends uvm_test;
         apb_seq.read_check(PLIC_CLAIM, 32'd3, 32'h7, "3-source winner: SPI (prio 7)");
 
         // Clear all, then equal-priority tie: SRC1=3, SRC2=3, SRC3=3 -> lowest ID (UART=1) wins
+        @(negedge tb_plic_unit.clk);
         env.irq_vif.uart_intr = 1'b0;
         env.irq_vif.gpio_intr = 1'b0;
         env.irq_vif.spi_intr  = 1'b0;
@@ -189,12 +197,14 @@ class plic_unit_test extends uvm_test;
         apb_seq.write(PLIC_PRIORITY_SRC1, 32'd3);
         apb_seq.write(PLIC_PRIORITY_SRC2, 32'd3);
         apb_seq.write(PLIC_PRIORITY_SRC3, 32'd3);
+        @(negedge tb_plic_unit.clk);
         env.irq_vif.uart_intr = 1'b1;
         env.irq_vif.gpio_intr = 1'b1;
         env.irq_vif.spi_intr  = 1'b1;
         #40;
         apb_seq.read_check(PLIC_CLAIM, 32'd1, 32'h7, "Tie-break lowest ID: UART (id 1)");
 
+        @(negedge tb_plic_unit.clk);
         env.irq_vif.uart_intr = 1'b0;
         env.irq_vif.gpio_intr = 1'b0;
         env.irq_vif.spi_intr  = 1'b0;

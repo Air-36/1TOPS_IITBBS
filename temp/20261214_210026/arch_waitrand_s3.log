@@ -1,0 +1,62 @@
+[*] Random wait states, seed 3
+==================================================================
+ RISC-V International Architecture Tests (CPU Core Only vs Spike)
+==================================================================
+[*] gcc:        /home/23EC01043/tools/xpack-riscv-none-elf-gcc-15.2.0-1/bin/riscv-none-elf-gcc
+[*] spike:      /tools/spike/bin/spike
+[*] vsim:       /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/scripts/simshim/vsim
+[*] arch tests: /home/23EC01043/Desktop/1TOPS/1TOPS_IITBBS/tools/riscv-arch-test
+[*] Compiling riscv_cpu RTL and testbench fresh in QuestaSim...
+[+] RTL Compilation successful.
+
+  [PASS] add-01               (Signature match: 592 words)
+  [PASS] addi-01              (Signature match: 564 words)
+  [PASS] and-01               (Signature match: 588 words)
+  [PASS] andi-01              (Signature match: 564 words)
+  [PASS] or-01                (Signature match: 592 words)
+  [PASS] ori-01               (Signature match: 564 words)
+  [PASS] xor-01               (Signature match: 592 words)
+  [PASS] xori-01              (Signature match: 568 words)
+  [PASS] sll-01               (Signature match: 92 words)
+  [PASS] slli-01              (Signature match: 92 words)
+  [PASS] srl-01               (Signature match: 96 words)
+  [PASS] srli-01              (Signature match: 92 words)
+  [PASS] sra-01               (Signature match: 92 words)
+  [PASS] srai-01              (Signature match: 92 words)
+  [PASS] slt-01               (Signature match: 588 words)
+  [PASS] slti-01              (Signature match: 564 words)
+  [PASS] sltu-01              (Signature match: 724 words)
+  [PASS] sltiu-01             (Signature match: 704 words)
+  [PASS] sub-01               (Signature match: 596 words)
+  [PASS] lui-01               (Signature match: 68 words)
+  [PASS] auipc-01             (Signature match: 68 words)
+  [PASS] beq-01               (Signature match: 588 words)
+  [PASS] bne-01               (Signature match: 588 words)
+  [PASS] blt-01               (Signature match: 584 words)
+  [PASS] bge-01               (Signature match: 592 words)
+  [PASS] bltu-01              (Signature match: 728 words)
+  [PASS] bgeu-01              (Signature match: 728 words)
+  [PASS] jal-01               (Signature match: 36 words)
+  [PASS] jalr-01              (Signature match: 36 words)
+  [PASS] lw-align-01          (Signature match: 36 words)
+  [PASS] lh-align-01          (Signature match: 36 words)
+  [PASS] lhu-align-01         (Signature match: 36 words)
+  [PASS] lb-align-01          (Signature match: 36 words)
+  [PASS] lbu-align-01         (Signature match: 36 words)
+  [PASS] sw-align-01          (Signature match: 72 words)
+  [PASS] sh-align-01          (Signature match: 76 words)
+  [PASS] sb-align-01          (Signature match: 72 words)
+  [PASS] ecall                (Signature match: 8 words)
+  [PASS] ebreak               (Signature match: 8 words)
+  [PASS] Zicsr-csrrw-00       (Signature match: 15236 words)
+  [PASS] Zicsr-csrrs-00       (Signature match: 15236 words)
+  [PASS] Zicsr-csrrc-00       (Signature match: 15236 words)
+  [PASS] Zicsr-csrrwi-00      (Signature match: 15148 words)
+  [PASS] Zicsr-csrrsi-00      (Signature match: 15148 words)
+  [PASS] Zicsr-csrrci-00      (Signature match: 15148 words)
+
+------------------------------------------------------------------
+ ARCHITECTURE TEST RESULTS: 45 PASSED, 0 FAILED (Total: 45)
+------------------------------------------------------------------
+>>> ALL CPU CORE ARCHITECTURAL COMPLIANCE TESTS PASSED! <<<
+
