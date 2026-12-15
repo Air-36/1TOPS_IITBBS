@@ -1,0 +1,57 @@
+make: Entering directory '/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/core_verification'
+QuestaSim-64 vlog 2023.4_5 Compiler 2025.06 Jun 12 2025
+Start time: 00:45:35 on Dec 15,2026
+vlog -sv -timescale 1ns/1ps "+incdir+env" "+incdir+/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/unit_verification/common" /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/unit_verification/common/ahb_if.sv /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/unit_verification/common/ahb_vip_pkg.sv /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/unit_verification/common/ahb_master_checker.sv /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/adder.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/ahbinterface.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/alu.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/alu_decoder.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/branching_unit.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/controller.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/csr_file.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/datapath.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/ebu.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/hazard.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/imm_extend.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/main_decoder.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/mux2.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/mux3.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/mux5.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/pl_reg_de.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/pl_reg_em.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/pl_reg_fd.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/pl_reg_mw.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/priv_decoder.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/reg_file.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/reset_ff.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/subword_unit.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/components/trap_unit.v /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/source/main/riscv_cpu.v tb/core_ifs.sv env/core_env_pkg.sv tb/core_tb_top.sv 
+-- Compiling interface ahb_if
+-- Compiling package ahb_vip_pkg
+-- Importing package mtiUvm.uvm_pkg (uvm-1.1d Built-in)
+** Note: (vlog-2286) /home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/unit_verification/common/ahb_vip_pkg.sv(21): Using implicit +incdir+/cad/mentor/questa_sim-2023.4_5/questasim/uvm-1.1d/../verilog_src/uvm-1.1d/src from import uvm_pkg
+-- Compiling module ahb_master_checker
+-- Compiling module adder
+-- Compiling module ahbinterface
+-- Compiling module alu
+-- Compiling module alu_decoder
+-- Compiling module branching_unit
+-- Compiling module controller
+-- Compiling module csr_file
+-- Compiling module datapath
+-- Compiling module ebu
+-- Compiling module hazard
+-- Compiling module imm_extend
+-- Compiling module main_decoder
+-- Compiling module mux2
+-- Compiling module mux3
+-- Compiling module mux5
+-- Compiling module pl_reg_de
+-- Compiling module pl_reg_em
+-- Compiling module pl_reg_fd
+-- Compiling module pl_reg_mw
+-- Compiling module priv_decoder
+-- Compiling module reg_file
+-- Compiling module reset_ff
+-- Compiling module subword_unit
+-- Compiling module trap_unit
+-- Compiling module riscv_cpu
+-- Compiling interface core_ctl_if
+-- Compiling interface core_irq_if
+-- Compiling interface core_probe_if
+-- Compiling package core_env_pkg
+-- Importing package ahb_vip_pkg
+** Error: (vlog-13069) ** while parsing file included at env/core_env_pkg.sv(15)
+** at env/prog_gen.svh(880): near "dist": syntax error, unexpected "SystemVerilog keyword 'dist'", expecting IDENTIFIER or TYPE_IDENTIFIER or NETTYPE_IDENTIFIER.
+** Error: (vlog-13069) ** while parsing file included at env/core_env_pkg.sv(15)
+** at env/prog_gen.svh(889): near "dist": syntax error, unexpected "SystemVerilog keyword 'dist'".
+** Error: ** while parsing file included at env/core_env_pkg.sv(15)
+** at env/prog_gen.svh(909): (vlog-2730) Undefined variable: 'pre'.
+** Error: (vlog-13069) ** while parsing file included at env/core_env_pkg.sv(15)
+** at env/prog_gen.svh(914): near "dist": syntax error, unexpected "SystemVerilog keyword 'dist'".
+** Error: (vlog-13069) ** while parsing file included at env/core_env_pkg.sv(15)
+** at env/prog_gen.svh(923): near "dist": syntax error, unexpected "SystemVerilog keyword 'dist'".
+** Error: (vlog-13069) ** while parsing file included at env/core_env_pkg.sv(15)
+** at env/prog_gen.svh(967): near "dist": syntax error, unexpected "SystemVerilog keyword 'dist'".
+-- Compiling module core_tb_top
+** Error: tb/core_tb_top.sv(19): (vlog-13006) Could not find the package (core_env_pkg).  Design read will continue, but expect a cascade of errors after this failure.  Furthermore if you experience a vopt-7 error immediately before this error then please check the package names or the library search paths on the command line.
+End time: 00:45:35 on Dec 15,2026, Elapsed time: 0:00:00
+Errors: 7, Warnings: 0
+make: *** [Makefile:39: compile] Error 1
+make: Leaving directory '/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/core_verification'

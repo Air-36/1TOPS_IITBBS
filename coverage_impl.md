@@ -123,6 +123,29 @@ The workbook asks for the base ISA only. The models were extended to every featu
 
 **Not goals added (with reason):** FT1248 divider 0–1 (the suite-06 FT232H model cannot follow a 2-cycle SCLK); a UART byte landing on a full 16-byte RX FIFO in `riscv_debugger_top` (the ADP drains it faster than the link fills it); 0x00 / 0xFF sent by the debugger UART (the ADP sends text); JAL offsets beyond ±2 KiB classes (the ±1 MiB limit is outside the 32 KiB IRAM).
 
+### 3.2 Extension of 2026-12-15: core coverage review (section 14 of core_cov)
+
+Review of `core_cov` against everything the core can do. The new covergroups, with checks
+where noted, are listed in `core_verification/README.md` section 3:
+* compare / branch operand relations (checked);
+* ALU result corners;
+* forwarding priority / x0 / non-writing stage (checked);
+* producer × operand × consumer use stalls, and no-stall cases (checked);
+* redirects meeting stalls, and wrong-path classes;
+* trap squash in E;
+* CSR read-after-write;
+* instruction pairs;
+* store→load;
+* interrupt latency;
+* reset while busy;
+* WFI masked;
+* wrong-path fetch ERROR.
+
+The stimulus for them is the core-level UVM environment `core_verification/`
+(configuration A: single-cycle memory; configuration B: wait states, ERROR, interrupts,
+resets, freezes). New unit benches are in `unit_verification/` (12 units, including
+`ahbinterface` and the IFU / LSU / EBU cluster). Waivers W-C1 and W-C2 are in section 6.
+
 ## 4. Reference checks inside the models (D-5)
 
 A failing check is reported with `$error("[FCOV CHECK] …")`, which fails the run (both simulators; `check_sim_log.sh` sees it), and the event is **not** sampled. Consequence: **a `COV=1` run can fail where the same `COV=0` run passes. This is intended (D-7).**
@@ -196,7 +219,8 @@ Observations (no functional error, listed for completeness):
 
 | ID | Scope | Item | Why unreachable | Tool exclusion |
 |---|---|---|---|---|
-| — | — | — | (none yet) | — |
+| W-C1 | core_cov | `cg_fwd cp_prod_m` bin `P_LINK` (and `P_LINK` in `cg_fwd_w`) | A JAL / JALR redirects in E; the next instruction that executes is its target, which reaches E two cycles later, when the jump is past W. The link value reaches the target through the register file only (`cg_rf_bypass`). Stalls only delay the target. | none: corrected in the model as `ignore_bins` (2026-12-15); section 14 raises an error if a link value is ever forwarded |
+| W-C2 | core_cov | `cg_ebu cp_replay`, `cp_lsu_win` | Inside the core the LSU's request cycle is an LSU stall (`ahbinterface` BusStall = Req & IDLE) and `hazard.v` stalls the IFU on it, so the IFU never requests together with a fresh LSU request: no contention, no IFU replay. The replay path is verified in `unit_verification/memcluster` (decoupled clients); its coupled mode checks the claim. | none: corrected in the model as `ignore_bins` (2026-12-15); section 14 raises an error if it happens |
 
 **Expected U candidates, to be confirmed against the first report and NOT excluded now:**
 * **Constant outputs:**

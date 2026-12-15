@@ -5,7 +5,7 @@
 #   make regress                       (from the repository root) or  scripts/regress.sh
 #
 # Options (environment variables):
-#   SETS="unit suites random std uvm"     groups to run (default: all five)
+#   SETS="unit core suites random std uvm" groups to run (default: all six)
 #   SEEDS="1 2 3"                         seeds for the unit benches and the 5.6 sweeps
 #   LONG=1                                also run the 10 M-cycle UVM long runs (6.18)
 #   ONLY="suite02 uvm"                    run only the steps whose name contains a word
@@ -27,7 +27,7 @@
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO" || exit 2
 
-SETS="${SETS:-unit suites random std uvm}"   # not GROUPS: that name is a bash built-in array
+SETS="${SETS:-unit core suites random std uvm}"   # not GROUPS: that name is a bash built-in array
 SEEDS="${SEEDS:-1 2 3}"
 LONG="${LONG:-0}"
 STAMP="$(date +%Y%m%d_%H%M%S)"
@@ -42,6 +42,9 @@ add() { STEPS+=("$1|$2|$3"); }
 
 # --- unit (4.9) ---------------------------------------------------------------
 add unit   unit_uvm            "make -k -C unit_verification SEEDS='$SEEDS'"
+# --- core level: riscv_cpu against the reference model (core_verification) -------
+add core   core_config_a       "make -C core_verification config_a SEEDS='$SEEDS'"
+add core   core_config_b       "make -C core_verification config_b SEEDS='$SEEDS'"
 # --- directed / self-checking suites (source/final_tests) ---------------------
 add suites suite01_core_modules "make -C source/final_tests/01_core_modules test_all"
 add suites suite02_pipeline     "make -C source/final_tests/02_pipeline_hazard_stress test_all"
