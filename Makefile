@@ -36,20 +36,20 @@ help:
 # 0. One-command regression (checklist 0.7): scripts/regress.sh, summary in
 #    regression_logs/<date_time>/regress_summary.txt, non-zero exit on any failure
 regress:
-	@bash scripts/regress.sh
+	@bash rtl_verification/scripts/regress.sh
 
 regress_list:
-	@LIST=1 bash scripts/regress.sh
+	@LIST=1 bash rtl_verification/scripts/regress.sh
 
-# Coverage (coverage_impl.md): any flow run with COV=1 (and SIM=questa|vcs) writes its
-# databases to COV_DIR (default coverage_db/); cov_report merges and reports them per
-# checklist item. make regress COV=1 keeps its own databases under regression_logs/.
+# Coverage (rtl_verification/coverage/coverage_impl.md): any flow run with COV=1 (and SIM=questa|vcs) writes its
+# databases to COV_DIR (default rtl_verification/coverage_db/); cov_report merges and reports them per
+# checklist item. make regress COV=1 keeps its own databases under rtl_verification/regression_logs/.
 SIM ?= questa
 cov_report:
-	@python3 scripts/cov_report.py --sim $(SIM) $(if $(COV_DIR),--cov-dir $(COV_DIR))
+	@python3 rtl_verification/scripts/cov_report.py --sim $(SIM) $(if $(COV_DIR),--cov-dir $(COV_DIR))
 
 cov_clean:
-	rm -rf coverage_db
+	rm -rf rtl_verification/coverage_db
 
 # 1. Bare-metal Software Compilation
 software:
@@ -59,36 +59,36 @@ software:
 
 # 2. Complete 7-Subsystem Verification Suites
 test_all:
-	@$(MAKE) -C source/final_tests test_all
+	@$(MAKE) -C rtl_verification/final_tests test_all
 
 test_subsystems: test_all
 
 test_01_core_modules:
-	@$(MAKE) -C source/final_tests test_01_core_modules
+	@$(MAKE) -C rtl_verification/final_tests test_01_core_modules
 
 test_02_pipeline_hazard:
-	@$(MAKE) -C source/final_tests test_02_pipeline_hazard
+	@$(MAKE) -C rtl_verification/final_tests test_02_pipeline_hazard
 
 test_03_cpu_core_arch:
-	@$(MAKE) -C source/final_tests test_03_cpu_core_arch
+	@$(MAKE) -C rtl_verification/final_tests test_03_cpu_core_arch
 
 test_04_bus_fabric:
-	@$(MAKE) -C source/final_tests test_04_bus_fabric
+	@$(MAKE) -C rtl_verification/final_tests test_04_bus_fabric
 
 test_05_peripherals:
-	@$(MAKE) -C source/final_tests test_05_peripherals
+	@$(MAKE) -C rtl_verification/final_tests test_05_peripherals
 
 test_06_debugger:
-	@$(MAKE) -C source/final_tests test_06_debugger
+	@$(MAKE) -C rtl_verification/final_tests test_06_debugger
 
 test_07_benchmarks:
-	@$(MAKE) -C source/final_tests test_07_benchmarks
+	@$(MAKE) -C rtl_verification/final_tests test_07_benchmarks
 
 # 3. Clean
 clean:
 	@if [ -d software ]; then $(MAKE) -C software clean; fi
-	@if [ -d source/final_tests ]; then $(MAKE) -C source/final_tests clean; fi
-	@for d in source/standard_core_tests/*/; do \
+	@if [ -d rtl_verification/final_tests ]; then $(MAKE) -C rtl_verification/final_tests clean; fi
+	@for d in rtl_verification/standard_core_tests/*/; do \
 		if [ -f "$${d}Makefile" ]; then $(MAKE) -C "$$d" clean; fi \
 	done
 	@rm -rf fpga/build/vivado_project fpga/build/*.log fpga/build/*.jou fpga/build/.Xil fpga/build/xsim.dir
