@@ -16,6 +16,8 @@ module ram_ahb #(
     input  logic [1:0]          HTRANS,
     input  logic [XLEN-1:0]     HWDATA,
     input  logic [XLEN/8-1:0]   HWSTRB,
+    input  logic                scan_en_i,
+    input  logic                test_mode_i,
     output logic [XLEN-1:0]     HREADRam,
     output logic                HRESPRam,
     output logic                HREADYRam
@@ -72,15 +74,18 @@ module ram_ahb #(
         {8{~HWSTRB[0]}}
     };
 
+    wire [XLEN-1:0] sram_q;
+    wire            mem_wr_en = memwriteD & ~scan_en_i & ~test_mode_i;
+
     // TSMC 32 KB single-port SRAM hard macro
     TS1N28HPCPHVTB8192X32M8SWBASO u_sram (
         .CLK   (HCLK),
         .CEB   (1'b0),
-        .WEB   (~memwriteD),
+        .WEB   (~mem_wr_en),
         .A     (ram_word_addr),
         .D     (HWDATA),
         .BWEB  (bit_write_mask),
-        .Q     (HREADRam),
+        .Q     (sram_q),
 
         .SLP   (1'b0),
         .SD    (1'b0),
@@ -93,6 +98,21 @@ module ram_ahb #(
         .DM    (32'b0),
         .BWEBM (32'hFFFFFFFF)
     );
+
+    // ATPG / Scan bypass & observability shadow register for hard ASIC SRAM macro
+    logic [XLEN-1:0] dft_bypass_q;
+    wire  [XLEN-1:0] dft_obs_word = HWDATA ^
+                                    {{(XLEN - 13){1'b0}}, ram_word_addr} ^
+                                    {{(XLEN - 8){1'b0}}, memread, memwriteD, HSELRam, HREADY, HWSTRB};
+
+    always_ff @(posedge HCLK or negedge HRESETn) begin
+        if (!HRESETn)
+            dft_bypass_q <= '0;
+        else if (test_mode_i)
+            dft_bypass_q <= dft_obs_word;
+    end
+
+    assign HREADRam = test_mode_i ? dft_bypass_q : sram_q;
 
     // Preserve original optional latency logic
     generate

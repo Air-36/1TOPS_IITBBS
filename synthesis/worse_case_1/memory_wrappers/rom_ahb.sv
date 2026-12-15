@@ -11,6 +11,7 @@ module rom_ahb #(
     input  logic [PA_BITS-1:0]  HADDR,
     input  logic                HREADY,
     input  logic [1:0]          HTRANS,
+    input  logic                test_mode_i,
     output logic [XLEN-1:0]     HREADRom,
     output logic                HRESPRom,
     output logic                HREADYRom
@@ -23,9 +24,9 @@ module rom_ahb #(
     // ROM word address: 1024 x 32 bits
     wire [9:0] word_addr = HADDR[11:2];
 
-    // Valid AHB ROM transaction
+    // Valid AHB ROM transaction (disabled during ATPG macro-bypass mode)
     wire rom_read_en =
-        HRESETn & HSELRom & HREADY & HTRANS[1];
+        HRESETn & HSELRom & HREADY & HTRANS[1] & ~test_mode_i;
 
     wire [31:0] rom_q;
 
@@ -39,7 +40,18 @@ module rom_ahb #(
             rom_valid <= 1'b1;
     end
 
-    assign HREADRom = rom_valid ? rom_q : 32'b0;
+    // ATPG / Scan bypass & observability shadow register for hard ASIC ROM macro
+    logic [XLEN-1:0] dft_bypass_q;
+    wire  [XLEN-1:0] dft_obs_word = {{(XLEN - 13){1'b0}}, HSELRom, HREADY, HTRANS[1], word_addr};
+
+    always_ff @(posedge HCLK or negedge HRESETn) begin
+        if (!HRESETn)
+            dft_bypass_q <= '0;
+        else if (test_mode_i)
+            dft_bypass_q <= dft_obs_word;
+    end
+
+    assign HREADRom = test_mode_i ? dft_bypass_q : (rom_valid ? rom_q : 32'b0);
 
     // TSMC 4 KB programmed boot ROM
     TS3N28HPCPA1024X32M16FBS u_rom (

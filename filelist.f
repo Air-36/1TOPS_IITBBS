@@ -70,5 +70,6 @@ source/uncore/uncore.sv
 // 5. Added accelerator filelist
 -f rconvcotm/Flist/rtl.f
 
-// 6. SoC Top-Level (source/main/soc/); the accelerator socket at 0x3000_0000 is empty
+// 6. SoC Top-Level (source/main/soc/)
 source/main/soc/riscv_soc_ahb.v
+source/main/soc/riscv_soc_asic.v

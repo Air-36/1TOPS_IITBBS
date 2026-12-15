@@ -12,7 +12,7 @@ mkdir -p runs/logs
 # Unique timestamp
 RUN_ID=$(date +%Y%m%d_%H%M%S)
 
-export FREQ_MHZ="${FREQ_MHZ:-100}"
+export FREQ_MHZ="${FREQ_MHZ:-400}"
 
 LOG_PREFIX="runs/logs/genus_ss_${FREQ_MHZ}MHz_${RUN_ID}"
 

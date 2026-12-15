@@ -1,8 +1,8 @@
 # 1TOPS RISC-V SoC
-# Default target frequency: 100 MHz
+# Default target frequency: 400 MHz
 # Override using the FREQ_MHZ environment variable
 
-set FREQ_MHZ 100.0
+set FREQ_MHZ 400.0
 
 if {[info exists ::env(FREQ_MHZ)]} {
     set FREQ_MHZ $::env(FREQ_MHZ)
@@ -25,8 +25,12 @@ set_clock_transition 0.1 [get_clocks clk]
 set_clock_uncertainty 0.1 [get_clocks clk]
 set_clock_latency 0.05 [get_clocks clk]
 
+# JTAG TAP clock (10 MHz)
+create_clock -name tck -period 100.0 -waveform {0 50.0} [get_ports tck]
+set_clock_groups -asynchronous -group [get_clocks clk] -group [get_clocks tck]
+
 # Input constraints
-set all_in_no_clk [remove_from_collection [all_inputs] [get_ports clk]]
+set all_in_no_clk [remove_from_collection [all_inputs] [get_ports {clk tck}]]
 
 set_input_delay -max 1.0 -clock clk $all_in_no_clk
 set_input_delay -min 0.0 -clock clk $all_in_no_clk
@@ -39,6 +43,6 @@ set_output_delay -min 0.0 -clock clk [all_outputs]
 set_input_transition 0.1 $all_in_no_clk
 set_load 0.01 [all_outputs]
 
-# Static configuration pins
-set_false_path -from [get_ports {boot_mode dbg_sel}]
+# Static configuration & DFT pins
+set_false_path -from [get_ports {dbg_sel test_mode scan_enable trst_n}]
 

@@ -2,10 +2,10 @@
 # 1TOPS RISC-V SoC - Cadence Genus Synthesis
 # Technology : TSMC 28nm
 # Corner     : SS, 0.81V, 125C
-# Frequency  : 100 MHz
+# Frequency  : 400 MHz
 # ============================================================
 
-set TOP riscv_soc_ahb
+set TOP riscv_soc_asic
 
 set ROOT [file normalize [file join [file dirname [info script]] ..]]
 cd $ROOT
@@ -15,7 +15,7 @@ cd $ROOT
 # ------------------------------------------------------------
 
 set RUN_ID [clock format [clock seconds] -format "%Y%m%d_%H%M%S"]
-set FREQ_MHZ 100
+set FREQ_MHZ 400
 
 if {[info exists ::env(FREQ_MHZ)]} {
     set FREQ_MHZ $::env(FREQ_MHZ)
@@ -45,43 +45,71 @@ set_db library $LIB_FILES
 # 3. Read RTL file list
 # ------------------------------------------------------------
 
+set REPO_ROOT [file normalize [file join $ROOT ../..]]
 set RTL_FILES {}
 set INC_DIRS {}
+array set SEEN_BASENAME {}
 
-set fp [open rtl_files_asic.f r]
-
-while {[gets $fp line] >= 0} {
-
-    set line [string trim $line]
-
-    if {$line eq ""} {
-        continue
+proc resolve_flist_path {raw base_dir repo_root} {
+    set p1 [file normalize [file join $base_dir $raw]]
+    if {[file exists $p1]} {
+        return $p1
     }
-
-    if {[string match "#*" $line] ||
-        [string match "//*" $line]} {
-        continue
+    set p2 [file normalize [file join $repo_root $raw]]
+    if {[file exists $p2]} {
+        return $p2
     }
-
-    if {[string match "+incdir+*" $line]} {
-        lappend INC_DIRS \
-            [file normalize [string range $line 8 end]]
-        continue
-    }
-
-    if {[regexp {\.(v|sv)$} $line]} {
-
-        set rtl [file normalize $line]
-
-        if {![file exists $rtl]} {
-            error "Missing RTL file: $rtl"
-        }
-
-        lappend RTL_FILES $rtl
-    }
+    return $p1
 }
 
-close $fp
+proc parse_flist {flist_path repo_root rtl_var inc_var seen_var} {
+    upvar 1 $rtl_var rtl_files
+    upvar 1 $inc_var inc_dirs
+    upvar 1 $seen_var seen_base
+
+    set flist_abs [file normalize $flist_path]
+    if {![file exists $flist_abs]} {
+        error "Missing filelist: $flist_abs"
+    }
+    set base_dir [file dirname $flist_abs]
+    set fp [open $flist_abs r]
+
+    while {[gets $fp line] >= 0} {
+        set line [string trim $line]
+        if {$line eq "" || [string match "#*" $line] || [string match "//*" $line]} {
+            continue
+        }
+        if {[regexp {^-f\s+(.+)$} $line -> subfile]} {
+            set sub_abs [resolve_flist_path [string trim $subfile] $base_dir $repo_root]
+            parse_flist $sub_abs $repo_root rtl_files inc_dirs seen_base
+            continue
+        }
+        if {[string match "+incdir+*" $line]} {
+            set raw_dir [string range $line 8 end]
+            set inc_abs [resolve_flist_path $raw_dir $base_dir $repo_root]
+            if {[lsearch -exact $inc_dirs $inc_abs] < 0} {
+                lappend inc_dirs $inc_abs
+            }
+            continue
+        }
+        if {[regexp {\.(v|sv)$} $line]} {
+            set rtl [resolve_flist_path $line $base_dir $repo_root]
+            if {![file exists $rtl]} {
+                error "Missing RTL file: $rtl"
+            }
+            set bname [file tail $rtl]
+            if {[info exists seen_base($bname)]} {
+                puts "INFO: Skipping overridden RTL file: $rtl (using $seen_base($bname))"
+                continue
+            }
+            set seen_base($bname) $rtl
+            lappend rtl_files $rtl
+        }
+    }
+    close $fp
+}
+
+parse_flist rtl_files_asic.f $REPO_ROOT RTL_FILES INC_DIRS SEEN_BASENAME
 
 set_db init_hdl_search_path $INC_DIRS
 
@@ -103,6 +131,26 @@ check_design -unresolved \
 # ------------------------------------------------------------
 
 read_sdc constraints/soc.sdc
+
+# ------------------------------------------------------------
+# 5b. DFT & IEEE 1149.1 Boundary-Scan Setup
+# ------------------------------------------------------------
+
+# set_db dft_scan_style muxed_scan
+# set_db dft_prefix DFT_
+#
+# define_test_clock -name clk -domain clk [get_ports clk]
+# define_shift_enable -name scan_en -active high [get_ports scan_enable]
+# define_test_mode -name test_mode -active high [get_ports test_mode]
+#
+# # JTAG TAP ports for IEEE 1149.1 Boundary Scan
+# define_jtag_tap_port -type tck  -tck_period 100 tck
+# define_jtag_tap_port -type tms  tms
+# define_jtag_tap_port -type tdi  tdi
+# define_jtag_tap_port -type tdo  tdo
+# define_jtag_tap_port -type trst trst_n
+#
+# check_dft_rules > $OUT_DIR/reports/dft_rules.rpt
 
 # ------------------------------------------------------------
 # 6. Synthesis effort settings
@@ -135,6 +183,16 @@ report_area \
     > $OUT_DIR/reports/mapped_area.rpt
 
 # ------------------------------------------------------------
+# 8b. Insert Boundary Scan & Connect Scan Chains
+# ------------------------------------------------------------
+
+# insert_dft boundary_scan
+# connect_scan_chains -auto_create_chains
+#
+# report_scan_chains > $OUT_DIR/reports/scan_chains.rpt
+# check_dft_rules    > $OUT_DIR/reports/dft_rules_post_scan.rpt
+
+# ------------------------------------------------------------
 # 9. Final optimization
 # ------------------------------------------------------------
 
@@ -155,8 +213,11 @@ report_area -depth 100 \
 report_power \
     > $OUT_DIR/reports/power.rpt
 
-report_timing \
+report_timing -max_paths 10 \
     > $OUT_DIR/reports/timing.rpt
+
+report_timing -max_paths 10 -summary \
+    > $OUT_DIR/reports/timing_summary.rpt
 
 report_qor \
     > $OUT_DIR/reports/qor.rpt
@@ -176,6 +237,12 @@ write_hdl \
 
 write_sdc \
     > $OUT_DIR/netlist/soc_synth.sdc
+
+# write_scandef \
+#     > $OUT_DIR/netlist/soc_synth.scandef
+#
+# write_bsdl \
+#     > $OUT_DIR/netlist/soc_synth.bsdl
 
 puts "INFO: Synthesis flow completed."
 puts "INFO: All results saved in $OUT_DIR"

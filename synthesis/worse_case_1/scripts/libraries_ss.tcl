@@ -5,16 +5,14 @@
 # Temperature : 125 C
 # ============================================================
 
-set HOME_DIR $::env(HOME)
-
 # Standard-cell Liberty
-set STD_LIB "$HOME_DIR/tsmc_nldm/TSMCHOME/digital/Front_End/timing_power_noise/NLDM/tcbn28hpcplusbwp30p140_180a/tcbn28hpcplusbwp30p140ssg0p81v125c.lib"
+set STD_LIB "/pdks/tsmc28/Standard_Cell/core_cell_library/gate_length_30nm/9-track/tcbn28hpcplusbwp30p140_190a/TSMCHOME/digital/Front_End/timing_power_noise/NLDM/tcbn28hpcplusbwp30p140_180a/tcbn28hpcplusbwp30p140ssg0p81v125c.lib"
 
-# 32 KB SRAM Liberty
-set SRAM_LIB "$HOME_DIR/sram_32kb/ts1n28hpcphvtb8192x32m8swbaso_180a/NLDM/ts1n28hpcphvtb8192x32m8swbaso_180a_ssg0p81v125c.lib"
+# 32 KB SRAM Liberty (read only permission; anyone in server can use)
+set SRAM_LIB "/home/23EC01043/sram_32kb/ts1n28hpcphvtb8192x32m8swbaso_180a/NLDM/ts1n28hpcphvtb8192x32m8swbaso_180a_ssg0p81v125c.lib"
 
-# 4 KB Boot ROM Liberty
-set ROM_LIB "$HOME_DIR/rom_4kb_soc/ts3n28hpcpa1024x32m16fbs_130a/NLDM/ts3n28hpcpa1024x32m16fbs_130a_ssg0p81v125c.lib"
+# 4 KB Boot ROM Liberty (read only permission; anyone in server can use)
+set ROM_LIB "/home/23EC01043/rom_4kb_soc/ts3n28hpcpa1024x32m16fbs_130a/NLDM/ts3n28hpcpa1024x32m16fbs_130a_ssg0p81v125c.lib"
 
 # Allow users to override library paths without editing this script
 if {[info exists ::env(STD_LIB)]} {
