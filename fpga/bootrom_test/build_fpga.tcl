@@ -77,6 +77,7 @@ set patterns [list \
     [file join $source_dir "main" "*.v"] \
     [file join $source_dir "main" "soc" "*.v"] \
     [file join $source_dir "uncore" "*.sv"] \
+    [file join [file dirname $source_dir] "rconvcotm" "src" "*.v"] \
 ]
 
 set all_files {}
@@ -91,6 +92,9 @@ foreach pat $patterns {
     }
 }
 
+if {[llength [glob -nocomplain [file join [file dirname $source_dir] "rconvcotm" "src" "ahb_wrapper_rconvcotm.v"]]] == 0} {
+    error "rconvcotm accelerator RTL missing: run 'git submodule update --init rconvcotm' in the repository"
+}
 if {[llength $all_files] > 0} {
     add_files -norecurse -fileset sources_1 [lsort -unique $all_files]
 }

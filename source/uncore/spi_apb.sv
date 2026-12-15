@@ -20,14 +20,6 @@ module spi_apb #(
   output logic                SPICLK
 );
 
-  // spyglass disable_block W528
-  // SMD: Variable set but not read
-  // SJ: Reads, on purpose, input bits this module does not need, so they are not reported
-  //     as unused (W240); this wire itself is never read (W528, waived here). Unused bits:
-  //     PADDR[1:0]: all SPI registers are word registers.
-  wire unused_ok = &{1'b0, PADDR[1:0], 1'b0};
-  // spyglass enable_block W528
-
   // register map
   localparam SPI_SCKDIV =  8'h00;
   localparam SPI_SCKMODE = 8'h04;
@@ -194,9 +186,6 @@ module spi_apb #(
   assign ResetSCLKenable = Memwrite & (Entry == SPI_SCKDIV);
   assign FrameLength = Format[4:1];
 
-  // spyglass disable_block W391 bothedges
-  // SMD: Design unit uses both edges of clock
-  // SJ: SPI controller uses negative clock edge to generate half-cycle delayed shift/sample strobe alignment
   spi_controller controller(PCLK, PRESETn,
                             // Transmit Signals
                             TransmitStart, TransmitRegLoaded, ResetSCLKenable,
@@ -210,7 +199,6 @@ module spi_apb #(
                             Transmitting, InactiveState,
                             // Outputs
                             SPICLK);
-  // spyglass enable_block W391 bothedges
 
   // Transmit FIFO ---------------------------------------------------
 
@@ -278,8 +266,7 @@ module spi_apb #(
     .rempty(TransmitFIFOEmpty),
     // spyglass disable_block W287b
     // SMD: Instance output port is not connected
-    // SJ: spi_fifo is used twice; the TX FIFO uses rwatermark (TX interrupt) but not wwatermark,
-    //     the RX FIFO uses wwatermark. The port cannot be removed from the shared module.
+    // SJ: spi_fifo is used twice; the TX FIFO uses rwatermark, not wwatermark.
     .wwatermark(),
     // spyglass enable_block W287b
     .rwatermark(TransmitReadMark)
@@ -313,8 +300,7 @@ module spi_apb #(
     .rdata(ReceiveData[7:0]),
     // spyglass disable_block W287b
     // SMD: Instance output port is not connected
-    // SJ: spi_fifo is used twice; wfull is used by the TX FIFO (TXDATA full flag) but not by the
-    //     RX FIFO (a full RX FIFO drops nothing: the master only clocks when TX has data).
+    // SJ: spi_fifo is used twice; wfull is used by the TX FIFO, not the RX FIFO.
     .wfull(),
     // spyglass enable_block W287b
     .rempty(ReceiveFIFOEmpty),

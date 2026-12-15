@@ -36,16 +36,12 @@ module trap_unit #(parameter WIDTH = 32) (
     output [WIDTH-1:0] TrapVectorM       // Next PC address to jump to
 );
 
-    // spyglass disable_block W528
-    // SMD: Variable set but not read
-    // SJ: Reads, on purpose, input bits this module does not need, so they are not reported
-    //     as unused (W240); this wire itself is never read (W528, waived here). Unused bits:
-    //     the mstatus/mie/mip bits other than MIE, MPIE, MEIE/MTIE/MSIE and MEIP/MTIP/MSIP: this machine-mode-only core implements no other fields.
-    wire unused_ok = &{1'b0, mstatus[31:4], mstatus[2:0], mip[31:12], mie[31:12], 1'b0};
-    // spyglass enable_block W528
-
     // 1. Pending & Enabled Interrupts
-    wire [11:0] PendingInts = mip[11:0] & mie[11:0];
+    // R18c (2026-12-15): only the three implemented machine interrupts (MSI 3, MTI 7, MEI 11).
+    // Any other bit set in both mip and mie used to raise an interrupt with cause 0 (no cause
+    // matched). csr_file keeps those bits 0 today; the mask makes the trap unit safe on its own
+    // if more mip sources are added without extending the cause encoder below.
+    wire [11:0] PendingInts = mip[11:0] & mie[11:0] & 12'h888;
     // R12: InterruptM / IntPendingM are internal (were unconnected outputs); the testbenches
     // read them hierarchically (tu.InterruptM).
     wire InterruptM, IntPendingM;

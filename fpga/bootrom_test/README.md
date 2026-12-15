@@ -17,11 +17,10 @@ This directory contains the Digilent Basys 3 FPGA flow corresponding to the **`b
   * **UART Mode**: Dedicated debugger UART on micro-USB port (B18/A18) at 115200 baud.
   * **FT1248 Mode**: 1-bit FT1248 interface on PMOD JB (A14, A16, B15, B16).
   * **Mode Switch**: Slide switch `SW0` (V17): `0` = UART, `1` = FT1248.
-* **Uncore Application UART**: full 16550 UART on PMOD JA: RX J1 (pin 1), TX L2 (pin 2), and since R13 the modem pins RTS# J2 (pin 3), CTS# G2 (pin 4, pull-down), DTR# H1 (pin 7), DSR# K2 (pin 8), DCD# H2 (pin 9), RI# G3 (pin 10) (inputs pulled up). OUT1#/OUT2# on LED2 (U19) / LED3 (V19). Program the divisor (resets to 1).
+* **Uncore Application UART**: basic 8N1 UART (16550 register layout, R17: TX / RX only, no FIFOs or modem pins) on PMOD JA: RX J1 (pin 1), TX L2 (pin 2). Program the divisor (resets to 1).
 * **Status LEDs**:
   * `LED0` (U16): Core halted.
   * `LED1` (E19): `dbg_sel` indicator (SW0 state).
-  * `LED2` (U19) / `LED3` (V19): 16550 OUT1# / OUT2# asserted (R13).
   * `LED15` (L1): Debugger RX activity / latched on `]` prompt character.
 
 ## Directory Structure

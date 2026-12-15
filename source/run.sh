@@ -10,12 +10,12 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TARGET_DIR="${1:-$SCRIPT_DIR}"
 
-# Resolve to source root if a parent dir was passed
-if [ -d "$TARGET_DIR/source" ]; then
-    TARGET_DIR="$TARGET_DIR/source"
+# Resolve to repo root
+if [ -d "$TARGET_DIR/../rtl_verification" ]; then
+    TARGET_DIR="$(cd "$TARGET_DIR/.." && pwd)"
 fi
 
-TB_DIR="$TARGET_DIR/final_tests/06_debugger_subsystem"
+TB_DIR="$TARGET_DIR/rtl_verification/final_tests/06_debugger_subsystem"
 TB_FILE="$TB_DIR/tb/tb_hwstrb_regression.sv"
 
 if [ ! -f "$TB_FILE" ]; then
@@ -44,8 +44,10 @@ if command -v vsim &> /dev/null && command -v vlog &> /dev/null; then
         "$TARGET_DIR/main/"*.v \
         "$TARGET_DIR/main/soc/"*.v \
         "$TARGET_DIR/uncore/"*.sv \
+        "$TARGET_DIR/../rconvcotm/src/"*.v \
         "$TARGET_DIR/debugger/"*.v \
         "$TARGET_DIR/debugger/"*.sv \
+        "$TARGET_DIR/../rconvcotm/src/"*.v \
         "$TB_FILE" >/dev/null
 
     vsim -c -voptargs="+acc" -do "run -all; quit -f" work.tb_hwstrb_regression | grep -A 10 "REGRESSION TEST RESULTS"
@@ -66,8 +68,10 @@ if command -v verilator &> /dev/null; then
         "$TARGET_DIR/main/"*.v \
         "$TARGET_DIR/main/soc/"*.v \
         "$TARGET_DIR/uncore/"*.sv \
+        "$TARGET_DIR/../rconvcotm/src/"*.v \
         "$TARGET_DIR/debugger/"*.v \
         "$TARGET_DIR/debugger/"*.sv \
+        "$TARGET_DIR/../rconvcotm/src/"*.v \
         "$TB_FILE" --top-module tb_hwstrb_regression -o Vtb_hwstrb_regression
     ./obj_dir/Vtb_hwstrb_regression
     exit 0

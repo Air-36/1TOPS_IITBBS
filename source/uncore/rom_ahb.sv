@@ -30,6 +30,7 @@ module rom_ahb #(
     input  logic [PA_BITS-1:0]   HADDR,
     input  logic                 HREADY,
     input  logic [1:0]           HTRANS,
+    input  logic                 test_mode_i,
     output logic [XLEN-1:0]      HREADRom,
     output logic                 HRESPRom,
     output logic                 HREADYRom
@@ -42,14 +43,6 @@ module rom_ahb #(
     // Single-cycle zero-wait synchronous ROM response
     assign HREADYRom = 1'b1;
     assign HRESPRom  = 1'b0;
-
-    // spyglass disable_block W528
-    // SMD: Variable set but not read
-    // SJ: Reads, on purpose, input bits this module does not need, so they are not reported
-    //     as unused (W240); this wire itself is never read (W528, waived here). Unused bits:
-    //     HADDR[31:12] (decoded by the uncore), HADDR[1:0] (the ROM returns whole words; the master selects the byte lanes) and HTRANS[0].
-    wire unused_ok = &{1'b0, HADDR[31:12], HADDR[1:0], HTRANS[0], 1'b0};
-    // spyglass enable_block W528
 
     wire [ADDR_WIDTH-1:0] word_addr = HADDR[ADDR_WIDTH+OFFSET-1:OFFSET];
 
@@ -166,12 +159,28 @@ module rom_ahb #(
     wire [XLEN-1:0] rom_read_word = rom_data(word_addr);
 `endif
 
+    logic [XLEN-1:0] rom_rdata;
+
     always_ff @(posedge HCLK or negedge HRESETn) begin
         if (!HRESETn) begin
-            HREADRom <= '0;
+            rom_rdata <= '0;
         end else if (HSELRom && HREADY && HTRANS[1]) begin
-            HREADRom <= rom_read_word;
+            rom_rdata <= rom_read_word;
         end
     end
+
+    // ATPG / Scan bypass & observability shadow register for hard ASIC ROM macro
+    logic [XLEN-1:0] dft_bypass_q;
+    wire  [XLEN-1:0] dft_obs_word = {{(XLEN - ADDR_WIDTH - 3){1'b0}}, HSELRom, HREADY, HTRANS[1], word_addr};
+
+    always_ff @(posedge HCLK or negedge HRESETn) begin
+        if (!HRESETn) begin
+            dft_bypass_q <= '0;
+        end else if (test_mode_i) begin
+            dft_bypass_q <= dft_obs_word;
+        end
+    end
+
+    assign HREADRom = test_mode_i ? dft_bypass_q : rom_rdata;
 
 endmodule

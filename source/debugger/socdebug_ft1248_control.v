@@ -148,13 +148,6 @@ module socdebug_ft1248_control #(
   reg ft_miso_i_sync_1;
   reg ft_miosio_i0_sync_1;
 
-  // spyglass disable_block Reset_sync04
-  // SMD: Asynchronous reset signal is synchronized at least twice
-  // SJ: False positive. These four flops are two 2-flop DATA synchronisers for the asynchronous
-  //     FT1248 inputs MISO and MIOSIO, not reset synchronisers; they only have an asynchronous
-  //     reset (to the idle level 1). SpyGlass sees two flop chains reset by the same reset and
-  //     reports the reset as "synchronised twice". The system reset itself is synchronised once,
-  //     in SYSCTRL (sysctrl_apb, R12).
   always @(posedge clk or negedge resetn )
   begin
     if (!resetn) begin
@@ -170,7 +163,6 @@ module socdebug_ft1248_control #(
       ft_miosio_i0_sync   <= ft_miosio_i0_sync_1;
       end
   end
-  // spyglass enable_block Reset_sync04
 
   //----------------------------------------------
   //-- AXI Stream interface handshakes

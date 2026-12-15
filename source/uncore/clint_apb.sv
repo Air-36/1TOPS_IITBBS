@@ -19,14 +19,6 @@ module clint_apb #(
     output logic              MSwInt
 );
 
-    // spyglass disable_block W528
-    // SMD: Variable set but not read
-    // SJ: Reads, on purpose, input bits this module does not need, so they are not reported
-    //     as unused (W240); this wire itself is never read (W528, waived here). Unused bits:
-    //     PADDR[1:0]: all CLINT registers are word registers.
-    wire unused_ok = &{1'b0, PADDR[1:0], 1'b0};
-    // spyglass enable_block W528
-
     // Register Offsets (word-aligned)
     localparam CLINT_MSIP      = 16'h0000;
     localparam CLINT_MTIMECMP  = 16'h4000;

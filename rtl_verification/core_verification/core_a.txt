@@ -1,0 +1,7 @@
+make: Entering directory '/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/core_verification'
+=== [CORE] configuration A: single-cycle memory ===
+--- core_ideal_test seed 1
+  # UVM_INFO env/core_env.svh(290) @ 90075000: uvm_test_top [TEST_RESULT] core_ideal_test PASSED
+  # [AHB CHECK] core: NONSEQ 8931, rule violations 0, findings C-1 0 cycles, C-2 0, read data phases with strobes 163 (O-5)
+  [CHECK] PASS (logs/core_ideal_test_s1.log)
+make: Leaving directory '/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/core_verification'

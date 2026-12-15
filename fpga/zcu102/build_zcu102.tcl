@@ -17,9 +17,12 @@
 #   ENABLE_ILA        default 1 (ILA on SPI/UART/PC/status; probes in output/*.ltx)
 #   JOBS              default 8
 #   ALLOW_TIMING_FAIL default 0 (1 = keep the bitstream even with negative slack)
+#   ACCEL_CLAUSEN     default 140: rconvcotm clause columns (top generic ACCEL_MAX_CLAUSEN). 140 needs
+#                     ~260 k LUTs and does NOT fit the xczu9eg (274 k LUTs incl. the SoC); a smaller value
+#                     builds an accelerator with the same registers / bus behaviour but fewer clauses
 #
 # Inputs:
-#   ../../filelist.f                 Master RTL filelist (repository root)
+#   ../../filelist.f                Master RTL filelist (repository root)
 #   constrs/dsp_mapping.xdc         USE_DSP constraint for class_sum_argmax
 #
 # Outputs (output/): tops_soc_zcu102.bit, tops_soc_zcu102.ltx (ILA),
@@ -52,7 +55,7 @@ proc resolve_flist_entry {entry repo_root list_dir} {
   }
 
   if {![file exists $candidate]} {
-    error "Filelist entry does not exist: '$entry' (checked repository root and filelist directory)"
+    error "Filelist entry does not exist: '$entry' (checked repository root and filelist directory; if inside rconvcotm/, run 'git submodule update --init rconvcotm')"
   }
 
   return $candidate
@@ -125,8 +128,7 @@ proc parse_rtl_filelist {flist repo_root {include_stack {}}} {
       continue
     }
 
-    # Fail explicitly on options this parser does not implement. The current
-    # filelist.f and rconvcotm/Flist/rtl.f do not use any such options.
+    # Fail explicitly on options this parser does not implement.
     if {[string index $line 0] eq "+" || [string index $line 0] eq "-"} {
       close $fh
       error "Unsupported RTL filelist directive '$line' in $flist"
@@ -142,8 +144,6 @@ proc parse_rtl_filelist {flist repo_root {include_stack {}}} {
     if {$ext eq ".v" || $ext eq ".sv"} {
       lappend files $src_path
     } elseif {$ext eq ".vh" || $ext eq ".svh"} {
-      # Header files are found through include_dirs; they are not compiled
-      # as independent design sources by this parser.
       lappend include_dirs [file dirname $src_path]
     } else {
       close $fh
@@ -161,27 +161,28 @@ proc parse_rtl_filelist {flist repo_root {include_stack {}}} {
 # ----------------------------------------------------------------------------
 # Project configuration
 # ----------------------------------------------------------------------------
-set script_dir [file dirname [file normalize [info script]]]
-set repo_root  [file normalize [file join $script_dir ".." ".."]]
-set source_dir [file join $repo_root "source"]
+set script_dir   [file dirname [file normalize [info script]]]
+set repo_root    [file normalize [file join $script_dir ".." ".."]]
+set source_dir   [file join $repo_root "source"]
 set master_flist [file join $repo_root "filelist.f"]
-set top_dir    [file normalize [file join $script_dir "top"]]
-set constr_dir [file normalize [file join $script_dir "constrs"]]
-set build_dir  [file normalize [file join $script_dir "build"]]
-set out_dir    [file normalize [file join $script_dir "output"]]
-set proj_name  "tops_soc_zcu102"
-set proj_dir   [file join $build_dir "vivado_project"]
-set top_name   "tops_soc_zcu102_top"
+set top_dir      [file normalize [file join $script_dir "top"]]
+set constr_dir   [file normalize [file join $script_dir "constrs"]]
+set build_dir    [file normalize [file join $script_dir "build"]]
+set out_dir      [file normalize [file join $script_dir "output"]]
+set proj_name    "tops_soc_zcu102"
+set proj_dir     [file join $build_dir "vivado_project"]
+set top_name     "tops_soc_zcu102_top"
 
 set part_num   [env_or FPGA_PART         "xczu9eg-ffvb1156-2-e"]
 set clk_src    [string toupper [env_or CLK_SRC "CLK125"]]
 set enable_ila [env_or ENABLE_ILA        1]
 set jobs       [env_or JOBS              8]
 set allow_tf   [env_or ALLOW_TIMING_FAIL 0]
+set accel_cl   [env_or ACCEL_CLAUSEN     140]
+
 if {$clk_src ni {CLK125 SI570}} {
   error "CLK_SRC must be CLK125 or SI570 (got $clk_src)"
 }
-
 if {![file exists $master_flist]} {
   error "Master RTL filelist not found: $master_flist"
 }
@@ -192,8 +193,9 @@ if {![file exists [file join $top_dir "tops_soc_zcu102_top.sv"]]} {
 puts "=========================================================================="
 puts "Building 1TOPS SoC for ZCU102"
 puts "  Part       : $part_num"
-puts "  Clock      : $clk_src -> MMCM -> 50 MHz"
+puts "  Clock      : $clk_src -> MMCM -> 100 MHz"
 puts "  ILA        : $enable_ila"
+puts "  Accel      : rconvcotm, ACCEL_MAX_CLAUSEN = $accel_cl"
 puts "  Repository : $repo_root"
 puts "  Filelist   : $master_flist"
 puts "  Project    : $proj_dir"
@@ -231,8 +233,7 @@ foreach f $rtl_files {
 
 set_property include_dirs $inc_dirs [get_filesets sources_1]
 add_files -norecurse -fileset sources_1 {*}$rtl_files
-add_files -norecurse -fileset sources_1 \
-  [file join $top_dir "tops_soc_zcu102_top.sv"]
+add_files -norecurse -fileset sources_1 [file join $top_dir "tops_soc_zcu102_top.sv"]
 
 # Explicitly mark SystemVerilog files as SystemVerilog.
 set sv_files [get_files -of_objects [get_filesets sources_1] -filter {NAME =~ "*.sv"}]
@@ -240,7 +241,7 @@ if {[llength $sv_files] > 0} {
   set_property file_type {SystemVerilog} $sv_files
 }
 
-# 3. Verilog defines: clock source, ILA
+# 3. Verilog defines & top-level generics
 set defines {}
 if {$clk_src eq "SI570"} {
   lappend defines ZCU102_CLK_SI570
@@ -251,6 +252,7 @@ if {$enable_ila} {
 if {[llength $defines] > 0} {
   set_property verilog_define $defines [get_filesets sources_1]
 }
+set_property generic "ACCEL_MAX_CLAUSEN=$accel_cl" [get_filesets sources_1]
 
 # 4. Optional ILA (SPI + UART lines, PC, status), viewed from Vivado over hw_server
 if {$enable_ila} {
@@ -266,9 +268,9 @@ if {$enable_ila} {
 }
 
 # 5. Constraints: board pins (UG1182), selected clock, timing, DSP mapping
-set pin_xdc [file join $constr_dir "zcu102_pinmap.xdc"]
+set pin_xdc    [file join $constr_dir "zcu102_pinmap.xdc"]
 set timing_xdc [file join $constr_dir "zcu102_timing.xdc"]
-set dsp_xdc [file join $constr_dir "dsp_mapping.xdc"]
+set dsp_xdc    [file join $constr_dir "dsp_mapping.xdc"]
 
 foreach xdc_file [list $pin_xdc $timing_xdc $dsp_xdc] {
   if {![file exists $xdc_file]} {

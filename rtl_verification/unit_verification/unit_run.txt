@@ -1,0 +1,94 @@
+make: Entering directory '/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/unit_verification'
+=== [UNIT] alu ===
+--- alu_test seed 1
+  # UVM_INFO ../common/unit_base_pkg.sv(218) @ 38605000: uvm_test_top [TEST_RESULT] alu_test PASSED
+  [CHECK] PASS (logs/alu_test_s1.log)
+=== [UNIT] branch ===
+--- branch_test seed 1
+  # UVM_INFO ../common/unit_base_pkg.sv(218) @ 13245000: uvm_test_top [TEST_RESULT] branch_test PASSED
+  [CHECK] PASS (logs/branch_test_s1.log)
+=== [UNIT] regfile ===
+--- regfile_test seed 1
+  # UVM_INFO ../common/unit_base_pkg.sv(218) @ 32365000: uvm_test_top [TEST_RESULT] regfile_test PASSED
+  [CHECK] PASS (logs/regfile_test_s1.log)
+=== [UNIT] imm ===
+--- imm_test seed 1
+  # UVM_INFO ../common/unit_base_pkg.sv(218) @ 21685000: uvm_test_top [TEST_RESULT] imm_test PASSED
+  [CHECK] PASS (logs/imm_test_s1.log)
+=== [UNIT] subword ===
+--- subword_test seed 1
+  # UVM_INFO ../common/unit_base_pkg.sv(218) @ 21325000: uvm_test_top [TEST_RESULT] subword_test PASSED
+  [CHECK] PASS (logs/subword_test_s1.log)
+=== [UNIT] controller ===
+--- controller_test seed 1
+  # UVM_INFO ../common/unit_base_pkg.sv(218) @ 314565000: uvm_test_top [TEST_RESULT] controller_test PASSED
+  [CHECK] PASS (logs/controller_test_s1.log)
+=== [UNIT] hazard ===
+--- hazard_test seed 1
+  # UVM_INFO ../common/unit_base_pkg.sv(218) @ 61745000: uvm_test_top [TEST_RESULT] hazard_test PASSED
+  [CHECK] PASS (logs/hazard_test_s1.log)
+=== [UNIT] csr ===
+--- csr_test seed 1
+  # UVM_INFO ../common/unit_base_pkg.sv(218) @ 69955000: uvm_test_top [TEST_RESULT] csr_test PASSED
+  [CHECK] PASS (logs/csr_test_s1.log)
+=== [UNIT] trap ===
+--- trap_test seed 1
+  [CHECK] FAIL: 2 failure line(s) in logs/trap_test_s1.log, first ones:
+    # UVM_INFO ../common/unit_base_pkg.sv(220) @ 60825000: uvm_test_top [TEST_RESULT] trap_test FAILED
+    # UVM_ERROR :   30
+make: *** [Makefile:51: trap] Error 1
+=== [UNIT] plregs ===
+--- plregs_test seed 1
+  # UVM_INFO ../common/unit_base_pkg.sv(218) @ 30695000: uvm_test_top [TEST_RESULT] plregs_test PASSED
+  [CHECK] PASS (logs/plregs_test_s1.log)
+=== [UNIT] ahbif ===
+--- ahbif_zero_wait_test seed 1
+  # UVM_INFO ahbif_pkg.sv(403) @ 199995000: uvm_test_top [TEST_RESULT] ahbif_zero_wait_test PASSED
+  # [AHB CHECK] ifu_bus: NONSEQ 16977, rule violations 0, findings C-1 0 cycles, C-2 0
+  # [AHB CHECK] lsu_bus: NONSEQ 7077, rule violations 0, findings C-1 0 cycles, C-2 0
+  [CHECK] PASS (logs/ahbif_zero_wait_test_s1.log)
+--- ahbif_random_test seed 1
+  # UVM_INFO ahbif_pkg.sv(403) @ 199995000: uvm_test_top [TEST_RESULT] ahbif_random_test PASSED
+  # [AHB CHECK] ifu_bus: NONSEQ 6914, rule violations 0, findings C-1 0 cycles, C-2 0
+  # [AHB CHECK] lsu_bus: NONSEQ 3606, rule violations 0, findings C-1 0 cycles, C-2 0
+  [CHECK] PASS (logs/ahbif_random_test_s1.log)
+=== [UNIT] memcluster ===
+--- memcluster_zero_wait_test seed 1
+  # UVM_INFO memcluster_pkg.sv(198) @ 199995000: uvm_test_top [TEST_RESULT] memcluster_zero_wait_test PASSED
+  # [AHB CHECK] core_bus: NONSEQ 16043, rule violations 5689, findings C-1 0 cycles, C-2 0
+  [CHECK] FAIL: 21 failure line(s) in logs/memcluster_zero_wait_test_s1.log, first ones:
+    # ** Error: [AHB CHECK] core_bus E6: HWSTRB = xxxx in the data phase of a read of 0x80000000 (t=55000)
+    # ** Error: [AHB CHECK] core_bus E6: HWSTRB = 1000 in the data phase of a read of 0x80000008 (t=175000)
+    # ** Error: [AHB CHECK] core_bus E6: HWSTRB = 1000 in the data phase of a read of 0x80000008 (t=185000)
+    # ** Error: [AHB CHECK] core_bus E6: HWSTRB = 1000 in the data phase of a read of 0x80000f10 (t=195000)
+    # ** Error: [AHB CHECK] core_bus E6: HWSTRB = 1000 in the data phase of a read of 0x80000f14 (t=205000)
+    # ** Error: [AHB CHECK] core_bus E6: HWSTRB = 1000 in the data phase of a read of 0x80000f18 (t=215000)
+    # ** Error: [AHB CHECK] core_bus E6: HWSTRB = 1111 in the data phase of a read of 0x80000f1c (t=235000)
+    # ** Error: [AHB CHECK] core_bus E6: HWSTRB = 0011 in the data phase of a read of 0x80000f1c (t=255000)
+--- memcluster_coupled_test seed 1
+  # UVM_INFO memcluster_pkg.sv(198) @ 199995000: uvm_test_top [TEST_RESULT] memcluster_coupled_test PASSED
+  # [AHB CHECK] core_bus: NONSEQ 12269, rule violations 5374, findings C-1 0 cycles, C-2 0
+  [CHECK] FAIL: 21 failure line(s) in logs/memcluster_coupled_test_s1.log, first ones:
+    # ** Error: [AHB CHECK] core_bus E6: HWSTRB = xxxx in the data phase of a read of 0x80000000 (t=55000)
+    # ** Error: [AHB CHECK] core_bus E6: HWSTRB = 1000 in the data phase of a read of 0x80000f10 (t=255000)
+    # ** Error: [AHB CHECK] core_bus E6: HWSTRB = 1000 in the data phase of a read of 0x80000f10 (t=265000)
+    # ** Error: [AHB CHECK] core_bus E6: HWSTRB = 1000 in the data phase of a read of 0x80000f10 (t=275000)
+    # ** Error: [AHB CHECK] core_bus E6: HWSTRB = 1000 in the data phase of a read of 0x80000388 (t=315000)
+    # ** Error: [AHB CHECK] core_bus E6: HWSTRB = 1000 in the data phase of a read of 0x80000388 (t=325000)
+    # ** Error: [AHB CHECK] core_bus E6: HWSTRB = 1000 in the data phase of a read of 0x80000388 (t=335000)
+    # ** Error: [AHB CHECK] core_bus E6: HWSTRB = 1000 in the data phase of a read of 0x80000388 (t=345000)
+--- memcluster_decoupled_test seed 1
+  # UVM_INFO memcluster_pkg.sv(198) @ 199995000: uvm_test_top [TEST_RESULT] memcluster_decoupled_test PASSED
+  # [AHB CHECK] core_bus: NONSEQ 18102, rule violations 5653, findings C-1 0 cycles, C-2 0
+  [CHECK] FAIL: 21 failure line(s) in logs/memcluster_decoupled_test_s1.log, first ones:
+    # ** Error: [AHB CHECK] core_bus E6: HWSTRB = xxxx in the data phase of a read of 0x80000000 (t=55000)
+    # ** Error: [AHB CHECK] core_bus E6: HWSTRB = 1000 in the data phase of a read of 0x80000fa8 (t=315000)
+    # ** Error: [AHB CHECK] core_bus E6: HWSTRB = 1000 in the data phase of a read of 0x80000fa8 (t=325000)
+    # ** Error: [AHB CHECK] core_bus E6: HWSTRB = 1000 in the data phase of a read of 0x80000fa8 (t=335000)
+    # ** Error: [AHB CHECK] core_bus E6: HWSTRB = 1000 in the data phase of a read of 0x80000fa8 (t=345000)
+    # ** Error: [AHB CHECK] core_bus E6: HWSTRB = 1000 in the data phase of a read of 0x80000fa8 (t=395000)
+    # ** Error: [AHB CHECK] core_bus E6: HWSTRB = 1000 in the data phase of a read of 0x80000fa8 (t=405000)
+    # ** Error: [AHB CHECK] core_bus E6: HWSTRB = 1000 in the data phase of a read of 0x80000fa8 (t=415000)
+make: *** [Makefile:51: memcluster] Error 1
+make: Target 'all' not remade because of errors.
+make: Leaving directory '/home/23EC01058/avp_projects/1TOPS-Final-SoC/1TOPS_IITBBS/unit_verification'

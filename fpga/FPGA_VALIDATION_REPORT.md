@@ -98,6 +98,8 @@ The board tops were simulated with Icarus Verilog on the current working tree (s
 
 > **R13 (2026-12-10):** the 16550 modem pins are on board pins (Basys 3: PMOD JA 3/4/7–10, OUT1#/OUT2# on LED2/LED3; ZCU102: PMOD1 2–7 on J87, OUT1# on LED3, OUT2# on the ILA). Both board benches gained a check 8 for them (MCR drives RTS#/DTR#/OUT1#/OUT2#; open and driven inputs reach the 16550's synchronisers). `fpga/soc_test` now uses the same top and XDC as the main flow. No bitstream was built.
 
+> **R17 (2026-12-14):** the application UART is a basic 8N1 TX / RX UART; the R13 modem pins and the OUT1#/OUT2# LEDs are removed again (Basys 3: PMOD JA 3/4/7–10 and LED2/LED3 unused; ZCU102: PMOD1 2–7 unused, LED3 off, ILA `probe2` bit 5 tied 0). Check 8 of both board benches now checks that an MCR write is ignored (reads 0). Both board simulations must be re-run on the R17 RTL.
+
 ## 6. Hardware tests and results (Basys 3 + Pi 4, 2026-11-14)
 
 All tests follow `Full-Guide.md` Parts K–M. Before each boot test the result words are cleared through the debugger (RAM keeps its content across btnC, so an old PASS could otherwise be read).

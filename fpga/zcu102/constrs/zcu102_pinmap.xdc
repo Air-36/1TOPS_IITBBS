@@ -42,20 +42,6 @@ set_property PACKAGE_PIN D20 [get_ports "PMOD1_0"]
 set_property IOSTANDARD LVCMOS33 [get_ports "PMOD1_0"]
 set_property PACKAGE_PIN E20 [get_ports "PMOD1_1"]
 set_property IOSTANDARD LVCMOS33 [get_ports "PMOD1_1"]
-## 6.1 PMOD1 J87, 16550 modem pins (R13, active low): [2] RTS# (J87.5), [3] CTS# (J87.7),
-##     [4] DTR# (J87.2), [5] DSR# (J87.4), [6] DCD# (J87.6), [7] RI# (J87.8)   (Basys: PMOD JA 3/4/7/8/9/10)
-set_property PACKAGE_PIN D22 [get_ports "PMOD1_2"]
-set_property IOSTANDARD LVCMOS33 [get_ports "PMOD1_2"]
-set_property PACKAGE_PIN E22 [get_ports "PMOD1_3"]
-set_property IOSTANDARD LVCMOS33 [get_ports "PMOD1_3"]
-set_property PACKAGE_PIN F20 [get_ports "PMOD1_4"]
-set_property IOSTANDARD LVCMOS33 [get_ports "PMOD1_4"]
-set_property PACKAGE_PIN G20 [get_ports "PMOD1_5"]
-set_property IOSTANDARD LVCMOS33 [get_ports "PMOD1_5"]
-set_property PACKAGE_PIN J20 [get_ports "PMOD1_6"]
-set_property IOSTANDARD LVCMOS33 [get_ports "PMOD1_6"]
-set_property PACKAGE_PIN J19 [get_ports "PMOD1_7"]
-set_property IOSTANDARD LVCMOS33 [get_ports "PMOD1_7"]
 
 ## 7. GPIO LEDs DS37..DS44 (active high)   (Basys: LED0/LED1/LED15)
 set_property PACKAGE_PIN AG14 [get_ports "GPIO_LED_0"]
@@ -78,15 +64,11 @@ set_property IOSTANDARD LVCMOS33 [get_ports "GPIO_LED_7"]
 ## 8. Pulls (as on Basys 3 / the nanosoc PMOD0 setup)
 set_property PULLUP   true [get_ports "PMOD0_0"]   ;# spi_cs_n idle high (no false CS while configuring)
 set_property PULLDOWN true [get_ports "PMOD0_1"]   ;# spi_mosi
-set_property PULLUP   true [get_ports "PMOD0_2"]   ;# spi_miso: no Pico -> 0xFF bytes -> loader error 0xE1
+set_property PULLUP   true [get_ports "PMOD0_2"]   ;# spi_miso: no SPI partner -> 0xFF bytes -> loader error 0xE1
 set_property PULLUP   true [get_ports "PMOD0_3"]   ;# spi_sclk idle high (mode 3)
 set_property PULLUP   true [get_ports "PMOD0_4"]   ;# ft1248_clk
 set_property PULLUP   true [get_ports "PMOD0_5"]   ;# ft1248_ss_n
 set_property PULLUP   true [get_ports "PMOD0_6"]   ;# ft1248_miso / RXF#
 set_property PULLUP   true [get_ports "PMOD0_7"]   ;# ft1248_miosio
 set_property PULLUP   true [get_ports "PMOD1_0"]   ;# UARTSin idle high
-set_property PULLDOWN true [get_ports "PMOD1_3"]   ;# CTS# asserted when open (as before R13)
-set_property PULLUP   true [get_ports "PMOD1_5"]   ;# DSR# inactive when open
-set_property PULLUP   true [get_ports "PMOD1_6"]   ;# DCD# inactive when open
-set_property PULLUP   true [get_ports "PMOD1_7"]   ;# RI# inactive when open
 set_property PULLUP   true [get_ports "UART2_TXD_O_FPGA_RXD"] ;# debugger UART RX idle high

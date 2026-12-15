@@ -2,7 +2,7 @@
 // tops_soc_zcu102_top.sv
 //
 // Top-level FPGA wrapper for the 1TOPS SoC on the AMD ZCU102 (xczu9eg-ffvb1156-2-e).
-// Port of the Basys 3 top (fpga/top/tops_soc_fpga_top.sv): same SoC, same 50 MHz clock,
+// Port of the Basys 3 top (fpga/top/tops_soc_fpga_top.sv): same SoC, same 100 MHz clock,
 // same debugger and SPI boot. Only the board resources change. The board is local
 // (buttons, switches, LEDs, USB-UART used directly); Vivado runs on a remote server and
 // programs it through hw_server (see ../Makefile, ../README.md).
@@ -12,7 +12,7 @@
 //
 //   Basys 3                                ZCU102
 //   -------------------------------------  ---------------------------------------------
-//   clk 100 MHz (W5) -> MMCM -> 50 MHz      CLK_125 (G21/F21) -> MMCM -> 50 MHz
+//   clk 100 MHz (W5) -> MMCM -> 100 MHz     CLK_125 (G21/F21) -> MMCM -> 100 MHz
 //                                           (or USER_SI570 300 MHz: define ZCU102_CLK_SI570,
 //                                            CLK_SRC=SI570 in the Makefile)
 //   reset_btn  btnC (U18)                   CPU_RESET  SW20 (AM13)
@@ -20,10 +20,7 @@
 //   (boot_mode removed 2026-12-10, R12: no boot pins; SW13.2 / AP14 unused)
 //   uart_rx/tx USB-UART (B18/A18)           CP2108 ch.2 on micro-USB J83 (E13 rx / F13 tx)
 //   UARTSin/out PMOD JA 1/2                 PMOD1_0 / PMOD1_1  (J87.1 / J87.3)
-//   UART RTS#/CTS# JA 3/4                   PMOD1_2 / PMOD1_3  (J87.5 / J87.7)   (R13)
-//   UART DTR#/DSR# JA 7/8                   PMOD1_4 / PMOD1_5  (J87.2 / J87.4)   (R13)
-//   UART DCD#/RI#  JA 9/10                  PMOD1_6 / PMOD1_7  (J87.6 / J87.8)   (R13)
-//   UART OUT1#/OUT2# LED2/LED3              GPIO_LED_3 / ILA probe2 bit 5        (R13)
+//   (R17: the application UART has TX / RX only; PMOD1_2..7 and the OUT1#/OUT2# LED are gone)
 //   SPI         PMOD JC 1-4                 PMOD0_0..3         (J55.1/.3/.5/.7)
 //   FT1248      PMOD JB 1-4                 PMOD0_4..7         (J55.2/.4/.6/.8)
 //   LED0/1/15                               GPIO_LED_0..7 (DS37..DS44), see below
@@ -34,7 +31,8 @@ module tops_soc_zcu102_top #(
   parameter BAUD_RATE   = 115200,       // Debugger UART baud rate
   parameter PROMPT_CHAR = "]",          // ADP CLI prompt
   parameter FT_WIDTH    = 1,            // FT1248 bus width (1-bit on PMOD0)
-  parameter FT_CLKDIV   = 8'd1          // FT1248 SCLK = 100 MHz / (2 * (1 + 1)) = 25.0 MHz
+  parameter FT_CLKDIV   = 8'd1,         // FT1248 SCLK = 100 MHz / (2 * (1 + 1)) = 25.0 MHz
+  parameter ACCEL_MAX_CLAUSEN = 140     // rconvcotm clause columns; build_zcu102.tcl sets it (ACCEL_CLAUSEN)
 ) (
   // 1. Clock: one board oscillator, selected at build time (only that pair exists as ports,
   //    so only its constraints/IOSTANDARD are applied: constrs/zcu102_clk125.xdc or _si570.xdc)
@@ -54,11 +52,11 @@ module tops_soc_zcu102_top #(
   input  logic        UART2_TXD_O_FPGA_RXD, // E13: CP2108 TX -> FPGA RX (uart_rx)
   output logic        UART2_RXD_I_FPGA_TXD, // F13: FPGA TX -> CP2108 RX (uart_tx)
 
-  // 4. SPI boot interface on PMOD0 top row (J55.1/.3/.5/.7) -> Pico
-  output logic        PMOD0_0,          // spi_cs_n (registered)   -> Pico GP17 CSn
-  output logic        PMOD0_1,          // spi_mosi                -> Pico GP16 RX
-  input  logic        PMOD0_2,          // spi_miso (pull-up)      <- Pico GP19 TX
-  output logic        PMOD0_3,          // spi_sclk (mode 3)       -> Pico GP18 SCK
+  // 4. SPI boot interface on PMOD0 top row (J55.1/.3/.5/.7) -> SPI boot partner (Pi 4 / Pico)
+  output logic        PMOD0_0,          // spi_cs_n (registered)   -> Pi 4 GPIO24 (pin 18) / Pico GP17 CSn
+  output logic        PMOD0_1,          // spi_mosi                -> Pi 4 GPIO22 (pin 15) / Pico GP16 RX
+  input  logic        PMOD0_2,          // spi_miso (pull-up)      <- Pi 4 GPIO23 (pin 16) / Pico GP19 TX
+  output logic        PMOD0_3,          // spi_sclk (mode 3)       -> Pi 4 GPIO25 (pin 22) / Pico GP18 SCK
 
   // 5. FT1248 debugger interface on PMOD0 bottom row (J55.2/.4/.6/.8)
   output logic        PMOD0_4,          // ft1248_clk
@@ -66,26 +64,19 @@ module tops_soc_zcu102_top #(
   input  logic        PMOD0_6,          // ft1248_miso (pull-up)
   inout  wire         PMOD0_7,          // ft1248_miosio (pull-up)
 
-  // 6. Application 16550 UART on PMOD1 (J87.1 / J87.3) -> external USB-UART dongle
+  // 6. Application UART (TX / RX only, R17) on PMOD1 (J87.1 / J87.3) -> external USB-UART dongle
   input  logic        PMOD1_0,          // UARTSin  (from dongle TXD)
   output logic        PMOD1_1,          // UARTSout (to dongle RXD)
-  // 6.1 16550 modem pins on the rest of PMOD1 (R13), active low   (Basys: PMOD JA 3/4/7/8/9/10)
-  output logic        PMOD1_2,          // J87.5: RTS#  (MCR[1])
-  input  logic        PMOD1_3,          // J87.7: CTS#  (pull-down: asserted when open)
-  output logic        PMOD1_4,          // J87.2: DTR#  (MCR[0])
-  input  logic        PMOD1_5,          // J87.4: DSR#  (pull-up)
-  input  logic        PMOD1_6,          // J87.6: DCD#  (pull-up)
-  input  logic        PMOD1_7,          // J87.8: RI#   (pull-up)
 
   // 7. Status LEDs (DS37..DS44)
   output logic        GPIO_LED_0,       // core halted            (Basys LED0)
   output logic        GPIO_LED_1,       // dbg_sel = SW13.1       (Basys LED1)
   output logic        GPIO_LED_2,       // UART RX activity / ']' (Basys LED15)
-  output logic        GPIO_LED_3,       // 16550 OUT1# asserted (MCR[2], R13; Basys LED2). OUT2# is on the ILA only
+  output logic        GPIO_LED_3,       // unused (off); was 16550 OUT1# before R17
   output logic        GPIO_LED_4,       // MMCM locked (clock OK)
   output logic        GPIO_LED_5,       // trap seen since the last reset
   output logic        GPIO_LED_6,       // SPI activity (CS asserted, ~200 ms blink)
-  output logic        GPIO_LED_7        // heartbeat (~1.5 Hz while the 50 MHz clock runs)
+  output logic        GPIO_LED_7        // heartbeat (~1.5 Hz while the 100 MHz clock runs)
 );
 
   // Basys 3 signal names used by the shared logic below
@@ -153,7 +144,7 @@ module tops_soc_zcu102_top #(
 
   BUFG u_bufg_soc (.I(clk_soc_unbuf), .O(clk_soc));
 `else
-  // Simulation: the testbench drives a 50 MHz clock on CLK_125_P directly (as on Basys 3)
+  // Simulation: the testbench drives the 100 MHz SoC clock on CLK_125_P directly (as on Basys 3)
   assign clk_soc     = CLK_125_P;
   assign mmcm_locked = 1'b1;
 `endif
@@ -310,7 +301,6 @@ module tops_soc_zcu102_top #(
   // Extra ZCU102 LEDs (the board has 8): clock, trap, SPI, heartbeat (LED3 unused)
   // -------------------------------------------------------------------------
   wire TrapM;
-  wire uart_out1_b, uart_out2_b;              // 16550 OUT1# / OUT2# (R13)
   logic       trap_seen;
   logic [25:0] heartbeat = '0;                // free-running; FPGA registers power up at 0
   logic [PULSE_CNT_W-1:0] spi_pulse;
@@ -325,7 +315,7 @@ module tops_soc_zcu102_top #(
       else if (spi_pulse != '0)  spi_pulse <= spi_pulse - 1'b1;
     end
   end
-  assign GPIO_LED_3 = ~uart_out1_b;            // R13: lit while OUT1# is asserted
+  assign GPIO_LED_3 = 1'b0;                    // R17: no OUT1# any more
   assign GPIO_LED_4 = mmcm_locked;
   assign GPIO_LED_5 = trap_seen;
   assign GPIO_LED_6 = (spi_pulse != '0);
@@ -334,7 +324,7 @@ module tops_soc_zcu102_top #(
   // -------------------------------------------------------------------------
   // SPI boot interface (PMOD0 top row). CS is decoded combinationally from the SPI
   // controller state inside spi_apb, so it is re-registered: a glitch on CS would reset
-  // the Pico's bit position. (Same as Basys 3.)
+  // the SPI partner's bit position. (Same as Basys 3.)
   // -------------------------------------------------------------------------
   wire        SPIOut;
   wire [3:0]  SPICS;
@@ -353,12 +343,18 @@ module tops_soc_zcu102_top #(
   // -------------------------------------------------------------------------
   // 1TOPS SoC (source/main/soc/riscv_soc_ahb.v), same parameters as Basys 3
   // -------------------------------------------------------------------------
+  // FT1248 MIOSIO pad signals (the tristate buffer is in this top, below the SoC instance)
+  wire ft1248_miosio_i;
+  wire ft1248_miosio_o;
+  wire ft1248_miosio_oe;
+
   riscv_soc_ahb #(
     .CLK_FREQ    (CLK_FREQ),
     .BAUD_RATE   (BAUD_RATE),
     .PROMPT_CHAR (PROMPT_CHAR),
     .FT_WIDTH    (FT_WIDTH),
-    .FT_CLKDIV   (FT_CLKDIV)
+    .FT_CLKDIV   (FT_CLKDIV),
+    .ACCEL_MAX_CLAUSEN (ACCEL_MAX_CLAUSEN)
   ) soc (
     .clk              (clk_soc),
     .reset            (reset_ext),
@@ -372,14 +368,6 @@ module tops_soc_zcu102_top #(
     .GPIOEN           (),
     .UARTSin          (PMOD1_0),
     .UARTSout         (PMOD1_1),
-    .UARTRTSb         (PMOD1_2),
-    .UARTCTSb         (PMOD1_3),
-    .UARTDTRb         (PMOD1_4),
-    .UARTDSRb         (PMOD1_5),
-    .UARTDCDb         (PMOD1_6),
-    .UARTRIb          (PMOD1_7),
-    .UARTOUT1b        (uart_out1_b),
-    .UARTOUT2b        (uart_out2_b),
     .SPIIn            (PMOD0_2),
     .SPIOut           (SPIOut),
     .SPICS            (SPICS),
@@ -392,9 +380,15 @@ module tops_soc_zcu102_top #(
     .ft1248_clk       (PMOD0_4),
     .ft1248_ss_n      (PMOD0_5),
     .ft1248_miso      (PMOD0_6),
-    .ft1248_miosio    (PMOD0_7),
+    .ft1248_miosio_i  (ft1248_miosio_i),
+    .ft1248_miosio_o  (ft1248_miosio_o),
+    .ft1248_miosio_oe (ft1248_miosio_oe),
     .core_halted_led  (led_core_halted)
   );
+
+  // Bidirectional I/O tristate mux for FT1248 MIOSIO pad (PMOD0_7); wires declared above the SoC
+  assign PMOD0_7         = ft1248_miosio_oe ? ft1248_miosio_o : 1'bz;
+  assign ft1248_miosio_i = PMOD0_7;
 
 `ifdef ZCU102_ILA
   // -------------------------------------------------------------------------
@@ -407,7 +401,7 @@ module tops_soc_zcu102_top #(
               uart_rx, uart_tx,                            // debugger UART
               PMOD1_0, PMOD1_1}),                          // application UART
     .probe1 (PCW),                                         // write-back PC
-    .probe2 ({reset_ext, mmcm_locked, uart_out2_b, dbg_sel, // bit 5: 16550 OUT2# (R13; was boot_mode)
+    .probe2 ({reset_ext, mmcm_locked, 1'b0, dbg_sel,       // bit 5: unused (16550 OUT2# before R17)
               trap_seen, led_core_halted, TrapM, 1'b0})    // status
   );
 `endif

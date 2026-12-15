@@ -22,12 +22,10 @@ module priv_decoder (
     wire is_system = (op == 7'b1110011);
     // R12: internal only (were unconnected outputs). WFI is a legal instruction that executes
     // as a NOP, so its decode is only needed for the legality check below.
-    wire PrivilegedD, CSRInstrD, wfiD;
+    wire PrivilegedD, wfiD;
 
     // Privileged instructions have funct3 == 3'b000
     assign PrivilegedD = is_system && (funct3 == 3'b000);
-    // CSR instructions have funct3 != 3'b000 (and != 3'b100)
-    assign CSRInstrD   = is_system && (funct3 != 3'b000) && (funct3 != 3'b100);
 
     // Specific privileged instruction decoding
     // Standard RISC-V requires rs1 == 0 and rd == 0 for these instructions
