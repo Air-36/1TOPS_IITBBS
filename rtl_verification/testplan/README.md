@@ -25,11 +25,11 @@ Test IDs: `U-` unit, `C-` core sanity, `S-` software/random, `X-` SoC without co
 
 | Phase | What is verified | DUT | Main checking method | Benches |
 |---|---|---|---|---|
-| 1 Unit | each core unit on its own | one module | UVM scoreboard with a spec reference model; exhaustive directed benches | `unit_verification/`, `source/final_tests/01_core_modules/` |
-| 2 Core sanity | the core with memories, interrupts, stalls | SoC running assembly programs | self-checking programs (`tohost`), SVA protocol/trap/invariant checkers, LSU re-issue counter, watchdog | `source/final_tests/02_pipeline_hazard_stress/` |
-| 3 Core + SW + random | ISA compliance, benchmarks, random streams, random latency | `riscv_cpu` + testbench RAM | Spike signature comparison; self-checking tests and benchmarks | `source/standard_core_tests/`, `source/final_tests/03_cpu_core_arch/` |
-| 4 SoC without core | fabric, decode, registers, peripherals, interrupts, traffic | uncore with an AHB master VIP; single peripherals with the APB VIP | UVM scoreboard + RAL model, peripheral VIPs, SVA, liveness checker | `SoC_verification/unit_tests/`, `SoC_verification/soc_coreless/`, `source/final_tests/04_bus_fabric/` |
-| 5 Full SoC | boot, firmware, end-to-end interrupts, resets, long runs | `riscv_soc_ahb` | firmware self-checks via mailbox, VIPs, protocol and liveness checkers, RAM oracle (boot) | `SoC_verification/soc_full_core/`, `source/final_tests/05, 06, 07, 08, 09` |
+| 1 Unit | each core unit on its own | one module | UVM scoreboard with a spec reference model; exhaustive directed benches | `unit_verification/`, `rtl_verification/final_tests/01_core_modules/` |
+| 2 Core sanity | the core with memories, interrupts, stalls | SoC running assembly programs | self-checking programs (`tohost`), SVA protocol/trap/invariant checkers, LSU re-issue counter, watchdog | `rtl_verification/final_tests/02_pipeline_hazard_stress/` |
+| 3 Core + SW + random | ISA compliance, benchmarks, random streams, random latency | `riscv_cpu` + testbench RAM | Spike signature comparison; self-checking tests and benchmarks | `rtl_verification/standard_core_tests/`, `rtl_verification/final_tests/03_cpu_core_arch/` |
+| 4 SoC without core | fabric, decode, registers, peripherals, interrupts, traffic | uncore with an AHB master VIP; single peripherals with the APB VIP | UVM scoreboard + RAL model, peripheral VIPs, SVA, liveness checker | `SoC_verification/unit_tests/`, `SoC_verification/soc_coreless/`, `rtl_verification/final_tests/04_bus_fabric/` |
+| 5 Full SoC | boot, firmware, end-to-end interrupts, resets, long runs | `riscv_soc_ahb` | firmware self-checks via mailbox, VIPs, protocol and liveness checkers, RAM oracle (boot) | `SoC_verification/soc_full_core/`, `rtl_verification/final_tests/05, 06, 07, 08, 09` |
 
 ## 3. How results are judged
 
@@ -41,27 +41,40 @@ Test IDs: `U-` unit, `C-` core sanity, `S-` software/random, `X-` SoC without co
 
 ```bash
 module load mentor/questasim/2023.4_5            # until the VCS port
-make -C SoC_verification/soc_full_core firmware
-make -C source/final_tests/09_spi_boot_e2e streams
-make regress                                     # 27 steps, ~20 min
-LONG=1 make regress                              # + UVM long runs 32 and 36, ~30 min
-ONLY=arch make regress                           # steps whose name contains "arch"
-cat regression_logs/latest_summary.txt
+make -C rtl_verification/SoC_verification/soc_full_core firmware
+make -C rtl_verification/final_tests/09_spi_boot_e2e streams
+make regress                                     # 137 steps, one per test case
+LONG=1 make regress                              # + the 3 long runs (liveness, 6.18)
+BOARD=1 make regress                             # + the Basys 3 / ZCU102 board-top sims (iverilog, ~2.5 h)
+SETS=core make regress                           # core groups only (SETS=soc: SoC groups only)
+ONLY=spi_boot make regress                       # steps whose name contains "spi_boot"
+make regress_list                                # group, name and command of every step
+cat rtl_verification/regression_logs/latest_summary.txt
 ```
 
-| Regression step | Phase | Plan |
-|---|---|---|
-| `unit_uvm` | 1 | phase1 |
-| `suite01_core_modules` | 1 | phase1 |
-| `suite02_pipeline`, `suite02_latency_sweep` | 2 (sweep also 3) | phase2 |
-| `suite03_arch`, `std01_riscv_arch`, `arch_waitrand_s1..3` | 3 | phase3 |
-| `std02_berkeley`, `berkeley_waitrand_s1..3`, `std03_coremark`, `std04_dhrystone`, `std05_embench`, `std06_torture`, `torture_waitrand_s1..3` | 3 | phase3 |
-| `suite04_bus_fabric` | 4 | phase4 |
-| `suite05_peripherals` | 5 (+ boot) | phase5, boot_flow |
-| `suite06_debugger`, `suite08_debugger_ver` | 4/5 | debugger |
-| `suite07_benchmarks` | 5 | phase5 |
-| `suite09_spi_boot` | 5 | boot_flow |
-| `uvm_soc` (tests 1–15, 27–32: Phase 4; 16–26, 33–36: Phase 5) | 4, 5 | phase4, phase5, boot_flow |
+Since 2026-12-15 every regression step is one test case, named `<group>_<area>_<what it
+checks>`. The old bundled steps map to the new groups as follows (`make regress_list` gives
+the exact step list):
+
+| Old step (until 2026-12-15) | New steps (group: name prefix) | Phase | Plan |
+|---|---|---|---|
+| `unit_uvm` | `core_unit`: `core_unit_*` (15 UVM tests) | 1 | phase1 |
+| `suite01_core_modules` | `core_unit`: `core_unit_*_directed_*`, `core_unit_decoder_exhaustive_*` | 1 | phase1 |
+| `core_config_a`, `core_config_b` | `core`: `core_iss_random_programs_*` | 1–3 | core_verification/README.md |
+| `suite02_pipeline` | `core`: `core_asm_*`, `core_ahb_error_*`; `soc`: `soc_asm_back_to_back_apb_*`, `soc_asm_unmapped_holes_*` | 2 | phase2 |
+| `suite02_latency_sweep` | `core_random`: `core_random_asm_programs_*` (one step per latency : freeze config) | 2, 3 | phase2 |
+| `suite03_arch` | `core`: `core_arch_subset_*` | 3 | phase3 |
+| `std01..06_*` | `core_std`: `core_std_*` | 3 | phase3 |
+| `arch/berkeley/torture_waitrand_s1..3` | `core_random`: `core_random_*_0_to_4_ram_wait_states_seed*` | 3 | phase3 |
+| `suite04_bus_fabric` | `soc_unit`: `soc_unit_ahb_mux_*`, `soc_unit_ahb_apb_bridge_*` | 4 | phase4 |
+| `suite05_peripherals` | `soc`: `soc_asm_{gpio,uart,clint,plic}_*`, `soc_sysctrl_boot_*`; `soc_unit`: `soc_unit_rconvcotm_*` | 5 (+ boot) | phase5, boot_flow |
+| `suite06_debugger`, `suite08_debugger_ver` | `soc_unit`: `soc_unit_debugger_*`; `soc`: `soc_debugger_*` (now including the HWSTRB bench) | 4/5 | debugger |
+| `suite07_benchmarks` | `soc`: `soc_c_*` | 5 | phase5 |
+| `suite09_spi_boot` | `soc`: `soc_spi_boot_*` (one step per scenario) | 5 | boot_flow |
+| `uvm_soc` | `soc_unit`: `soc_unit_{gpio,clint,plic,sysctrl,uart,spi}_*`; `soc`: `soc_coreless_*` (Phase 4), `soc_fw_*` (Phase 5) | 4, 5 | phase4, phase5, boot_flow |
+| (not in the regression before) | `soc_board`: Basys 3 / ZCU102 top checks, SPI master vs Pi 4 slave model, Pi firmware host tests | 5 | boot_flow (G6-3) |
+
+The traceability table below still names the old steps; read them through this mapping.
 
 ## 5. Traceability: checklist item → tests → evidence
 
@@ -144,7 +157,7 @@ Ordered by impact on sign-off. Nothing here has been changed in the testbenches 
 | 9 | ~~Unmapped access returns OKAY~~ Closed by R11 (AHB ERROR); only the G1 1.8 text is left. | 1.8, 6.7 | G4-3 |
 | 10 | Applicable arch tests not run (`fence-01` in std01, `misalign1-jalr`, `Fencei`, privilege misalign branch/jump tests). | 5.2, 5.3 | G3-4 |
 | 11 | Unit bench depth: ALU mixed corners, shifts > 31 not counted, immediates, sub-word offsets. | 4.4, 4.7 | G1-2..G1-5 |
-| 12 | Dead or unrun checks: suite 06 assertions not bound; `tb_hwstrb_regression.sv` and `tops_soc_periph_01.S` never run; debugger block SVA only in Verilator. | quality | GD-2, GD-3, GD-4, G5-3 |
+| 12 | Dead or unrun checks: suite 06 assertions not bound; `tops_soc_periph_01.S` never run (needs the UART loopback mode and PLIC context 1, both gone since R17 / M-mode PLIC); debugger block SVA only in Verilator. `tb_hwstrb_regression.sv` runs since 2026-12-15 (suite 06 `test_hwstrb`). | quality | GD-2, GD-3, GD-4, G5-3 |
 | 13 | Stale documentation: suite 01 README (SHA tests), suite 08 README counts, UVM test titles 24/25, checklist 6.9/6.10 wording. | evidence quality | G1-6, GD-1, G5-2, G6-1 |
 | 14 | Boot-mode coverage hole (direct IRAM); Pi-side boot tests not in the regression. | 6.15 | G5-1, G6-3 |
 

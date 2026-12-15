@@ -4,6 +4,7 @@
 #   make                 every unit, every test, all SEEDS
 #   make alu             one unit:  alu branch regfile imm subword controller hazard csr
 #                                   trap plregs ahbif memcluster
+#   make ahbif T=ahbif_random_test  one test of one unit (T must be one of the unit's tests)
 #   make SEEDS="1 2 3 4 5"          seed sweep (-sv_seed)
 #   make COV=1           code + functional coverage through scripts/sim.mk (one database per
 #                        test and seed in <repo>/coverage_db); make cov_report merges them
@@ -38,6 +39,8 @@ ahbif_TESTS      := ahbif_zero_wait_test ahbif_random_test
 memcluster_TESTS := memcluster_zero_wait_test memcluster_coupled_test memcluster_decoupled_test
 
 VLOG_DEFS := $(if $(filter 1,$(FINDINGS_FATAL)),+define+FINDINGS_FATAL)
+# tests run for a unit: all of them, or only T (make <unit> T=<test>)
+RUN_TESTS = $(if $(T),$(filter $(T),$($@_TESTS)),$($@_TESTS))
 
 .PHONY: all $(UNITS) cov_report clean
 
@@ -46,10 +49,11 @@ all: $(UNITS)
 
 $(UNITS):
 	@echo "=== [UNIT] $@ ==="
+	@test -n "$(RUN_TESTS)" || { echo "ERROR: unit $@ has no test '$(T)' (tests: $($@_TESTS))"; exit 1; }
 	@mkdir -p logs
 	@cd $@ && rm -rf work && $(VLIB) work >/dev/null && \
 	  $(VLOG) -sv -timescale 1ns/1ps $(VLOG_DEFS) -f $@.f > ../logs/$@_compile.log 2>&1 || { cat ../logs/$@_compile.log; exit 1; }
-	@fail=0; for t in $($@_TESTS); do for s in $(SEEDS); do \
+	@fail=0; for t in $(RUN_TESTS); do for s in $(SEEDS); do \
 	  ( cd $@ && COV_TEST=$${t}_s$$s $(VSIM) -c -sv_seed $$s +UVM_TESTNAME=$$t +UVM_VERBOSITY=UVM_LOW \
 	      -do "run -all; quit -f" work.$@_tb > ../logs/$${t}_s$$s.log 2>&1 ); \
 	  echo "--- $$t seed $$s"; \

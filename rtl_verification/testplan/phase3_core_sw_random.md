@@ -1,7 +1,7 @@
 # Phase 3: Core with software and random streams (G5, items 5.1–5.10)
 
 **Scope:** the core (`riscv_cpu`) running compliance tests, software benchmarks and random instruction streams, compared with the Spike ISS where possible, with and without random memory wait states.
-**Benches:** `source/standard_core_tests/01..06` (core + testbench RAM `source/main/ahb_ram.v`), `source/final_tests/03_cpu_core_arch` (suite 03, a named subset of the arch tests), and the suite 02 sweep (5.6, described in [Phase 2](phase2_core_sanity.md) §3).
+**Benches:** `rtl_verification/standard_core_tests/01..06` (core + testbench RAM `source/main/ahb_ram.v`), `rtl_verification/final_tests/03_cpu_core_arch` (suite 03, a named subset of the arch tests), and the suite 02 sweep (5.6, described in [Phase 2](phase2_core_sanity.md) §3).
 **Regression steps:** `std01`–`std06`, `suite03_arch`, `arch_waitrand_s1..3`, `berkeley_waitrand_s1..3`, `torture_waitrand_s1..3`, `suite02_latency_sweep`.
 
 ## 1. Environment
@@ -40,7 +40,7 @@ Each `tb_core_<suite>.sv` connects `riscv_cpu` directly to an AHB-Lite RAM model
 ## 3. How to run
 
 ```bash
-cd source/standard_core_tests/01_riscv_arch_test && python3 run_core_arch_test.py                 # 45 tests
+cd rtl_verification/standard_core_tests/01_riscv_arch_test && python3 run_core_arch_test.py                 # 45 tests
 python3 run_core_arch_test.py --test Zicsr-csrrw-00
 python3 run_core_arch_test.py --wait-random --seed 2
 cd ../02_berkeley_riscv_tests && python3 run_berkeley_tests.py [--wait-random --seed 1]
@@ -48,7 +48,7 @@ cd ../03_eembc_coremark && python3 run_coremark.py
 cd ../04_dhrystone && python3 run_dhrystone.py
 cd ../05_embench_iot && python3 run_embench.py
 cd ../06_google_riscv_dv_torture && python3 run_torture.py [--wait-random --seed 1]
-make -C source/final_tests/03_cpu_core_arch test_all
+make -C rtl_verification/final_tests/03_cpu_core_arch test_all
 ```
 
 ## 4. Status (2026-12-08)

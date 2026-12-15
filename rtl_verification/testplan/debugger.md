@@ -2,7 +2,7 @@
 
 **Scope:** the hardware debugger (`source/debugger/`: `riscv_debugger_top.sv`, the ADP command controller, UART and FT1248 links, `core_step_controller`, `core_debug_ahb` read window at `0x0B00_0000`) and the core features it relies on (`ExternalStall`, `InstrRetired`, debugger core reset, auto-halt on trap).
 **Specification:** `source/debugger/COMMANDS.md` (corrected to the RTL in round 3, C11).
-**Benches:** `source/final_tests/06_debugger_subsystem/` (suite 06) and `source/final_tests/08_debugger_verification/` (suite 08: `block/` and `soc/`).
+**Benches:** `rtl_verification/final_tests/06_debugger_subsystem/` (suite 06) and `rtl_verification/final_tests/08_debugger_verification/` (suite 08: `block/` and `soc/`).
 **Regression steps:** `suite06_debugger`, `suite08_debugger_ver`.
 
 No G4–G6 checklist item names the debugger. Its tests support 4.12 (reset PC), 5.10 (N8/N10/N11 found through debugger stalls), 6.6 (2-master AHB mux), 6.7 (unmapped read value), 6.14 (contention, wait states) and the G1 feature list.
@@ -78,11 +78,11 @@ No G4–G6 checklist item names the debugger. Its tests support 4.12 (reset PC),
 ## 3. How to run
 
 ```bash
-make -C source/final_tests/08_debugger_verification test_all     # block + SoC, Questa
-make -C source/final_tests/08_debugger_verification test_icarus
-source/final_tests/08_debugger_verification/block/run_verilator.sh   # with SVA
-source/final_tests/08_debugger_verification/soc/run_verilator.sh "" 2  # RAM latency 2
-make -C source/final_tests/06_debugger_subsystem test_all
+make -C rtl_verification/final_tests/08_debugger_verification test_all     # block + SoC, Questa
+make -C rtl_verification/final_tests/08_debugger_verification test_icarus
+rtl_verification/final_tests/08_debugger_verification/block/run_verilator.sh   # with SVA
+rtl_verification/final_tests/08_debugger_verification/soc/run_verilator.sh "" 2  # RAM latency 2
+make -C rtl_verification/final_tests/06_debugger_subsystem test_all
 ```
 
 ## 4. Status (2026-12-08)

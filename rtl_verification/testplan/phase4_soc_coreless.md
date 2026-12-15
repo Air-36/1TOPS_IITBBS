@@ -2,7 +2,7 @@
 
 **Scope:** the uncore (AHB fabric, AHB-to-APB bridge, memories, peripherals, SYSCTRL, address decode) with the CPU replaced by a bus master VIP, plus each peripheral and fabric block on its own. The checklist allows this phase to run in parallel with Phases 1–3.
 **Benches:**
-- `source/final_tests/04_bus_fabric/` (suite 04): block-level CRV of the 2-master AHB mux and the AHB-to-APB bridge;
+- `rtl_verification/final_tests/04_bus_fabric/` (suite 04): block-level CRV of the 2-master AHB mux and the AHB-to-APB bridge;
 - `SoC_verification/unit_tests/` (UVM "Level 1"): one bench per peripheral, APB VIP + peripheral VIP;
 - `SoC_verification/soc_coreless/` (UVM "Level 2"): `riscv_soc_ahb` uncore with an AHB-Lite master VIP in place of the core.
 
@@ -71,7 +71,7 @@ Pass criteria: `UVM_ERROR : 0`, `UVM_FATAL : 0`, the test's own PASS line, no li
 ## 3. How to run
 
 ```bash
-make -C source/final_tests/04_bus_fabric test_all
+make -C rtl_verification/final_tests/04_bus_fabric test_all
 cd SoC_verification && SKIP_LONG=1 bash run_regression.sh     # all UVM tests except the long runs
 cd SoC_verification && ONLY="9 28 32" bash run_regression.sh  # selected tests by number
 make -C SoC_verification/soc_coreless test_reg_all

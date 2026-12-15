@@ -7,7 +7,7 @@ VLIB ?= vlib
 VLOG ?= vlog
 VSIM ?= vsim
 
-.PHONY: all test_all test_features test_adp_protocol clean
+.PHONY: all test_all test_features test_adp_protocol test_hwstrb clean
 
 # Pass/fail is judged from the simulation log (no false PASS from grep's exit code)
 CHECK := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../../scripts/check_sim_log.sh)
@@ -64,7 +64,32 @@ test_adp_protocol:
 		tb/tb_debugger.sv >/dev/null
 	$(VSIM) -c -voptargs="+acc" -do "run -all; quit -f" work.tb_debugger > test_adp_protocol.log 2>&1; $(CHECK) test_adp_protocol.log "ALL UART, FT1248, AND MUX ISOLATION TESTS PASSED"
 
-test_all: test_features test_adp_protocol
+# 3. HWSTRB / bus ownership on the full SoC: a core store interrupted by a halt in its data
+#    cycle keeps all byte lanes; debugger word writes with the core running, halted by the
+#    pin and halted by ADP 'C 0202' write all four lanes (tb/tb_hwstrb_regression.sv)
+test_hwstrb:
+	@echo "================================================================"
+	@echo " Running Test: HWSTRB & Bus Ownership (core store vs debugger)  "
+	@echo "================================================================"
+	rm -rf work transcript vsim.wlf
+	$(VLIB) work >/dev/null
+	$(VLOG) -sv -timescale 1ns/1ps -work work \
+		+incdir+$(ROOT_DIR)/main \
+		+incdir+$(ROOT_DIR)/main/soc \
+		+incdir+$(ROOT_DIR)/components \
+		+incdir+$(ROOT_DIR)/uncore \
+		+incdir+$(ROOT_DIR)/debugger \
+		$(ROOT_DIR)/components/*.v \
+		$(ROOT_DIR)/main/*.v \
+		$(ROOT_DIR)/main/soc/*.v \
+		$(ROOT_DIR)/uncore/*.sv \
+		$(ROOT_DIR)/debugger/*.v \
+		$(ROOT_DIR)/debugger/*.sv \
+		$(ROOT_DIR)/../rconvcotm/src/*.v \
+		tb/tb_hwstrb_regression.sv >/dev/null
+	$(VSIM) -c -voptargs="+acc" -do "run -all; quit -f" work.tb_hwstrb_regression > test_hwstrb.log 2>&1; $(CHECK) test_hwstrb.log "T2 \(Debugger Write - Halted by C cmd\): PASS"
+
+test_all: test_features test_adp_protocol test_hwstrb
 	@echo ""
 	@echo "================================================================"
 	@echo " ALL DEBUGGER SUBSYSTEM TESTS PASSED SUCCESSFULLY!              "

@@ -1,7 +1,7 @@
 # Phase 2: Core sanity (G4, items 4.10–4.14)
 
 **Scope:** the complete 5-stage core (`source/components/`, all units together) running real programs: every instruction class, hazards, reset, traps and interrupts, with bus wait states and debugger stalls.
-**Bench:** `source/final_tests/02_pipeline_hazard_stress/` (suite 02).
+**Bench:** `rtl_verification/final_tests/02_pipeline_hazard_stress/` (suite 02).
 **Regression steps:** `suite02_pipeline` (9 programs, no waits, plus `test_access_fault` on its own core-only bench) and `suite02_latency_sweep` (the same 9 programs under memory latency and stall randomisation, 135 runs; that sweep is also the Phase 3 item 5.6).
 
 ## 1. Environment (checklist 4.10)
@@ -64,9 +64,9 @@ With seeds 1–3: 5 × 3 × 10 = **150 runs** (135 until 2026-12-09; `access_fau
 ## 4. How to run
 
 ```bash
-make -C source/final_tests/02_pipeline_hazard_stress test_all                  # 9 programs
-make -C source/final_tests/02_pipeline_hazard_stress test_irq_bubble RAM_LATENCY=2 EXT_STALL_PCT=25 SEED=3
-make -C source/final_tests/02_pipeline_hazard_stress test_random SEEDS="1 2 3"  # 150 runs
+make -C rtl_verification/final_tests/02_pipeline_hazard_stress test_all                  # 9 programs
+make -C rtl_verification/final_tests/02_pipeline_hazard_stress test_irq_bubble RAM_LATENCY=2 EXT_STALL_PCT=25 SEED=3
+make -C rtl_verification/final_tests/02_pipeline_hazard_stress test_random SEEDS="1 2 3"  # 150 runs
 ```
 Logs: `testbench/logs/`. Programs are built with the RISC-V gcc on the server; `illegal_instr_stress.S` and `misaligned_jump_stress.S` are generated (`gen_illegal.py`, `gen_misalign.py`); do not edit them by hand.
 

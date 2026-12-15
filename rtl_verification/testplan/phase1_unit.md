@@ -1,7 +1,7 @@
 # Phase 1: Unit verification (G4, items 4.1–4.9)
 
 **Scope:** the core's datapath and control units, each tested on its own against an independent reference model.
-**Benches:** `unit_verification/` (UVM, constrained random + directed) and `source/final_tests/01_core_modules/` (directed SystemVerilog).
+**Benches:** `unit_verification/` (UVM, constrained random + directed) and `rtl_verification/final_tests/01_core_modules/` (directed SystemVerilog).
 **Regression steps:** `unit_uvm`, `suite01_core_modules` (see [README](README.md) §5).
 
 ## 1. Units and where they are verified
@@ -54,7 +54,7 @@ All benches compile the RTL in place from `source/components/` (no copies).
 make -C unit_verification                    # all 5 UVM units, seeds 1 2 3
 make -C unit_verification alu SEEDS="1 2 3 4 5"
 make -C unit_verification COV=1 [SIM=vcs]    # code + functional coverage -> coverage_db/; make cov_report
-make -C source/final_tests/01_core_modules test_all
+make -C rtl_verification/final_tests/01_core_modules test_all
 ```
 
 ## 5. Status (2026-12-08)

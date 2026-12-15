@@ -79,6 +79,7 @@ declare -a TEST_NAMES=(
     "Level 3 Full SoC: IRQ + Memory Stress, RAM Wait States (6.14) "
     "Level 3 Full SoC: 10 M-Cycle Long Run, Liveness (6.18)"
     "Level 3 Full SoC: rconvcotm Accelerator Integration, PLIC IRQ & Corners"
+    "Level 3 Full SoC: Long Run, Liveness, RAM Wait States (6.18)"
 )
 
 declare -a TEST_COMMANDS=(
@@ -119,6 +120,7 @@ declare -a TEST_COMMANDS=(
     "make -C soc_full_core test_stress_ws"
     "make -C soc_full_core test_longrun"
     "make -C soc_full_core test_rconvcotm"
+    "make -C soc_full_core test_longrun_ws"
 )
 
 mkdir -p regression_logs
