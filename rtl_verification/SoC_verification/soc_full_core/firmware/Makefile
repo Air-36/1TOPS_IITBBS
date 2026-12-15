@@ -33,7 +33,7 @@ CRT0          := $(BSP_DIR)/crt0.s
 ELF2MEMS      := $(BSP_DIR)/elf2mems.py
 
 CFLAGS        := -march=rv32i_zicsr -mabi=ilp32 -O1 -nostdlib -nostartfiles \
-                 -T $(LDSCRIPT) -I$(BSP_DIR) -I../../../rconvcotm/C-code -Wall
+                 -T $(LDSCRIPT) -I$(BSP_DIR) -I../../../../rconvcotm/C-code -Wall
 
 SRCS          := $(wildcard *.c)
 TESTS         := $(basename $(SRCS))

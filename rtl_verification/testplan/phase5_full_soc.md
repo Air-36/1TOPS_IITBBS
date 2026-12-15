@@ -3,8 +3,8 @@
 **Scope:** the complete SoC (`riscv_soc_ahb`: core + uncore + debugger) running firmware, with peripheral VIPs and models on its pins: boot, bare-metal C software, interrupts end to end, resets and long runs.
 **Benches:**
 - `SoC_verification/soc_full_core/` (UVM "Level 3": tests 16–26, 33–36 of `run_regression.sh`);
-- `source/final_tests/05_peripherals/` (suite 05: peripheral programs on the full SoC, SYSCTRL and boot ROM);
-- `source/final_tests/07_soc_system_benchmarks/` (suite 07: bare-metal C programs with UART output).
+- `rtl_verification/final_tests/05_peripherals/` (suite 05: peripheral programs on the full SoC, SYSCTRL and boot ROM);
+- `rtl_verification/final_tests/07_soc_system_benchmarks/` (suite 07: bare-metal C programs with UART output).
 
 The boot flow and the debugger have their own plans: [boot](boot_flow.md) (suites 05 boot test, 09, UVM 24/25) and [debugger](debugger.md) (suites 06, 08).
 
@@ -58,11 +58,11 @@ Pass criteria: test PASS line / mailbox PASS; `UVM_ERROR : 0`, `UVM_FATAL : 0`; 
 
 ```bash
 make -C SoC_verification/soc_full_core firmware
-make -C source/final_tests/09_spi_boot_e2e streams          # boot streams for tests 24/25
+make -C rtl_verification/final_tests/09_spi_boot_e2e streams          # boot streams for tests 24/25
 cd SoC_verification && SKIP_LONG=1 bash run_regression.sh   # all except 32 and 36
 cd SoC_verification && ONLY="33 36" bash run_regression.sh
-make -C source/final_tests/05_peripherals test_all
-make -C source/final_tests/07_soc_system_benchmarks test_all
+make -C rtl_verification/final_tests/05_peripherals test_all
+make -C rtl_verification/final_tests/07_soc_system_benchmarks test_all
 LONG=1 make regress                                         # everything, all phases
 ```
 

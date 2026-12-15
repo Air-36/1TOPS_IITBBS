@@ -3,13 +3,13 @@
 **Scope:** the SPI stream boot: the internal boot ROM (`software/bootrom_int/bootrom_int.S` + `software/common/loader.S`, built into the case table of `source/uncore/rom_ahb.sv` by `make -C software rom`), the optional second-stage ROM (`software/bootrom_ext/`, mode 1), the stream format made by `software/make_image.py`, the SoC SPI master (`spi_apb.sv`, `spi_controller.sv`, `spi_fifo.sv`), the reset/boot behaviour of SYSCTRL, and the boot partner (Raspberry Pi 4 bare-metal slave, `software/rpi4_spi_slave/`).
 
 **Benches:**
-- `source/final_tests/09_spi_boot_e2e/` (suite 09): full SoC + SPI partner model, 15 scenarios;
-- `source/final_tests/05_peripherals/tb/tb_sysctrl_boot.sv` (suite 05 `test_boot_sysctrl`);
+- `rtl_verification/final_tests/09_spi_boot_e2e/` (suite 09): full SoC + SPI partner model, 15 scenarios;
+- `rtl_verification/final_tests/05_peripherals/tb/tb_sysctrl_boot.sv` (suite 05 `test_boot_sysctrl`);
 - `SoC_verification/soc_full_core` UVM tests 24 and 25 (`soc_full_boot_test`);
 - `software/rpi4_spi_slave/` host unit tests and `sim/tb_spi_pi_slave.sv`;
 - FPGA and bench: see `fpga/FPGA_VALIDATION_REPORT.md`.
 
-**Regression steps:** `suite09_spi_boot`, `suite05_peripherals`, `uvm_soc` (24, 25). The Pi-side tests are not in `make regress` (see G6-3).
+**Regression steps:** `soc_spi_boot_*` (suite 09, one step per scenario), `soc_sysctrl_boot_strap_rom_and_spi_boot_soft_reset` (suite 05), `soc_fw_spi_boot_rom_loads_*` (UVM). Pi side (since 2026-12-15): `soc_board_spi_master_rtl_vs_pi4_slave_timing_model` (iverilog) and `soc_board_pi4_slave_firmware_core_and_protocol_host_tests`; the Pi on the bench is still manual (G6-3).
 
 ## 1. Behaviour under test (from `loader.S`)
 
@@ -53,10 +53,10 @@
 
 ```bash
 make -C software rom                                   # only after a loader change
-make -C source/final_tests/09_spi_boot_e2e streams     # builds mode0.bin, mode1.bin and the bad streams
-make -C source/final_tests/09_spi_boot_e2e test_all    # 15 scenarios
-make -C source/final_tests/09_spi_boot_e2e s9 S9_RESETS=8 S9_SEED=7
-make -C source/final_tests/05_peripherals test_boot_sysctrl
+make -C rtl_verification/final_tests/09_spi_boot_e2e streams     # builds mode0.bin, mode1.bin and the bad streams
+make -C rtl_verification/final_tests/09_spi_boot_e2e test_all    # 15 scenarios
+make -C rtl_verification/final_tests/09_spi_boot_e2e s9 S9_RESETS=8 S9_SEED=7
+make -C rtl_verification/final_tests/05_peripherals test_boot_sysctrl
 cd SoC_verification && ONLY="24 25" bash run_regression.sh
 make -C software/rpi4_spi_slave test
 ```

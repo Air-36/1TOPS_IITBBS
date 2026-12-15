@@ -117,7 +117,7 @@ The workbook asks for the base ISA only. The models were extended to every featu
 **Where each group is closed (the efficient split).** Every model is bound to its RTL module type, so it collects in whatever bench instantiates the module. Stimulus is therefore placed in the cheapest bench that reaches the feature:
 
 1. **Peripheral bins → the UVM unit benches** (`SoC_verification/unit_tests/<ip>`: one APB master and one IP, a few thousand cycles). New phases are appended to the existing unit tests, so they already run in the regression: CLINT phase 6, PLIC phase 7 (a full arbitration sweep: every source wins against 1–4 candidates), GPIO phase 7, SPI phase 5, SYSCTRL phase 8. Full-SoC runs are not needed for these bins.
-2. **Core bins → four short suite-02 programs** (`source/final_tests/02_pipeline_hazard_stress/src`): `isa_operands_stress`, `zicntr_stress`, `csr_fields_stress`, `trap_corner_stress` (`make test_isa_operands | test_zicntr | test_csr_fields | test_trap_corners`). Each is a few hundred to a few thousand cycles and self-checking. They are in `TESTS`, so the 5.6 sweep also runs them under RAM latency and debugger back-pressure. That matters for the counter checks and the interrupt-collision cases.
+2. **Core bins → four short suite-02 programs** (`rtl_verification/final_tests/02_pipeline_hazard_stress/src`): `isa_operands_stress`, `zicntr_stress`, `csr_fields_stress`, `trap_corner_stress` (`make test_isa_operands | test_zicntr | test_csr_fields | test_trap_corners`). Each is a few hundred to a few thousand cycles and self-checking. They are in `TESTS`, so the 5.6 sweep also runs them under RAM latency and debugger back-pressure. That matters for the counter checks and the interrupt-collision cases.
 3. **Debugger-link bins → suite 06 `tb_debugger` part 6** (the debugger alone, no core): UART glitch / framing error / byte classes, full duplex, divider corners through the core-side port, FT1248 at divider 20, back-pressure, and write / read NAK (MISO forced high for one data phase, the way a full FT232H answers).
 4. SoC-level bins (`soc_cov`, `uncore_cov`, `apb_bridge_cov`) are unchanged; only the integration-level gaps stay with the full-SoC benches.
 
@@ -291,8 +291,8 @@ make -C SoC_verification/unit_tests/plic    run COV=1
 make -C SoC_verification/unit_tests/gpio    run COV=1
 make -C SoC_verification/unit_tests/spi     run COV=1
 make -C SoC_verification/unit_tests/sysctrl run COV=1
-make -C source/final_tests/02_pipeline_hazard_stress test_isa_operands test_zicntr test_csr_fields test_trap_corners COV=1
-make -C source/final_tests/06_debugger_subsystem test_adp_protocol COV=1
+make -C rtl_verification/final_tests/02_pipeline_hazard_stress test_isa_operands test_zicntr test_csr_fields test_trap_corners COV=1
+make -C rtl_verification/final_tests/06_debugger_subsystem test_adp_protocol COV=1
 make cov_report
 ```
 Expected `[FCOV FINDING]` warnings: F-2, F-3, F-9 (CSR writes), F-4 (GPIO), F-10 (SPI phase 5).
@@ -310,7 +310,7 @@ make regress COV=1                     # report: regression_logs/<stamp>/coverag
 make regress COV=1 SIM=vcs
 
 # single flows, e.g.
-make -C source/final_tests/02_pipeline_hazard_stress test_all COV=1
+make -C rtl_verification/final_tests/02_pipeline_hazard_stress test_all COV=1
 make -C SoC_verification/soc_coreless test_reg_all COV=1 SIM=vcs
 make cov_report [SIM=vcs]              # merges coverage_db/
 ```

@@ -56,7 +56,7 @@ They were UVM, but shallow:
   pipeline registers, AHB interface or EBU;
 * the register-file bench read registers before they were written.
 
-The non-UVM directed tests of suite 01 (`source/final_tests/01_core_modules`) are still in
+The non-UVM directed tests of suite 01 (`rtl_verification/final_tests/01_core_modules`) are still in
 place. The decoder-legality sweep there is exhaustive and good. The rest is superseded by
 these benches. Retire suite 01 once these pass on the server.
 

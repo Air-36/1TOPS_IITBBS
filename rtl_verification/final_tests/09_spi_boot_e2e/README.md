@@ -37,8 +37,8 @@ Every other suite overrides both addresses to `0x8000_0000`.
 ## Running
 ```bash
 make -C software rom                          # once: put the SPI loader into the boot ROM RTL
-make -C source/final_tests test_09_spi_boot   # all scenarios, QuestaSim
-cd source/final_tests/09_spi_boot_e2e
+make -C rtl_verification/final_tests test_09_spi_boot   # all scenarios, QuestaSim
+cd rtl_verification/final_tests/09_spi_boot_e2e
 make test_all SIM=icarus                      # same with Icarus Verilog
 make s3                                       # one scenario
 make streams                                  # only build boot_e2e.elf and the streams (build/)

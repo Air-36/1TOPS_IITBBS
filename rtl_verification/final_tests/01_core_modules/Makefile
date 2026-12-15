@@ -7,13 +7,12 @@ VLOG ?= vlog
 VSIM ?= vsim
 
 RTL_COMP   := ../../../source/components
-SHA_DIR    := ../../soc_tests/module_level/crypto_sha
 TB_DIR     := tb
 
 # Pass/fail is judged from the simulation log (no false PASS from grep's exit code)
 CHECK := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../../scripts/check_sim_log.sh)
 
-.PHONY: all clean help test_alu test_branch test_imm test_subword test_decoder test_sha256 test_sha512 test_all
+.PHONY: all clean help test_alu test_branch test_imm test_subword test_decoder test_all
 
 all: test_all
 
@@ -24,8 +23,6 @@ help:
 	@echo "  make test_imm       - Verify Immediate Extender formats (I, S, B, J-types)"
 	@echo "  make test_subword   - Verify Subword Unit (Byte masks, store replication, load extensions)"
 	@echo "  make test_decoder   - Illegal-instruction detection, exhaustive (N2): every opcode/funct3/funct7"
-	@echo "  make test_sha256    - Verify SHA-256 Hardware Accelerator Module"
-	@echo "  make test_sha512    - Verify SHA-512 Hardware Accelerator Module"
 	@echo "  make test_all       - Run all module unit tests"
 	@echo "  make clean          - Clean all simulation directories and logs"
 
@@ -71,7 +68,6 @@ test_all: test_alu test_branch test_imm test_subword test_decoder
 
 clean:
 	@rm -rf work transcript vsim.wlf test_*.log
-	@rm -rf $(SHA_DIR)/work $(SHA_DIR)/transcript $(SHA_DIR)/vsim.wlf
 	@echo "Cleaned all core module test artifacts."
 
 # Simulator / coverage switch: SIM=questa|vcs, COV=0|1 (scripts/sim.mk). Kept last:
