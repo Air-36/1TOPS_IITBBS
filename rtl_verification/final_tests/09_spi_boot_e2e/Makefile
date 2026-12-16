@@ -6,7 +6,7 @@
 #
 #   make test_all              all scenarios (QuestaSim, like subsystems 01-07)
 #   make test_all SIM=icarus   same with Icarus Verilog
-#   make s1 ... s8b            one scenario
+#   make s1 ... s10c           one scenario (make s10 = s10a s10b s10c)
 #   make streams               only build the test program and the boot streams
 #
 # Needs: the boot ROM regenerated (make -C software rom), a RISC-V GCC (RISCV_PREFIX),
@@ -49,9 +49,10 @@ else
 endif
 
 S4_TARGETS := $(foreach k,$(BAD_KINDS),s4_$(k))
-SCENARIOS := s1 s2 s3 $(S4_TARGETS) s5 s6 s7 s8a s8b s9
+S10_TARGETS := s10a s10b s10c
+SCENARIOS := s1 s2 s3 $(S4_TARGETS) s5 s6 s7 s8a s8b s9 $(S10_TARGETS)
 
-.PHONY: all test_all help check_rom streams compile clean FORCE s4 $(SCENARIOS)
+.PHONY: all test_all help check_rom streams compile clean FORCE s4 s10 $(SCENARIOS)
 
 all: test_all
 
@@ -67,6 +68,9 @@ help:
 	@echo "  s8a  mode-1 boot with the Pi 4 timed partner (poll 200 ns, latency 300 ns)"
 	@echo "  s8b  mode-0 boot with a 5x slower Pi 4 (poll 1000 ns, latency 500 ns)"
 	@echo "  s9   repeated system resets at random points of the boot, then a clean boot (S9_RESETS, S9_SEED)"
+	@echo "  s10a debugger core reset, then SYSCTRL soft reset by the debugger -> boot ROM + SPI again"
+	@echo "  s10b debugger core reset starts an uploaded program that soft-resets the core -> boot ROM + SPI"
+	@echo "  s10c soft reset while the debugger holds the core in reset -> restarts in RAM (debugger wins)"
 	@echo "  test_all, streams, clean"
 
 $(BUILD):
@@ -135,6 +139,13 @@ s8a: compile
 s9: compile
 	$(call run_scenario,s9,repeated system resets at random points of the boot (6.14),+SCEN=s9 +STREAM=$(MODE0) +RESETS=$(S9_RESETS) +SEED=$(S9_SEED))
 S9_RESETS ?= 6
+s10: $(S10_TARGETS)
+s10a: compile
+	$(call run_scenario,s10a,debugger core reset then debugger-issued soft reset,+SCEN=s10a +STREAM=$(MODE0))
+s10b: compile
+	$(call run_scenario,s10b,debugger core reset then the program's own soft reset,+SCEN=s10b +STREAM=$(MODE0))
+s10c: compile
+	$(call run_scenario,s10c,soft reset while the debugger holds the core in reset,+SCEN=s10c +STREAM=$(MODE0))
 S9_SEED   ?= 1
 
 s8b: compile
