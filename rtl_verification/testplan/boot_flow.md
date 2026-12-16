@@ -3,7 +3,7 @@
 **Scope:** the SPI stream boot: the internal boot ROM (`software/bootrom_int/bootrom_int.S` + `software/common/loader.S`, built into the case table of `source/uncore/rom_ahb.sv` by `make -C software rom`), the optional second-stage ROM (`software/bootrom_ext/`, mode 1), the stream format made by `software/make_image.py`, the SoC SPI master (`spi_apb.sv`, `spi_controller.sv`, `spi_fifo.sv`), the reset/boot behaviour of SYSCTRL, and the boot partner (Raspberry Pi 4 bare-metal slave, `software/rpi4_spi_slave/`).
 
 **Benches:**
-- `rtl_verification/final_tests/09_spi_boot_e2e/` (suite 09): full SoC + SPI partner model, 15 scenarios;
+- `rtl_verification/final_tests/09_spi_boot_e2e/` (suite 09): full SoC + SPI partner model, 18 scenarios;
 - `rtl_verification/final_tests/05_peripherals/tb/tb_sysctrl_boot.sv` (suite 05 `test_boot_sysctrl`);
 - `SoC_verification/soc_full_core` UVM tests 24 and 25 (`soc_full_boot_test`);
 - `software/rpi4_spi_slave/` host unit tests and `sim/tb_spi_pi_slave.sv`;
@@ -38,6 +38,9 @@
 | B-E2E-8 | Mode-1 boot with the timed Pi 4 partner (poll 200 ns, latency 300 ns) | `s8a` | as s2 | R8 |
 | B-E2E-9 | Mode-0 boot with a 5× slower Pi 4 (poll 1000 ns, latency 500 ns) | `s8b` | as s1 | R8 |
 | B-E2E-10 | Repeated system resets at random points of the boot, then a clean boot | `s9` (regression default `S9_RESETS=6`, `S9_SEED=1`; also passed locally with 8 resets, seed 7) | clean final boot with the full RAM oracle | 6.14 |
+| B-E2E-11 | Debugger core reset, then a SYSCTRL soft core reset written by the debugger | `s10a` | DbgBoot set by the debugger reset (first fetch 0x8000_0000, no SPI) and cleared by the soft reset; halted after the soft reset, `BootCycle` holds PC = 0x1000; then a full s1 boot with the oracle; RESET_CTRL DBG flag sticky until W1C | R1 |
+| B-E2E-12 | Debugger core reset starts a debugger-uploaded program that soft-resets the core itself (store to RESET_CTRL) | `s10b` | first fetch after the debugger reset 0x8000_0000 (`BootCycle` holds it while halted); one store to RESET_CTRL; then a full s1 boot from 0x1000 with the oracle; DbgBoot = 0 | R1 |
+| B-E2E-13 | Soft core reset while the debugger still holds the core in reset | `s10c` | DbgBoot stays 1 (debugger priority); one core reset; restarts at 0x8000_0000; no ROM fetch, no SPI | R1 |
 | B-ROM-1 | The ROM table in `rom_ahb.sv` is the SPI loader | `check_rom` (prerequisite of every suite 09 run) | marker word present, else the suite stops with "run make -C software rom" | — |
 | B-SYS-1 | No partner (R12): the system reset is released 2 + 16 clocks after the pad, then the core and peripheral resets; PC in ROM; CS went low; E1; `a0 = 0xFFFF_FFFF`; core stays in ROM | suite 05 `test_boot_sysctrl` test 1 | `[TB ERROR]`-free, `REGRESSION SUMMARY: 26 PASSED` | 6.9 |
 | B-SYS-2 | Partner with a 1-chunk stream built in the testbench: CS low, whole stream read (after CS release), IMEM equals the program words, program ran (writes 42 to `0x8001_4000`), error word untouched | test 3 | as above | 6.10 |
@@ -54,7 +57,7 @@
 ```bash
 make -C software rom                                   # only after a loader change
 make -C rtl_verification/final_tests/09_spi_boot_e2e streams     # builds mode0.bin, mode1.bin and the bad streams
-make -C rtl_verification/final_tests/09_spi_boot_e2e test_all    # 15 scenarios
+make -C rtl_verification/final_tests/09_spi_boot_e2e test_all    # 18 scenarios
 make -C rtl_verification/final_tests/09_spi_boot_e2e s9 S9_RESETS=8 S9_SEED=7
 make -C rtl_verification/final_tests/05_peripherals test_boot_sysctrl
 cd SoC_verification && ONLY="24 25" bash run_regression.sh

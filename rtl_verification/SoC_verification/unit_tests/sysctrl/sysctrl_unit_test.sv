@@ -97,11 +97,23 @@ class sysctrl_unit_test extends uvm_test;
         tb_sysctrl_unit.dbg_core_rst = 1'b1;
         @(negedge tb_sysctrl_unit.clk);
         tb_sysctrl_unit.dbg_core_rst = 1'b0;
+        if (tb_sysctrl_unit.dut.core_boot_dbg_o !== 1'b1)
+            `uvm_error("TEST", "debugger core reset: DbgBoot not set")
         apb_seq.read_check(REG_RESET_CTRL, 32'h0000_0020, 32'h0000_0020, "DBG reset flag set");
         apb_seq.write(REG_RESET_CTRL, 32'h0000_0020); // W1C DBG flag -> cp_w1c_dbg
         apb_seq.read_check(REG_RESET_CTRL, 32'h0000_0000, 32'h0000_0020, "DBG reset flag cleared");
+        if (tb_sysctrl_unit.dut.core_boot_dbg_o !== 1'b1)
+            `uvm_error("TEST", "W1C of the DBG flag must not clear DbgBoot (only a soft core reset does)")
         apb_seq.write(REG_RESET_CTRL, 32'h0000_0001); // soft core reset clears core_boot_dbg -> cp_dbgboot_clr
+        repeat (2) @(posedge tb_sysctrl_unit.clk);    // core_rst_n_q is registered: one clock after the write
+        #1;
+        if (tb_sysctrl_unit.dut.core_boot_dbg_o !== 1'b0)
+            `uvm_error("TEST", "debugger reset then soft core reset: DbgBoot not cleared")
+        if (tb_sysctrl_unit.dut.core_rst_n_o !== 1'b0)
+            `uvm_error("TEST", "soft core reset after a debugger reset: core reset not asserted")
         #400;
+        if (tb_sysctrl_unit.dut.core_rst_n_o !== 1'b1 || tb_sysctrl_unit.dut.core_boot_dbg_o !== 1'b0)
+            `uvm_error("TEST", "after the soft reset pulse: core must be released with DbgBoot = 0")
 
         // ---------------------------------------------------------------------
         // Phase 8 (functional coverage closure, sysctrl_cov): soft reset re-triggered while

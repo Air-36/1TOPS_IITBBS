@@ -8,7 +8,7 @@
 // the FPGA). The debugger UART runs at 3.125 Mbaud (16 clocks/bit) so ADP commands are fast.
 //
 // Plusargs:
-//   +SCEN=s1|s2|s3|s4|s5|s6|s7     scenario (see README.md)
+//   +SCEN=s1|s2|s3|s4|s5|s6|s7|s9|s10a|s10b|s10c   scenario (see README.md)
 //   +STREAM=<file>                 boot stream for the partner (flash.bin format)
 //   +PI_TIMED [+POLL=ns] [+LAT=ns] use the Pi 4 timed partner instead of the ideal one
 // Output: [PASS]/[FAIL] lines, then "SCENARIO <name> RESULT: PASS|FAIL".
@@ -30,6 +30,7 @@ module tb_spi_boot_e2e;
   localparam [31:0] RAM_PC      = 32'h8000_0000;
   localparam [31:0] SPI_BASE    = 32'h1004_0000;
   localparam [31:0] DBG_GPR_A0  = 32'h0B00_0028;   // core-debug window: x10 (a0)
+  localparam [31:0] SYSCTRL_RESET_CTRL = 32'h1008_0000;   // [0] CORE_RST W1, [4] POR W1C, [5] DBG W1C
 
   // ---------------------------------------------------------------- clock, reset, DUT
   reg clk = 1'b0;
@@ -110,8 +111,15 @@ module tb_spi_boot_e2e;
   reg [31:0] first_fetch = 32'hFFFF_FFFF, stray_addr = 32'd0;
   reg [31:0] first_ram_fetch = 32'hFFFF_FFFF;     // first fetch from instruction RAM (any address)
   reg [31:0] first_low_fetch = 32'hFFFF_FFFF;     // first fetch from RAM below the second-stage ROM
+  reg [31:0] prev_first_fetch = 32'hFFFF_FFFF;    // first fetch of the PREVIOUS core-reset period
   integer core_resets = 0, stray_writes = 0;
+  // s10b only: a core store to SYSCTRL RESET_CTRL is expected (the program's own soft reset). It is
+  // counted here instead of as a stray write; every other scenario keeps this off, so a SYSCTRL
+  // write by the loader or the test program still fails their "no stray writes" checks.
+  reg     allow_sysctrl_wr = 1'b0;
+  integer core_sysctrl_writes = 0;
   always @(posedge clk) begin
+    if (rst_q && !soc.core_HRESETn) prev_first_fetch = first_fetch;   // a new core reset begins
     if (!rst_q && soc.core_HRESETn) core_resets = core_resets + 1;
     rst_q = soc.core_HRESETn;
     if (!soc.core_HRESETn) begin
@@ -126,6 +134,8 @@ module tb_spi_boot_e2e;
         if (soc.core_HADDR >= IRAM_BASE && soc.core_HADDR < EXT_BASE && first_low_fetch == 32'hFFFF_FFFF)
           first_low_fetch = soc.core_HADDR;
         if (soc.core_HADDR >= EXT_BASE && soc.core_HADDR < IRAM_END) saw_ext_fetch = 1'b1;
+      end else if (allow_sysctrl_wr && soc.core_HADDR == SYSCTRL_RESET_CTRL) begin
+        if (soc.core_HREADY) core_sysctrl_writes = core_sysctrl_writes + 1;   // address phase accepted
       end else if (!((soc.core_HADDR >= IRAM_BASE && soc.core_HADDR < IRAM_END) ||
                      (soc.core_HADDR >= DRAM_BASE && soc.core_HADDR < DRAM_END) ||
                      (soc.core_HADDR >= SPI_BASE  && soc.core_HADDR < SPI_BASE + 32'h1000))) begin
@@ -333,7 +343,7 @@ module tb_spi_boot_e2e;
   endtask
 
   // A complete, successful boot of the stream currently loaded in the partner.
-  task automatic boot_and_check(input bit mode1, input [8*12-1:0] tag);
+  task automatic boot_and_check(input bit mode1, input [8*40-1:0] tag);
     integer outcome, w0;
     begin
       w0 = w_base;
@@ -377,6 +387,7 @@ module tb_spi_boot_e2e;
   integer outcome, w0, p, cr0, poll, lat;
   integer n_res, seed9, k, stop_at, extra, rlen;
   reg [31:0] v, expect_magic, bad_addr, bad_size;
+  integer t10, sx0;
 
   initial begin
     if (!$value$plusargs("SCEN=%s", scen))     scen   = "s1";
@@ -526,6 +537,106 @@ module tb_spi_boot_e2e;
       end
       boot_and_check(1'b0, "boot after repeated resets");
       check(core_resets == cr0 + n_res,        "the core restarted once per reset");
+    end
+
+    // ---- S10: a debugger core reset FOLLOWED BY a SYSCTRL soft core reset (reset ordering).
+    //      The debugger reset sets SYSCTRL's DbgBoot flag (first fetch 0x8000_0000); a later soft
+    //      reset must clear it, so the core goes back through the boot ROM (0x1000) and SPI.
+    //      s10a: the soft reset is written by the debugger (bench procedure).
+    //      s10b: the soft reset is written by the program the debugger reset started.
+    //      s10c: the soft reset arrives while the debugger still holds the core in reset
+    //            (C 0201 not yet released): DbgBoot stays 1 by design (sysctrl_apb.sv, the
+    //            debugger has priority), so the core restarts in RAM, not in the ROM.
+    else if (scen == "s10a") begin
+      boot_and_check(1'b0, "mode-0 boot");
+      check(soc.core_boot_dbg == 1'b0,         "DbgBoot = 0 after the power-on boot");
+      $display("  -- step 1: debugger core reset C 0201 / C 0101");
+      dmem_wr(RESULT_ADDR, 32'd0);
+      w0 = partner.windows; cr0 = core_resets;
+      adp_text("C 0201", 6);
+      check(soc.core_HRESETn == 1'b0,          "C 0201 holds the core in reset");
+      adp_text("C 0101", 6);
+      wait_boot(5_000, outcome);
+      check(soc.core_boot_dbg == 1'b1,         "DbgBoot = 1 after the debugger core reset");
+      check(first_fetch == RAM_PC,             "first fetch after the debugger reset was RAM (0x8000_0000)");
+      check(!saw_rom_fetch,                    "no boot ROM fetch after the debugger reset");
+      check(partner.windows == w0,             "no SPI activity after the debugger reset");
+      check(outcome == 1,                      "program re-ran from RAM and reported PASS");
+      adp_read(SYSCTRL_RESET_CTRL, v);
+      check(v[5:4] == 2'b11 && v[0] == 1'b0,   "RESET_CTRL reads DBG=1, POR=1, CORE_RST=0 (debugger A/R)");
+
+      $display("  -- step 2: partner reloaded, halt, SYSCTRL soft core reset 0x1008_0000 <= 1, resume");
+      partner.reload();
+      adp_text("C 0202", 6);                         // halt, so boot 1's image can be wiped first
+      scrub_rams(); clear_marks();
+      begin_boot();
+      adp_hex("A", SYSCTRL_RESET_CTRL); adp_hex("W", 32'h0000_0001);
+      check(soc.core_boot_dbg == 1'b0,         "the soft core reset cleared DbgBoot");
+      check(soc.core_HRESETn == 1'b1 && soc.cpu.dp.BootCycle == 1'b1 && soc.cpu.dp.PC == ROM_PC,
+            "out of reset but halted: BootCycle=1 holds the boot address 0x1000");
+      adp_text("C 0102", 6);                         // resume
+      boot_and_check(1'b0, "boot after the soft reset");
+      check(core_resets == cr0 + 2,            "two core resets: debugger, then soft");
+      check(soc.core_boot_dbg == 1'b0,         "DbgBoot still 0 after the boot");
+      adp_read(SYSCTRL_RESET_CTRL, v);
+      check(v[5] == 1'b1 && v[0] == 1'b0,      "DBG cause flag is sticky: a soft reset does not clear it");
+      adp_hex("A", SYSCTRL_RESET_CTRL); adp_hex("W", 32'h0000_0020);   // W1C the DBG flag
+      adp_read(SYSCTRL_RESET_CTRL, v);
+      check(v[5] == 1'b0 && v[4] == 1'b1,      "W1C 0x20 clears DBG only (POR stays set)");
+      check(soc.core_HRESETn == 1'b1 && core_resets == cr0 + 2,
+            "the W1C write did not reset the core");
+    end
+
+    else if (scen == "s10b") begin
+      boot_and_check(1'b0, "mode-0 boot");
+      $display("  -- halt, upload a 4-word program at 0x8000_0000 through the debugger (A / W)");
+      allow_sysctrl_wr = 1'b1;
+      partner.reload();
+      adp_text("C 0202", 6);
+      scrub_rams(); clear_marks();
+      adp_hex("A", RAM_PC);
+      adp_hex("W", 32'h1008_02B7);                   // lui  t0, 0x10080    t0 = 0x1008_0000 (SYSCTRL)
+      adp_hex("W", 32'h0010_0313);                   // addi t1, zero, 1
+      adp_hex("W", 32'h0062_A023);                   // sw   t1, 0(t0)      RESET_CTRL[0] = 1: soft core reset
+      adp_hex("W", 32'h0000_006F);                   // j    .
+      check(imem(RAM_PC)      == 32'h1008_02B7 && imem(RAM_PC + 4)  == 32'h0010_0313 &&
+            imem(RAM_PC + 8)  == 32'h0062_A023 && imem(RAM_PC + 12) == 32'h0000_006F,
+            "program uploaded to instruction RAM by the debugger");
+      $display("  -- debugger core reset while halted (C 0201 / C 0101), then resume (C 0102)");
+      cr0 = core_resets; sx0 = core_sysctrl_writes;
+      begin_boot();
+      adp_text("C 0201", 6);
+      adp_text("C 0101", 6);
+      check(soc.core_boot_dbg == 1'b1,         "DbgBoot = 1 after the debugger core reset");
+      check(soc.core_HRESETn == 1'b1 && soc.cpu.dp.BootCycle == 1'b1 && soc.cpu.dp.PC == RAM_PC,
+            "out of reset but halted: BootCycle=1 holds the boot address 0x8000_0000");
+      adp_text("C 0102", 6);                         // resume: program runs, resets the core itself
+      for (t10 = 0; t10 < 100_000 && core_sysctrl_writes == sx0; t10 = t10 + 1) @(posedge clk);
+      check(core_sysctrl_writes == sx0 + 1,    "the program stored to RESET_CTRL exactly once");
+      boot_and_check(1'b0, "boot after the program's soft reset");
+      check(prev_first_fetch == RAM_PC,        "after the debugger reset the core started at 0x8000_0000");
+      check(core_resets == cr0 + 2,            "two core resets: debugger, then the program's soft reset");
+      check(soc.core_boot_dbg == 1'b0,         "DbgBoot = 0 after the soft reset");
+    end
+
+    else if (scen == "s10c") begin
+      boot_and_check(1'b0, "mode-0 boot");
+      $display("  -- C 0201 (hold the core in reset), soft core reset 0x1008_0000 <= 1 while held, C 0101");
+      dmem_wr(RESULT_ADDR, 32'd0);
+      w0 = partner.windows; cr0 = core_resets;
+      adp_text("C 0201", 6);
+      adp_hex("A", SYSCTRL_RESET_CTRL); adp_hex("W", 32'h0000_0001);
+      check(soc.u_sysctrl.soft_core_cnt == 4'd0, "the 16-cycle soft reset pulse ran and ended");
+      check(soc.core_HRESETn == 1'b0,          "core still in reset: the debugger holds it");
+      check(soc.core_boot_dbg == 1'b1,         "DbgBoot stays 1: a held debugger reset has priority");
+      adp_text("C 0101", 6);
+      wait_boot(5_000, outcome);
+      check(core_resets == cr0 + 1,            "one core reset (the soft pulse lay inside the debugger reset)");
+      check(first_fetch == RAM_PC,             "first fetch was RAM (0x8000_0000), not the boot ROM");
+      check(!saw_rom_fetch,                    "no boot ROM fetch");
+      check(partner.windows == w0,             "no SPI activity");
+      check(outcome == 1,                      "program re-ran from RAM and reported PASS");
+      check(stray_writes == 0,                 "no core writes outside the RAMs / SPI block");
     end
 
     else begin

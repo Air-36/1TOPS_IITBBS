@@ -265,6 +265,9 @@ add soc soc_spi_boot_soc_reset_does_not_rewind_spi_partner                 "make
 add soc soc_spi_boot_mode1_with_pi4_timed_partner_poll200_lat300           "make -C $B9 s8a"
 add soc soc_spi_boot_mode0_with_5x_slower_pi4_partner_poll1000_lat500      "make -C $B9 s8b"
 add soc soc_spi_boot_random_system_resets_during_boot_then_clean_boot      "make -C $B9 s9"
+add soc soc_spi_boot_debugger_reset_then_debugger_soft_reset_boots_rom   "make -C $B9 s10a"
+add soc soc_spi_boot_debugger_reset_then_program_soft_reset_boots_rom    "make -C $B9 s10b"
+add soc soc_spi_boot_soft_reset_inside_held_debugger_reset_stays_in_ram  "make -C $B9 s10c"
 
 # --- soc_board: FPGA board tops and the Raspberry Pi 4 SPI partner (iverilog, host gcc) ---
 # the two board-top simulations take 1-1.5 h each in iverilog: only with BOARD=1
