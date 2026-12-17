@@ -22,6 +22,7 @@ module tb_core_arch;
 
     wire [31:0] PC, PCW, ALUResultW, WriteDataW, Result;
     wire        InstrRetired, TrapM, mretM;
+    reg  [31:0] reset_vec_addr;
 
     // 2 MB Unified Memory Space (0x8000_0000 - 0x801F_FFFF)
     localparam MEM_SIZE_BYTES = 2097152;
@@ -33,7 +34,7 @@ module tb_core_arch;
     ) dut (
         .HCLK(clk),
         .DbgBoot(1'b0),
-        .ResetVector(32'h8000_0000),   // R12: core boot address is now an input
+        .ResetVector(reset_vec_addr),   // R12: core boot address is now an input
         .HRESETn(rst_n),
         .HADDR(HADDR),
         .HWDATA(HWDATA),
@@ -133,6 +134,9 @@ module tb_core_arch;
         end
         if (!$value$plusargs("END_SIG=%x", end_sig_addr)) begin
             end_sig_addr = 32'h0;
+        end
+        if (!$value$plusargs("RESET_VEC=%x", reset_vec_addr)) begin
+            reset_vec_addr = 32'h8000_0000;
         end
         if (!$value$plusargs("MAX_CYCLES=%d", max_cycles)) begin
             max_cycles = 100000;
