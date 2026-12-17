@@ -114,7 +114,12 @@ module ebu (
     assign HADDR  = hold_valid ? hold_addr  : addr_mux;
     assign HSIZE  = hold_valid ? hold_size  : size_mux;
     assign HWRITE = hold_valid ? hold_write : write_mux;
-    assign HTRANS = (out_owner == OWN_NONE) ? 2'b00 : 2'b10;   // NONSEQ (single transfers)
+    // R18a (finding C-1, 2026-12-15): IDLE while the core is held in reset. The IFU request is
+    // combinational (ahbinterface HTRANS = Req & ~Stall & IDLE), so the core used to present
+    // NONSEQ fetches of the boot address during a core-only reset (debugger / SYSCTRL soft reset),
+    // which the running bus accepted. AHB-Lite: a master in reset drives IDLE. HRESETn is the core
+    // reset, a SYSCTRL flop output (R12), so gating with it is glitch-free.
+    assign HTRANS = (HRESETn && (out_owner != OWN_NONE)) ? 2'b10 : 2'b00;   // NONSEQ (single transfers)
     assign HBURST = 3'b000;              // Single transfer (no burst)
     assign HPROT  = {3'b001, LSUSelect}; // User/Privileged Opcode or Data access
     assign HMASTLOCK = 1'b0;

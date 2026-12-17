@@ -88,14 +88,15 @@ wire [4:0]  Rs1E, Rs2E, RdE, RdM, RdW;
 wire [3:0]  ALUControlE;
 wire [2:0]  funct3E, funct3M;
 wire [2:0]  ResultSrcE, ResultSrcM, ResultSrcW;
-wire        Zero, Less, LessU, TakeBranch, InstrE_5;
+wire        Less, LessU, TakeBranch, InstrE_5;
 wire        RegWriteE, MemWriteE, JumpE, JalrE, BranchE, ALUSrcE;
 wire        FenceIE;
 wire        RegWriteM;
 wire        MemWriteM_raw;
 wire        RegWriteW;
 wire        StallF, StallD, StallIFU, StallE, StallM, StallW, FlushE, FlushD, FlushM;
-wire [1:0]  ForwardAE, ForwardBE;
+wire [1:0]  ForwardAD, ForwardBD;
+reg  [1:0]  ForwardAE, ForwardBE;
 
 // CSR & Trap Signals
 wire        CSRReadE, CSRWriteE;
@@ -190,7 +191,11 @@ ahbinterface #(1'b0) ifu_bus (
     .BusStall(IFUStallF),
     .Addr_DataPhase(PC_IFU),
     .DataPhase(IFU_DataPhase),
+    // spyglass disable_block W287b
+    // SMD: Instance output port is not connected
+    // SJ: ahbinterface is shared with LSU; IFU uses BusStall/DataPhase and never writes, so Busy/HWRITE/HWDATA/HWSTRB stay open
     .Busy(),
+    // spyglass enable_block W287b
     .BusErr(IFU_FetchErr),          // R10
     .HTRANS(IFUHTRANS),
     // spyglass disable_block W287b
@@ -234,6 +239,28 @@ wire uses_rs2D = (InstrD[6:0] == 7'b0110011) || (InstrD[6:0] == 7'b0100011) || (
 wire [4:0] Rs1D_eff = uses_rs1D ? InstrD[19:15] : 5'd0;
 wire [4:0] Rs2D_eff = uses_rs2D ? InstrD[24:20] : 5'd0;
 
+// Pre-compute forwarding selects in Decode (D) and register into Execute (E)
+// so RdM/RdW comparator delay is removed from the Execute critical path.
+assign ForwardAD = ((Rs1D_eff == RdE) && RegWriteE && (Rs1D_eff != 5'd0)) ? 2'b10 :
+                   ((Rs1D_eff == RdM) && RegWriteM && (Rs1D_eff != 5'd0)) ? 2'b01 : 2'b00;
+assign ForwardBD = ((Rs2D_eff == RdE) && RegWriteE && (Rs2D_eff != 5'd0)) ? 2'b10 :
+                   ((Rs2D_eff == RdM) && RegWriteM && (Rs2D_eff != 5'd0)) ? 2'b01 : 2'b00;
+
+always @(posedge clk or posedge reset) begin
+    if (reset) begin
+        ForwardAE <= 2'b00;
+        ForwardBE <= 2'b00;
+    end else if (!StallE) begin
+        if (FlushE) begin
+            ForwardAE <= 2'b00;
+            ForwardBE <= 2'b00;
+        end else begin
+            ForwardAE <= ForwardAD;
+            ForwardBE <= ForwardBD;
+        end
+    end
+end
+
 // Pipeline Register: D -> E
 pl_reg_de plde(
     .clk(clk), .reset(reset), .clr(FlushE), .StallE(StallE),
@@ -273,12 +300,17 @@ mux3 #(32) FAE(ReadData1E, ResultW, ResultM, ForwardAE, SrcAE);
 mux3 #(32) FBE(ReadData2E, ResultW, ResultM, ForwardBE, WriteDataE);
 
 mux2 #(32) srcbmux(WriteDataE, ImmExtE, ALUSrcE, SrcBE);
-alu        alu_inst(SrcAE, SrcBE, ALUControlE, ALUResultE, Zero, Less, LessU);
+// spyglass disable_block W287b
+alu        alu_inst(SrcAE, SrcBE, ALUControlE, ALUResultE, , Less, LessU);
+// spyglass enable_block W287b
 
 adder #(32) auipcadder({InstrE_31_12, 12'b0}, PCE, AuiPC);
 mux2  #(32) lauipcmux(AuiPC, {InstrE_31_12, 12'b0}, InstrE_5, lAuiPC);
 
-branching_unit bu(funct3E, Zero, Less, LessU, TakeBranch);
+// Dedicated equality comparator for BEQ/BNE so branch resolution bypasses
+// the 32-bit ALU subtractor carry chain and alu_ctrl output mux.
+wire        BranchEqE = (SrcAE == WriteDataE);
+branching_unit bu(funct3E, BranchEqE, Less, LessU, TakeBranch);
 
 // Pipeline Register: E -> M
 pl_reg_em plem(
@@ -601,7 +633,9 @@ hazard hazardunit(
     .LSUStallM(LSUStallM),
     .IFUStallF(IFUStallF),
     .ExternalStall(ExternalStall),
-    .ForwardAE(ForwardAE), .ForwardBE(ForwardBE),
+    // spyglass disable_block W287b
+    .ForwardAE(), .ForwardBE(),
+    // spyglass enable_block W287b
     .StallF(StallF), .StallD(StallD), .StallIFU(StallIFU), .StallE(StallE), .StallM(StallM), .StallW(StallW),
     .FlushD(FlushD), .FlushE(FlushE), .FlushM(FlushM)
 );

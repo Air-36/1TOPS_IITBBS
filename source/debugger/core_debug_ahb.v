@@ -82,14 +82,6 @@ module core_debug_ahb #(
         input  wire                   dbg_sel_i
     );
 
-    // spyglass disable_block W528
-    // SMD: Variable set but not read
-    // SJ: Reads, on purpose, input bits this module does not need, so they are not reported
-    //     as unused (W240); this wire itself is never read (W528, waived here). Unused bits:
-    //     HADDR[31:12] (window already decoded by the uncore) and HWDATA[31:16] (the writable debug registers are at most 16 bits wide).
-    wire unused_ok = &{1'b0, HADDR[31:12], HWDATA[31:16], 1'b0};
-    // spyglass enable_block W528
-
     // =========================================================================
     // 1. AHB-Lite Bus Control & Address Pipelining
     // =========================================================================

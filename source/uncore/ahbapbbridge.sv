@@ -33,14 +33,6 @@ module ahbapbbridge #(
     assign PCLK    = HCLK;
     // R12: no PRESETn output any more; the peripheral reset comes from SYSCTRL (sysctrl_apb).
 
-    // spyglass disable_block W528
-    // SMD: Variable set but not read
-    // SJ: Reads, on purpose, input bits this module does not need, so they are not reported
-    //     as unused (W240); this wire itself is never read (W528, waived here). Unused bits:
-    //     HTRANS[0]: AHB-Lite NONSEQ and SEQ are handled the same way, HTRANS[1] alone means an active transfer.
-    wire unused_ok = &{1'b0, HTRANS[0], 1'b0};
-    // spyglass enable_block W528
-
     logic initTrans;
     logic initTransSel;
     logic initTransSelD;

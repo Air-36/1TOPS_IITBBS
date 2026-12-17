@@ -28,9 +28,6 @@ this is a PL-only design, like the Basys 3 build.
 | dbg_sel (SW0) | V17 | `GPIO_DIP_SW0` AN14 | **SW13 position 1** (0 = UART, 1 = FT1248). SW13.2 is unused (no boot pin since R12) |
 | Debugger UART (HTerm) | USB-UART B18/A18 | CP2108 **channel 2** (PL side): `UART2_TXD_O_FPGA_RXD` E13 (FPGA RX), `UART2_RXD_I_FPGA_TXD` F13 (FPGA TX) | micro-USB **J83** |
 | App UART (UARTSin/out) | PMOD JA 1/2 | `PMOD1_0` D20 (in) / `PMOD1_1` E20 (out) | **J87.1 / J87.3** → USB-UART dongle |
-| App UART RTS# (out) / CTS# (in, pull-down) | PMOD JA 3/4 | `PMOD1_2` D22 / `PMOD1_3` E22 | **J87.5 / J87.7** (R13) |
-| App UART DTR# (out) / DSR# (in, pull-up) | PMOD JA 7/8 | `PMOD1_4` F20 / `PMOD1_5` G20 | **J87.2 / J87.4** (R13) |
-| App UART DCD# / RI# (in, pull-up) | PMOD JA 9/10 | `PMOD1_6` J20 / `PMOD1_7` J19 | **J87.6 / J87.8** (R13) |
 | SPI boot (to the Pi 4 or Pico) | PMOD JC 1–4 | `PMOD0_0..3` A20/B20/A22/A21 | **J55.1 / .3 / .5 / .7** |
 | FT1248 | PMOD JB 1–4 | `PMOD0_4..7` B21/C21/C22/D21 | **J55.2 / .4 / .6 / .8** |
 | LEDs | LED0, LED1, LED2, LED3, LED15 | `GPIO_LED_0..7` | **DS37…DS44** (table below) |
@@ -42,7 +39,7 @@ this is a PL-only design, like the Basys 3 build.
 | 0 | Core halted (by the debugger, or auto-halt on a trap) | LED0 |
 | 1 | dbg_sel (SW13.1) | LED1 |
 | 2 | Debugger UART RX: blinks on each received byte, latches on `]` | LED15 |
-| 3 | 16550 OUT1# asserted (`MCR[2]`, R13). OUT2# has no LED on this board; it is ILA `probe2` bit 5 | LED2 (OUT1#); Basys LED3 = OUT2# |
+| 3 | unused, off (R17: was 16550 OUT1#) | — |
 | 4 | Clock OK (MMCM locked) | — |
 | 5 | A trap happened since the last reset | — |
 | 6 | SPI activity (~200 ms blink while CS is asserted) | — |
@@ -75,16 +72,10 @@ LVCMOS (bank 47): connect only 3.3 V devices, never 5 V.
 | `PMOD0_7` | **J55 pin 8** | D21 | inout | FT1248 MIOSIO (bidirectional), pull-up |
 | `PMOD1_0` | **J87 pin 1** | D20 | in | App UART RX (`UARTSin`), pull-up |
 | `PMOD1_1` | **J87 pin 3** | E20 | out | App UART TX (`UARTSout`) |
-| `PMOD1_2` | **J87 pin 5** | D22 | out | 16550 RTS# (`MCR[1]`, R13) |
-| `PMOD1_3` | **J87 pin 7** | E22 | in | 16550 CTS#, pull-down (asserted when open) |
-| `PMOD1_4` | **J87 pin 2** | F20 | out | 16550 DTR# (`MCR[0]`) |
-| `PMOD1_5` | **J87 pin 4** | G20 | in | 16550 DSR#, pull-up |
-| `PMOD1_6` | **J87 pin 6** | J20 | in | 16550 DCD#, pull-up |
-| `PMOD1_7` | **J87 pin 8** | J19 | in | 16550 RI#, pull-up |
 | `GPIO_LED_0` | user LED 0 (DS37–DS44 row) | AG14 | out | Core halted |
 | `GPIO_LED_1` | user LED 1 (DS37–DS44 row) | AF13 | out | `dbg_sel` (SW13.1) |
 | `GPIO_LED_2` | user LED 2 (DS37–DS44 row) | AE13 | out | Debugger UART RX activity, latches on `]` |
-| `GPIO_LED_3` | user LED 3 (DS37–DS44 row) | AJ14 | out | 16550 OUT1# asserted |
+| `GPIO_LED_3` | user LED 3 (DS37–DS44 row) | AJ14 | out | unused, off (R17) |
 | `GPIO_LED_4` | user LED 4 (DS37–DS44 row) | AJ15 | out | MMCM locked (clock OK) |
 | `GPIO_LED_5` | user LED 5 (DS37–DS44 row) | AH13 | out | Trap seen since reset |
 | `GPIO_LED_6` | user LED 6 (DS37–DS44 row) | AH14 | out | SPI activity |
@@ -177,9 +168,8 @@ print: leave J87 empty for SPI-boot testing.
 | 1 | UARTSin (SoC RX) | TXD |
 | 3 | UARTSout (SoC TX) | RXD |
 | GND (9 or 10) | ground | GND |
-| 5 / 7 / 2 / 4 / 6 / 8 (optional) | RTS# out / CTS# in / DTR# out / DSR# in / DCD# in / RI# in | the dongle's CTS / RTS / DSR / DTR / DCD / RI, if it has them (crossed: our RTS# → its CTS, its RTS → our CTS#) |
 
-The modem pins are optional: left open, CTS# reads asserted and DSR#/DCD#/RI# inactive.
+R17: the application UART has TX / RX only; J87 pins 2 and 4–8 are not used.
 
 **4. FT1248 (optional, only with SW13.1 = 1): FT232H module on J55 pins 2/4/6/8**
 
@@ -292,7 +282,7 @@ Options:
    set the probes file to `output/tops_soc_zcu102.ltx`. Probes:
    - `probe0` = {SPI cs_n, mosi, miso, sclk, debugger UART rx/tx, app UART in/out};
    - `probe1` = PC;
-   - `probe2` = status {reset, clock locked, 16550 OUT2# (bit 5, R13), dbg_sel, trap seen, halted, TrapM, 0}.
+   - `probe2` = status {reset, clock locked, 0 (bit 5; 16550 OUT2# before R17), dbg_sel, trap seen, halted, TrapM, 0}.
 
 ## 5. Caveats
 
@@ -328,7 +318,7 @@ Options:
   - SW13.1 → LED1;
   - app UART on PMOD1;
   - heartbeat;
-  - 16550 modem pins on PMOD1 2..7 and LED3 (check 8, R13).
+  - MCR write ignored, reads 0; LED3 off (check 8; R17 replaced the R13 modem-pin check).
 - **The FPGA-only clock path** (`IBUFDS` → `MMCME4_BASE` → `BUFG`) elaborates with port-compatible stand-ins in all
   four configurations (CLK125/SI570 × with/without ILA). MMCM settings: 125 MHz × 8 / 10 = 100.00 MHz (VCO 1000 MHz),
   and 300 MHz × 4 / 12 = 100.01 MHz (VCO 1200 MHz).

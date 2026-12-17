@@ -28,16 +28,9 @@ module tops_soc_fpga_top #(
   input  logic                ft1248_miso,      // PMOD JB Pin 3 (Pin B15: MISO / RXF# from FT232H)
   inout  wire [FT_WIDTH-1:0]  ft1248_miosio,    // PMOD JB Pin 4 (Pin B16: MIOSIO Data Bus)
 
-  // 3. Uncore Application 16550 UART (Connected to PMOD JA)
+  // 3. Uncore application UART, TX / RX only (R17) (Connected to PMOD JA)
   input  logic                UARTSin,          // PMOD JA Pin 1 (Pin J1: from host PC)
   output logic                UARTSout,         // PMOD JA Pin 2 (Pin L2: to host PC)
-  // 3.1 16550 modem pins (R13), active low, PMOD JA remaining pins
-  output logic                UARTRTSb,         // PMOD JA Pin 3  (Pin J2: RTS#, request to send)
-  input  logic                UARTCTSb,         // PMOD JA Pin 4  (Pin G2: CTS#, clear to send)
-  output logic                UARTDTRb,         // PMOD JA Pin 7  (Pin H1: DTR#, data terminal ready)
-  input  logic                UARTDSRb,         // PMOD JA Pin 8  (Pin K2: DSR#, data set ready)
-  input  logic                UARTDCDb,         // PMOD JA Pin 9  (Pin H2: DCD#, data carrier detect)
-  input  logic                UARTRIb,          // PMOD JA Pin 10 (Pin G3: RI#, ring indicator)
 
   // 4. SPI boot interface: SoC is SPI master, Pico is SPI slave (PMOD JC top row)
   output logic                spi_cs_n,         // PMOD JC Pin 1 (Pin K17: CS0, active low)
@@ -48,9 +41,7 @@ module tops_soc_fpga_top #(
   // 5. Status LEDs
   output logic                led_core_halted,  // LED 0 (Pin U16: Lit when CPU is halted)
   output logic                led_dbg_sel,       // LED 1 (Pin E19: Reflects SW0 dbg_sel state)
-  output logic                led_rx_detect,
-  output logic                led_uart_out1,    // LED 2 (Pin U19: lit when 16550 OUT1# is asserted, MCR[2])
-  output logic                led_uart_out2     // LED 3 (Pin V19: lit when 16550 OUT2# is asserted, MCR[3])
+  output logic                led_rx_detect
 );
 
   // -------------------------------------------------------------------------
@@ -109,11 +100,6 @@ module tops_soc_fpga_top #(
   
   // Visual status LED for protocol switch
   assign led_dbg_sel = dbg_sel;
-
-  // 16550 user outputs OUT1# / OUT2# (R13): shown on LED2 / LED3, lit while asserted (low)
-  wire uart_out1_b, uart_out2_b;
-  assign led_uart_out1 = ~uart_out1_b;
-  assign led_uart_out2 = ~uart_out2_b;
 
   // -------------------------------------------------------------------------
   // Synchronous UART RX Monitor & Activity / Character ']' Detector
@@ -297,14 +283,6 @@ module tops_soc_fpga_top #(
     .GPIOEN           (GPIOEN),
     .UARTSin          (UARTSin),
     .UARTSout         (UARTSout),
-    .UARTCTSb         (UARTCTSb),
-    .UARTDSRb         (UARTDSRb),
-    .UARTDCDb         (UARTDCDb),
-    .UARTRIb          (UARTRIb),
-    .UARTRTSb         (UARTRTSb),
-    .UARTDTRb         (UARTDTRb),
-    .UARTOUT1b        (uart_out1_b),
-    .UARTOUT2b        (uart_out2_b),
     .SPIIn            (SPIIn),
     .SPIOut           (SPIOut),
     .SPICS            (SPICS),

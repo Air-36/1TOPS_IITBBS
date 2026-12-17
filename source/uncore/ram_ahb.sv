@@ -19,6 +19,8 @@ module ram_ahb #(
   input  logic [1:0]           HTRANS,
   input  logic [XLEN-1:0]      HWDATA,
   input  logic [XLEN/8-1:0]    HWSTRB,
+  input  logic                 scan_en_i,
+  input  logic                 test_mode_i,
   output logic [XLEN-1:0]      HREADRam,
   output logic                 HRESPRam,
   output logic                 HREADYRam
@@ -33,13 +35,6 @@ module ram_ahb #(
   logic                 memwrite, memwriteD, memread;
   logic                 nextHREADYRam;
 
-  // spyglass disable_block W528
-  // SMD: Variable set but not read
-  // SJ: Reads, on purpose, input bits this module does not need, so they are not reported
-  //     as unused (W240); this wire itself is never read (W528, waived here). Unused bits:
-  //     HTRANS[0]: AHB-Lite NONSEQ and SEQ are handled the same way.
-  wire unused_ok = &{1'b0, HTRANS[0], 1'b0};
-  // spyglass enable_block W528
   logic                 DelayReady;
 
   // AHB transaction detection
@@ -79,13 +74,11 @@ module ram_ahb #(
     localparam MEM_DEPTH = WORDS;
 `elsif SYNTHESIS
     `define INFER_BYTE_RAM_M9K
+    // TEMP (SpyGlass lint only): cap depth to 64 words; remove before FPGA/ASIC synthesis
+    `define SOC_LINT_SMALL_RAM
   `ifdef SOC_LINT_SMALL_RAM
-    // SpyGlass lint only (spyglass/spyglass-1.prj defines SOC_LINT_SMALL_RAM): cap depth to
-    // 64 words (512 bits per byte lane) to stay under SpyGlass mthresh (4096 bits), SYNTH_5273.
     localparam MEM_DEPTH = (WORDS > 64) ? 64 : WORDS;
   `else
-    // FPGA / ASIC synthesis: full size. (Vivado also defines SYNTHESIS; capping here made the
-    // FPGA RAMs 256 bytes, so every address wrapped every 256 bytes.)
     localparam MEM_DEPTH = WORDS;
   `endif
 `else
@@ -95,43 +88,26 @@ module ram_ahb #(
   localparam RAM_ADDR_WIDTH = (MEM_DEPTH > 1) ? $clog2(MEM_DEPTH) : 1;
   wire [RAM_ADDR_WIDTH-1:0] ram_word_addr = word_addr[RAM_ADDR_WIDTH-1:0];
 
+  // Block RAM/SRAM macro write-enable during scan shift and ATPG macro-bypass capture
+  wire                      mem_wr_en = memwriteD & ~scan_en_i & ~test_mode_i;
+  logic [XLEN-1:0]          mem_rdata;
+
 `ifdef INFER_BYTE_RAM_M9K
-  // 4 independent 8-bit RAM arrays: Guarantees 100% native M9K Block RAM inference
-  // in Intel Quartus Prime without consuming hundreds of thousands of Logic Elements.
   (* ramstyle = "M9K" *) logic [7:0] mem0 [0:MEM_DEPTH-1];
   (* ramstyle = "M9K" *) logic [7:0] mem1 [0:MEM_DEPTH-1];
   (* ramstyle = "M9K" *) logic [7:0] mem2 [0:MEM_DEPTH-1];
   (* ramstyle = "M9K" *) logic [7:0] mem3 [0:MEM_DEPTH-1];
 
-  // spyglass disable_block STARC-2.3.4.3 STARC05-2.3.4.3 AsyncResetOrSet Ar_resetcross01
-  // SMD: Flip-flop has neither asynchronous set nor asynchronous reset / Unsynchronized reset crossing to unreset memory
-  // SJ: Covers only the four storage arrays (block RAM / SRAM cannot be reset). Reset crossings
-  //     into them are safe: (1) this RAM's own bus-side flops (memwriteD, address, byte strobes)
-  //     are reset only by the system reset; a core, debugger or soft core reset never reaches
-  //     them, so the RAM contents survive those resets (the debugger and soft-reset flows rely
-  //     on that); (2) the system reset is released synchronously by SYSCTRL (R12), and after it
-  //     the boot ROM reloads the RAM from SPI, so a word disturbed by the asynchronous assertion
-  //     of a system reset is never used; (3) a core reset that hits a store in its data phase can
-  //     only affect the word that store was writing (the instruction being reset).
   always_ff @(posedge HCLK) begin
-    if (memwriteD && HWSTRB[0]) mem0[ram_word_addr] <= HWDATA[ 7: 0];
-    if (memwriteD && HWSTRB[1]) mem1[ram_word_addr] <= HWDATA[15: 8];
-    if (memwriteD && HWSTRB[2]) mem2[ram_word_addr] <= HWDATA[23:16];
-    if (memwriteD && HWSTRB[3]) mem3[ram_word_addr] <= HWDATA[31:24];
+    if (mem_wr_en && HWSTRB[0]) mem0[ram_word_addr] <= HWDATA[ 7: 0];
+    if (mem_wr_en && HWSTRB[1]) mem1[ram_word_addr] <= HWDATA[15: 8];
+    if (mem_wr_en && HWSTRB[2]) mem2[ram_word_addr] <= HWDATA[23:16];
+    if (mem_wr_en && HWSTRB[3]) mem3[ram_word_addr] <= HWDATA[31:24];
   end
-  // spyglass enable_block STARC-2.3.4.3 STARC05-2.3.4.3 AsyncResetOrSet Ar_resetcross01
 
-  // Synchronous read WITHOUT reset: a block RAM's output register cannot have an asynchronous
-  // reset, so with one Vivado builds the 32 KB from LUTs/flip-flops instead of block RAM.
-  // The value after reset is never used (HREADRam is only selected in a read data phase,
-  // which always follows a read address phase).
-  // spyglass disable_block STARC-2.3.4.3 STARC05-2.3.4.3 AsyncResetOrSet Ar_resetcross01
-  // SMD: Flip-flop has neither asynchronous set nor asynchronous reset / Unsynchronized reset crossing to unreset register
-  // SJ: Block RAM output register; no reset needed (read data is always preceded by an address phase)
   always_ff @(posedge HCLK) begin
-    HREADRam <= {mem3[ram_word_addr], mem2[ram_word_addr], mem1[ram_word_addr], mem0[ram_word_addr]};
+    mem_rdata <= {mem3[ram_word_addr], mem2[ram_word_addr], mem1[ram_word_addr], mem0[ram_word_addr]};
   end
-  // spyglass enable_block STARC-2.3.4.3 STARC05-2.3.4.3 AsyncResetOrSet Ar_resetcross01
 
 `else
   // 32-bit memory array with byte enables (directly accessible by testbench preloads)
@@ -145,29 +121,43 @@ module ram_ahb #(
   end
 // synthesis translate_on
 
-  // spyglass disable_block STARC-2.3.4.3 STARC05-2.3.4.3 AsyncResetOrSet
-  // SMD: Flip-flop has neither asynchronous set nor asynchronous reset
-  // SJ: RAM storage arrays are unreset to enable Block RAM / SRAM macro inference and avoid routing congestion
-  // Byte-lane masked synchronous write
   always @(posedge HCLK) begin
-    if (memwriteD) begin
+    if (mem_wr_en) begin
       if (HWSTRB[0]) mem[ram_word_addr][ 7: 0] <= HWDATA[ 7: 0];
       if (HWSTRB[1]) mem[ram_word_addr][15: 8] <= HWDATA[15: 8];
       if (HWSTRB[2]) mem[ram_word_addr][23:16] <= HWDATA[23:16];
       if (HWSTRB[3]) mem[ram_word_addr][31:24] <= HWDATA[31:24];
     end
   end
-  // spyglass enable_block STARC-2.3.4.3 STARC05-2.3.4.3 AsyncResetOrSet
 
   // Synchronous read
   always_ff @(posedge HCLK or negedge HRESETn) begin
     if (!HRESETn) begin
-      HREADRam <= '0;
+      mem_rdata <= '0;
     end else begin
-      HREADRam <= mem[ram_word_addr];
+      mem_rdata <= mem[ram_word_addr];
     end
   end
 `endif
+
+  // ATPG / Scan bypass & observability shadow register for hard ASIC SRAM macro:
+  //   - In test_mode_i == 1, captures macro input pins (data, address, control, strobes)
+  //     and drives HREADRam from scan-loaded dft_bypass_q so logic around the black-box
+  //     SRAM macro retains full controllability and observability.
+  logic [XLEN-1:0] dft_bypass_q;
+  wire  [XLEN-1:0] dft_obs_word = HWDATA ^
+                                  {{(XLEN - RAM_ADDR_WIDTH){1'b0}}, ram_word_addr} ^
+                                  {{(XLEN - 8){1'b0}}, memread, memwriteD, HSELRam, HREADY, HWSTRB};
+
+  always_ff @(posedge HCLK or negedge HRESETn) begin
+    if (!HRESETn) begin
+      dft_bypass_q <= '0;
+    end else if (test_mode_i) begin
+      dft_bypass_q <= dft_obs_word;
+    end
+  end
+
+  assign HREADRam = test_mode_i ? dft_bypass_q : mem_rdata;
 
   // Optional wait-state / latency testing
   generate

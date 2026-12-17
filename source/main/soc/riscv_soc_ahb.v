@@ -42,16 +42,7 @@ module riscv_soc_ahb #(
     output     [31:0] GPIOOUT,
     output     [31:0] GPIOEN,
     input             UARTSin,
-    output            UARTSout,
-    // R13: 16550 modem control / status pins (active low)
-    input             UARTCTSb,        // clear to send
-    input             UARTDSRb,        // data set ready
-    input             UARTDCDb,        // data carrier detect
-    input             UARTRIb,         // ring indicator
-    output            UARTRTSb,        // request to send
-    output            UARTDTRb,        // data terminal ready
-    output            UARTOUT1b,       // user output 1
-    output            UARTOUT2b,       // user output 2
+    output            UARTSout,        // R17: the UART has only its TX / RX pins
     input             SPIIn,
     output            SPIOut,
     output     [ 3:0] SPICS,
@@ -67,7 +58,11 @@ module riscv_soc_ahb #(
     input  [FT_WIDTH-1:0] ft1248_miosio_i,  // MIOSIO input data from pad
     output [FT_WIDTH-1:0] ft1248_miosio_o,  // MIOSIO output data to pad
     output [FT_WIDTH-1:0] ft1248_miosio_oe, // MIOSIO output enable (1 = drive)
-    output            core_halted_led  // LED output indicating core is halted
+    output            core_halted_led, // LED output indicating core is halted
+
+    // DFT Controls (bypass internal resets and gate RAM writes during scan/ATPG)
+    input             dft_test_mode,
+    input             dft_scan_en
 );
 
     wire HCLK      = clk;
@@ -98,7 +93,6 @@ module riscv_soc_ahb #(
     wire [ 3:0] core_HWSTRB;
     wire        core_HWRITE;
     wire [ 2:0] core_HSIZE;
-    wire [ 2:0] core_HBURST;
     wire [ 3:0] core_HPROT;
     wire [ 1:0] core_HTRANS;
     wire        core_HMASTLOCK;
@@ -113,7 +107,6 @@ module riscv_soc_ahb #(
     wire [31:0] dbg_HWDATA;
     wire        dbg_HWRITE;
     wire [ 2:0] dbg_HSIZE;
-    wire [ 2:0] dbg_HBURST;
     wire [ 3:0] dbg_HPROT;
     wire [ 1:0] dbg_HTRANS;
     wire        dbg_HMASTLOCK;
@@ -162,53 +155,44 @@ module riscv_soc_ahb #(
 `ifdef ALTERA_RESERVED_QIS
     wire [31:0] gpio_in_safe      = GPIOIN;
     wire        uart_sin_safe     = UARTSin;
-    wire        uart_ctsb_safe    = UARTCTSb;
-    wire        uart_dsrb_safe    = UARTDSRb;
-    wire        uart_dcdb_safe    = UARTDCDb;
-    wire        uart_rib_safe     = UARTRIb;
     wire        spi_in_safe       = SPIIn;
     wire        dbg_sel_safe      = dbg_sel;
     wire        uart_rx_safe      = uart_rx;
     wire        ft1248_miso_safe  = ft1248_miso;
     wire [FT_WIDTH-1:0] ft1248_miosio_i_safe = ft1248_miosio_i;
+    wire        dft_test_mode_safe = dft_test_mode;
+    wire        dft_scan_en_safe   = dft_scan_en;
 `elsif SYNTHESIS
     wire [31:0] gpio_in_safe      = GPIOIN;
     wire        uart_sin_safe     = UARTSin;
-    wire        uart_ctsb_safe    = UARTCTSb;
-    wire        uart_dsrb_safe    = UARTDSRb;
-    wire        uart_dcdb_safe    = UARTDCDb;
-    wire        uart_rib_safe     = UARTRIb;
     wire        spi_in_safe       = SPIIn;
     wire        dbg_sel_safe      = dbg_sel;
     wire        uart_rx_safe      = uart_rx;
     wire        ft1248_miso_safe  = ft1248_miso;
     wire [FT_WIDTH-1:0] ft1248_miosio_i_safe = ft1248_miosio_i;
+    wire        dft_test_mode_safe = dft_test_mode;
+    wire        dft_scan_en_safe   = dft_scan_en;
 `elsif VERILATOR
     wire [31:0] gpio_in_safe      = GPIOIN;
     wire        uart_sin_safe     = UARTSin;
-    wire        uart_ctsb_safe    = UARTCTSb;
-    wire        uart_dsrb_safe    = UARTDSRb;
-    wire        uart_dcdb_safe    = UARTDCDb;
-    wire        uart_rib_safe     = UARTRIb;
     wire        spi_in_safe       = SPIIn;
     wire        dbg_sel_safe      = dbg_sel;
     wire        uart_rx_safe      = uart_rx;
     wire        ft1248_miso_safe  = ft1248_miso;
     wire [FT_WIDTH-1:0] ft1248_miosio_i_safe = ft1248_miosio_i;
+    wire        dft_test_mode_safe = dft_test_mode;
+    wire        dft_scan_en_safe   = dft_scan_en;
 `else
     // synthesis translate_off
     wire [31:0] gpio_in_safe      = (GPIOIN  === 32'bzzzz_zzzz_zzzz_zzzz_zzzz_zzzz_zzzz_zzzz || GPIOIN === 32'bxxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx) ? 32'd0 : GPIOIN;
     wire        uart_sin_safe     = (UARTSin === 1'bz || UARTSin === 1'bx) ? 1'b1 : UARTSin;
-    // R13: unconnected modem inputs behave as before R13 (CTS asserted, DSR/DCD/RI inactive)
-    wire        uart_ctsb_safe    = (UARTCTSb === 1'bz || UARTCTSb === 1'bx) ? 1'b0 : UARTCTSb;
-    wire        uart_dsrb_safe    = (UARTDSRb === 1'bz || UARTDSRb === 1'bx) ? 1'b1 : UARTDSRb;
-    wire        uart_dcdb_safe    = (UARTDCDb === 1'bz || UARTDCDb === 1'bx) ? 1'b1 : UARTDCDb;
-    wire        uart_rib_safe     = (UARTRIb  === 1'bz || UARTRIb  === 1'bx) ? 1'b1 : UARTRIb;
     wire        spi_in_safe       = (SPIIn   === 1'bz || SPIIn   === 1'bx) ? 1'b0 : SPIIn;
     wire        dbg_sel_safe      = (dbg_sel === 1'bz || dbg_sel === 1'bx) ? 1'b0 : dbg_sel;
     wire        uart_rx_safe      = (uart_rx === 1'bz || uart_rx === 1'bx) ? 1'b1 : uart_rx;
     wire        ft1248_miso_safe  = (ft1248_miso === 1'bz || ft1248_miso === 1'bx) ? 1'b1 : ft1248_miso;
     wire [FT_WIDTH-1:0] ft1248_miosio_i_safe = (ft1248_miosio_i === {FT_WIDTH{1'bz}} || ft1248_miosio_i === {FT_WIDTH{1'bx}}) ? {FT_WIDTH{1'b1}} : ft1248_miosio_i;
+    wire        dft_test_mode_safe = (dft_test_mode === 1'bz || dft_test_mode === 1'bx) ? 1'b0 : dft_test_mode;
+    wire        dft_scan_en_safe   = (dft_scan_en   === 1'bz || dft_scan_en   === 1'bx) ? 1'b0 : dft_scan_en;
     // synthesis translate_on
 `endif
 
@@ -261,7 +245,11 @@ module riscv_soc_ahb #(
         .core_step_busy_i(dbg_step_busy),
         .core_step_done_i(dbg_step_done),
         .DEBUG_HADDR(dbg_HADDR),
-        .DEBUG_HBURST(dbg_HBURST),
+        // spyglass disable_block W287b
+        // SMD: Instance output port is not connected
+        // SJ: ahb_mux forwards single transfers only and has no M1_HBURST input
+        .DEBUG_HBURST(),
+        // spyglass enable_block W287b
         .DEBUG_HMASTLOCK(dbg_HMASTLOCK),
         .DEBUG_HPROT(dbg_HPROT),
         .DEBUG_HSIZE(dbg_HSIZE),
@@ -305,8 +293,7 @@ module riscv_soc_ahb #(
         .step_done_flag_o(dbg_step_done_flag),  // FIX C8
         // spyglass disable_block W287b
         // SMD: Instance output port is not connected
-        // SJ: step_count_o is observation only; the debugger testbenches (suite 06 tb_debugger,
-        //     suite 08 block) check it on their own step-controller instance, so the port stays.
+        // SJ: step_count_o is observation only; the debugger testbenches check it on their own instance, so the port stays.
         .step_count_o()
         // spyglass enable_block W287b
     );
@@ -332,7 +319,6 @@ module riscv_soc_ahb #(
         .M0_HWRITE(core_HWRITE),
         .M0_HTRANS(core_HTRANS),
         .M0_HSIZE(core_HSIZE),
-        .M0_HBURST(core_HBURST),
         .M0_HPROT(core_HPROT),
         .M0_HMASTLOCK(core_HMASTLOCK),
         .M0_HRDATA(core_HRDATA),
@@ -345,7 +331,6 @@ module riscv_soc_ahb #(
         .M1_HWRITE(dbg_HWRITE),
         .M1_HTRANS(dbg_HTRANS),
         .M1_HSIZE(dbg_HSIZE),
-        .M1_HBURST(dbg_HBURST),
         .M1_HPROT(dbg_HPROT),
         .M1_HMASTLOCK(dbg_HMASTLOCK),
         .M1_HRDATA(dbg_HRDATA),
@@ -360,7 +345,6 @@ module riscv_soc_ahb #(
         // spyglass disable_block W287b
         // SMD: Instance output port is not connected
         // SJ: The uncore slaves support single transfers only and ignore HBURST/HPROT/HMASTLOCK.
-        //     The mux ports stay: the suite 04/06/08 testbenches and the suite 08 SVA check them.
         .S_HSIZE(bus_HSIZE),  // FIX A2: used for the debugger byte strobes
         .S_HBURST(),
         .S_HPROT(),
@@ -448,7 +432,11 @@ module riscv_soc_ahb #(
         .HWSTRB(core_HWSTRB),
         .HWRITE(core_HWRITE),
         .HSIZE(core_HSIZE),
-        .HBURST(core_HBURST),
+        // spyglass disable_block W287b
+        // SMD: Instance output port is not connected
+        // SJ: ahb_mux forwards single transfers only and has no M0_HBURST input
+        .HBURST(),
+        // spyglass enable_block W287b
         .HPROT(core_HPROT),
         .HTRANS(core_HTRANS),
         .HMASTLOCK(core_HMASTLOCK),
@@ -459,8 +447,7 @@ module riscv_soc_ahb #(
         .PCW(PCW),
         // spyglass disable_block W287b
         // SMD: Instance output port is not connected
-        // SJ: Write-back probe outputs of riscv_cpu: unused in the SoC, but the six standard core
-        //     testbenches (standard_core_tests/0*/tb_core_*.sv) read them, so the ports stay.
+        // SJ: Write-back probe outputs of riscv_cpu: unused in the SoC, read by standalone core testbenches.
         .ALUResultW(),
         .WriteDataW(),
         // spyglass enable_block W287b
@@ -535,14 +522,6 @@ module riscv_soc_ahb #(
         .GPIOEN(GPIOEN),
         .UARTSin(uart_sin_safe),
         .UARTSout(UARTSout),
-        .UARTCTSb(uart_ctsb_safe),
-        .UARTDSRb(uart_dsrb_safe),
-        .UARTDCDb(uart_dcdb_safe),
-        .UARTRIb(uart_rib_safe),
-        .UARTRTSb(UARTRTSb),
-        .UARTDTRb(UARTDTRb),
-        .UARTOUT1b(UARTOUT1b),
-        .UARTOUT2b(UARTOUT2b),
         .SPIIn(spi_in_safe),
         .SPIOut(SPIOut),
         .SPICS(SPICS),
@@ -557,7 +536,9 @@ module riscv_soc_ahb #(
         .PENABLE_SYSCTRL(PENABLE_SYSCTRL),
         .PRDATA_SYSCTRL(PRDATA_SYSCTRL),
         .PREADY_SYSCTRL(PREADY_SYSCTRL),
-        .ACCELINTR(accel_irq) // Inside the uncore instantiation (Section 2):
+        .ACCELINTR(accel_irq), // Inside the uncore instantiation (Section 2):
+        .scan_en_i(dft_scan_en_safe),
+        .test_mode_i(dft_test_mode_safe)
     );
 
     // =========================================================================
@@ -579,6 +560,7 @@ module riscv_soc_ahb #(
         .PREADY(PREADY_SYSCTRL),
         .PRDATA(PRDATA_SYSCTRL),
         .dbg_core_reset_i(dbg_core_reset),
+        .test_mode_i(dft_test_mode_safe),
         .sys_rst_n_o(HRESETn),
         .core_rst_n_o(core_HRESETn),
         .periph_rst_n_o(PERIPH_RESETn),
@@ -679,12 +661,8 @@ module riscv_soc_ahb #(
         .ahb_hreadyout (HREADYEXT),
         .ahb_hrdata    (HRDATAEXT),
         .ahb_hresp     (HRESPEXT),
-        // spyglass disable_block W287b
-        // SMD: Instance output port is not connected
-        // SJ: irq_result and irq_error are aggregated into irq_merged for the PLIC
         .irq_result    (),
         .irq_error     (),
-        // spyglass enable_block W287b
         .irq_merged    (accel_irq)
     );
     // vcs coverage on
