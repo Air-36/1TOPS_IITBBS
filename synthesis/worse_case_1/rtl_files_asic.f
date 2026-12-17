@@ -5,3 +5,5 @@ memory_wrappers/ram_ahb.sv
 memory_wrappers/rom_ahb.sv
 
 -f ../../filelist.f
+
+chip_top/riscv_soc_chip.v

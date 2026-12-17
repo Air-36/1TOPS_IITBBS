@@ -43,6 +43,13 @@ set_output_delay -min 0.0 -clock clk [all_outputs]
 set_input_transition 0.1 $all_in_no_clk
 set_load 0.01 [all_outputs]
 
+# Functional mode case analysis (do not time scan-shift / ATPG bypass at 400 MHz)
+set_case_analysis 0 [get_ports {test_mode scan_enable}]
+
 # Static configuration & DFT pins
 set_false_path -from [get_ports {dbg_sel test_mode scan_enable trst_n}]
+
+# Asynchronous / low-speed board I/O pads (1.8V pad delay exceeds 2.5 ns at 400 MHz)
+set_false_path -from [get_ports {reset MExtInt UARTSin uart_rx SPIIn ft1248_miso GPIO[*] ft1248_miosio[*]}]
+set_false_path -to   [get_ports {UARTSout uart_tx SPIOut SPICS[*] SPICLK ft1248_clk ft1248_ss_n GPIO[*] ft1248_miosio[*]}]
 

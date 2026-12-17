@@ -245,3 +245,7 @@ rtl_verification/final_tests/**/logs/
 *.ucdb
 *.vstf
 vsim_stacktrace*
+
+
+# 11. Synthesis
+synthesis/finalised_netlists

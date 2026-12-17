@@ -14,6 +14,9 @@ set SRAM_LIB "/home/23EC01043/sram_32kb/ts1n28hpcphvtb8192x32m8swbaso_180a/NLDM/
 # 4 KB Boot ROM Liberty (read only permission; anyone in server can use)
 set ROM_LIB "/home/23EC01043/rom_4kb_soc/ts3n28hpcpa1024x32m16fbs_130a/NLDM/ts3n28hpcpa1024x32m16fbs_130a_ssg0p81v125c.lib"
 
+# 1.8V Standard I/O Pad Liberty
+set IO_LIB "/pdks/tsmc28/Standard_IO/tphn28hpcpgv18_170d/TSMCHOME/digital/Front_End/timing_power_noise/NLDM/tphn28hpcpgv18_170a/tphn28hpcpgv18ssg0p81v1p62v125c.lib"
+
 # Allow users to override library paths without editing this script
 if {[info exists ::env(STD_LIB)]} {
     set STD_LIB $::env(STD_LIB)
@@ -27,7 +30,11 @@ if {[info exists ::env(ROM_LIB)]} {
     set ROM_LIB $::env(ROM_LIB)
 }
 
-set LIB_FILES [list $STD_LIB $SRAM_LIB $ROM_LIB]
+if {[info exists ::env(IO_LIB)]} {
+    set IO_LIB $::env(IO_LIB)
+}
+
+set LIB_FILES [list $STD_LIB $SRAM_LIB $ROM_LIB $IO_LIB]
 
 # Verify that every library exists and is readable
 foreach lib $LIB_FILES {

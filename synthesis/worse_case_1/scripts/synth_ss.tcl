@@ -5,7 +5,7 @@
 # Frequency  : 400 MHz
 # ============================================================
 
-set TOP riscv_soc_asic
+set TOP riscv_soc_chip
 
 set ROOT [file normalize [file join [file dirname [info script]] ..]]
 cd $ROOT
@@ -136,21 +136,27 @@ read_sdc constraints/soc.sdc
 # 5b. DFT & IEEE 1149.1 Boundary-Scan Setup
 # ------------------------------------------------------------
 
-# set_db dft_scan_style muxed_scan
-# set_db dft_prefix DFT_
-#
-# define_test_clock -name clk -domain clk [get_ports clk]
-# define_shift_enable -name scan_en -active high [get_ports scan_enable]
-# define_test_mode -name test_mode -active high [get_ports test_mode]
-#
-# # JTAG TAP ports for IEEE 1149.1 Boundary Scan
-# define_jtag_tap_port -type tck  -tck_period 100 tck
-# define_jtag_tap_port -type tms  tms
-# define_jtag_tap_port -type tdi  tdi
-# define_jtag_tap_port -type tdo  tdo
-# define_jtag_tap_port -type trst trst_n
-#
-# check_dft_rules > $OUT_DIR/reports/dft_rules.rpt
+set_db dft_scan_style muxed_scan
+set_db dft_prefix DFT_
+
+define_test_clock -name clk -domain clk [get_ports clk]
+define_shift_enable -name scan_en -active high [get_ports scan_enable]
+define_test_mode -name test_mode -active high [get_ports test_mode]
+
+# JTAG TAP ports for IEEE 1149.1 Boundary Scan
+define_jtag_tap_port -type tck  -tck_period 100 tck
+define_jtag_tap_port -type tms  tms
+define_jtag_tap_port -type tdi  tdi
+define_jtag_tap_port -type tdo  tdo
+define_jtag_tap_port -type trst trst_n
+
+# 4 parallel scan chains shared onto GPIO[3:0] (SDI) and GPIO[7:4] (SDO)
+define_scan_chain -name chain0 -sdi [get_ports GPIO[0]] -sdo [get_ports GPIO[4]] -shared_in -shared_out
+define_scan_chain -name chain1 -sdi [get_ports GPIO[1]] -sdo [get_ports GPIO[5]] -shared_in -shared_out
+define_scan_chain -name chain2 -sdi [get_ports GPIO[2]] -sdo [get_ports GPIO[6]] -shared_in -shared_out
+define_scan_chain -name chain3 -sdi [get_ports GPIO[3]] -sdo [get_ports GPIO[7]] -shared_in -shared_out
+
+check_dft_rules > $OUT_DIR/reports/dft_rules.rpt
 
 # ------------------------------------------------------------
 # 6. Synthesis effort settings
@@ -159,6 +165,10 @@ read_sdc constraints/soc.sdc
 set_db syn_generic_effort high
 set_db syn_map_effort high
 set_db syn_opt_effort high
+
+# Clock gating (gates >=8-bit register banks with ICGs; auto-wires scan_en to TE when DFT is enabled)
+set_db lp_insert_clock_gating true
+set_db design:$TOP .lp_clock_gating_min_flops 8
 
 # ------------------------------------------------------------
 # 7. Generic synthesis
@@ -186,11 +196,12 @@ report_area \
 # 8b. Insert Boundary Scan & Connect Scan Chains
 # ------------------------------------------------------------
 
-# insert_dft boundary_scan
-# connect_scan_chains -auto_create_chains
-#
-# report_scan_chains > $OUT_DIR/reports/scan_chains.rpt
-# check_dft_rules    > $OUT_DIR/reports/dft_rules_post_scan.rpt
+insert_dft boundary_scan
+set_db design:$TOP .dft_min_number_of_scan_chains 4
+connect_scan_chains
+
+report_scan_chains > $OUT_DIR/reports/scan_chains.rpt
+check_dft_rules    > $OUT_DIR/reports/dft_rules_post_scan.rpt
 
 # ------------------------------------------------------------
 # 9. Final optimization
@@ -198,7 +209,7 @@ report_area \
 
 puts "INFO: Starting final optimization"
 
-syn_opt
+syn_opt -incremental
 
 # ------------------------------------------------------------
 # 10. Generate final reports
@@ -216,14 +227,14 @@ report_power \
 report_timing -max_paths 10 \
     > $OUT_DIR/reports/timing.rpt
 
-report_timing -max_paths 10 -summary \
-    > $OUT_DIR/reports/timing_summary.rpt
-
 report_qor \
     > $OUT_DIR/reports/qor.rpt
 
 report_gates \
     > $OUT_DIR/reports/gates.rpt
+
+report_clock_gating \
+    > $OUT_DIR/reports/clock_gating.rpt
 
 check_design \
     > $OUT_DIR/reports/final_design_check.rpt
@@ -238,11 +249,13 @@ write_hdl \
 write_sdc \
     > $OUT_DIR/netlist/soc_synth.sdc
 
-# write_scandef \
-#     > $OUT_DIR/netlist/soc_synth.scandef
-#
-# write_bsdl \
-#     > $OUT_DIR/netlist/soc_synth.bsdl
+write_sdf \
+    > $OUT_DIR/netlist/soc_synth.sdf
+
+write_scandef \
+    > $OUT_DIR/netlist/soc_synth.scandef
+
+write_bsdl -directory $OUT_DIR/netlist -file soc_synth.bsdl
 
 puts "INFO: Synthesis flow completed."
 puts "INFO: All results saved in $OUT_DIR"
