@@ -255,6 +255,7 @@ def run_test(test_name, build_dir):
     begin_sig = symbols.get("begin_signature", 0)
     end_sig   = symbols.get("end_signature", 0)
     tohost    = symbols.get("tohost", 0)
+    reset_vec = symbols.get("rvtest_entry_point", 0x80000000)
 
     # 1. Run Spike Golden Model
     spike_cmd = f"{SPIKE} --isa={spike_isa} --priv=m --disable-dtb +signature={spike_sig} +signature-granularity=4 {elf_file}"
@@ -267,7 +268,8 @@ def run_test(test_name, build_dir):
     vsim_cmd = (
         f"{VSIM} -c -do \"run -all; quit -f\" work.tb_core_arch "
         f"\"+HEX={hex_file}\" \"+SIG={dut_sig}\" \"+TOHOST={tohost:x}\" "
-        f"\"+BEGIN_SIG={begin_sig:x}\" \"+END_SIG={end_sig:x}\" \"+MAX_CYCLES=200000\" {EXTRA_PLUSARGS}"
+        f"\"+BEGIN_SIG={begin_sig:x}\" \"+END_SIG={end_sig:x}\" "
+        f"\"+RESET_VEC={reset_vec:x}\" \"+MAX_CYCLES=200000\" {EXTRA_PLUSARGS}"
     )
     ok, out = run_cmd(vsim_cmd, cwd=SCRIPT_DIR)
     if not ok or not os.path.exists(dut_sig):
