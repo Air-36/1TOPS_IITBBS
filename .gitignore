@@ -229,3 +229,9 @@ software/rpi4_spi_slave/host/.spi_host.json
 # Questa work library and log of the suite 02 access-fault bench (build output, regenerated every run)
 source/final_tests/02_pipeline_hazard_stress/testbench/work_af/
 source/final_tests/02_pipeline_hazard_stress/testbench/compile_af.log
+
+# Synthesis finalised netlists & GLS simulation outputs
+synthesis/finalised_netlists/
+GLS/work/
+GLS/gls_*.log
+genus_*.out
