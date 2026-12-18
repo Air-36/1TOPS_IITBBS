@@ -162,7 +162,6 @@ Not covered on hardware: interrupts, the application UART, GPIO, the FT1248 debu
 |---|---|---|
 | **SPI RXDATA read race** in `spi_apb`: a read of RXDATA can pop a byte while reporting "empty" if the byte arrives between the APB setup and access edges | the SPI master vs Pi model simulation (§7) | the loader waits on the RX-watermark interrupt bit, then reads RXDATA once (`loader.S`); an RTL fix in `spi_apb` is recommended |
 | SPI clock too fast for a software slave (1 MHz) | Pi timing analysis (`TIME`) and §7 | loader SCKDIV 24 → 99 (250 kHz), 2 µs per bit |
-| RAMs capped at 64 words under `SYNTHESIS` (Vivado defines it) | FPGA build | cap moved to `SOC_LINT_SMALL_RAM` (lint only) |
 | ZCU102 clock pin straight into the MMCM (placement error) | Vivado | `IBUFDS → BUFG → MMCM` |
 | Pi firmware never starts `kernel8.img` without `bcm2711-rpi-4-b.dtb` | Pi firmware log (`uart_2ndstage=1`) | DTB added to the SD card files (`make firmware`) |
 | Typing in a terminal did not reach the debugger on this bench | bench | `dbg.py` sends complete CR-terminated commands |
