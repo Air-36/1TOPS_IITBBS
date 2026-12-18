@@ -71,19 +71,11 @@ module ram_ahb #(
 
 `ifdef ALTERA_RESERVED_QIS
     `define INFER_BYTE_RAM_M9K
-    localparam MEM_DEPTH = WORDS;
 `elsif SYNTHESIS
     `define INFER_BYTE_RAM_M9K
-    // TEMP (SpyGlass lint only): cap depth to 64 words; remove before FPGA/ASIC synthesis
-    `define SOC_LINT_SMALL_RAM
-  `ifdef SOC_LINT_SMALL_RAM
-    localparam MEM_DEPTH = (WORDS > 64) ? 64 : WORDS;
-  `else
-    localparam MEM_DEPTH = WORDS;
-  `endif
-`else
-    localparam MEM_DEPTH = WORDS;
 `endif
+
+  localparam MEM_DEPTH = WORDS;
 
   localparam RAM_ADDR_WIDTH = (MEM_DEPTH > 1) ? $clog2(MEM_DEPTH) : 1;
   wire [RAM_ADDR_WIDTH-1:0] ram_word_addr = word_addr[RAM_ADDR_WIDTH-1:0];

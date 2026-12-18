@@ -823,7 +823,6 @@ Each is reproduced by a test marked "expected failure". When a bug is fixed, the
   - drives status LEDs.
 - **Memories** map onto FPGA block RAM.
 - **Fixes from the first Vivado runs:**
-  - the RAMs had been capped at 64 words (256 B) under Vivado, because the cap was tied to the `SYNTHESIS` define. It now applies only to a dedicated lint define, so the FPGA RAMs are the full 32 KB in block RAM;
   - the SPI clock output register now resets to a constant, which removes a Vivado critical warning;
   - ZCU102 only: a global clock buffer between the clock input and the MMCM (see 16.3).
 - **The boot ROM** is plain logic, so no memory-initialisation files are needed.

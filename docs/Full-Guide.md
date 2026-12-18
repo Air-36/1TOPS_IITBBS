@@ -181,7 +181,7 @@ You need all three of these:
 - **`Basys 3 build complete: .../fpga/output/tops_soc_basys3.bit`**
 - **The `.bit` file exists**, about 2.1 MB. Ours was 2,192,125 bytes.
 
-Optionally, check that the RAMs became block RAM: `grep -i "Block RAM" fpga/output/utilization.rpt` must show tiles in use. An old bug sized the RAMs at 64 words (256 B) under Vivado; that bug is fixed in the repo (Part P, B3).
+Optionally, check that the RAMs became block RAM: `grep -i "Block RAM" fpga/output/utilization.rpt` must show tiles in use.
 
 **The bitstream stays on the server.** Part I programs the board over the network. You only need to copy the `.bit` if you program from the lab PC with the Vivado Lab GUI instead.
 
@@ -679,7 +679,6 @@ Each entry lists: **condition** (what causes it), **signature** (what you see), 
 |---|---|---|---|
 | B1 | The boot ROM RTL is not the SPI loader | Suite 09: `ERROR: source/uncore/rom_ahb.sv does not hold the SPI boot loader.` On hardware: the old test ROM runs instead, nothing is loaded from the Pi (`STAT` stays `SENT=0`) | A.5: `make -C software rom RISCV_PREFIX=$RV`, then rebuild the bitstream (B.2) |
 | B2 | The ZCU102 clock input goes straight into the MMCM | Vivado: `[Place 30-681] Sub-optimal placement for a global clock-capable IO pin and MMCM pair` | Fixed in the repo: `IBUFDS → BUFG → MMCM` in `fpga/zcu102/top/tops_soc_zcu102_top.sv`. Use the current top |
-| B3 | An old `ram_ahb.sv` capped the RAMs at 64 words under any `SYNTHESIS` define (and Vivado defines it) | Synthesis log shows the RAMs with `depth=64`; programs larger than 256 B corrupt | Fixed: the cap now applies only under `SOC_LINT_SMALL_RAM`. Use the current `source/uncore/ram_ahb.sv` |
 | B4 | Timing not met | `Timing NOT met (WNS …, WHS …)`, build stops | Check `fpga/output/timing_summary.rpt`. Don't use a failing bitstream on the bench |
 | B5 | pyelftools missing | `ModuleNotFoundError: No module named 'elftools'` | A.4 |
 | B6 | Wrong or missing `RISCV_PREFIX` | `riscv64-unknown-elf-gcc: command not found` (or `No such file or directory`) | A.2: set `RV` and pass `RISCV_PREFIX=$RV` |
