@@ -17,7 +17,7 @@ VLIB ?= vlib
 VLOG ?= vlog
 VSIM ?= vsim
 
-SYNTH_RUNS := ../synthesis/worse_case_1/runs
+SYNTH_RUNS := ../synthesis/worst_condition/runs
 LATEST_RUN := $(lastword $(sort $(wildcard $(SYNTH_RUNS)/ss_*)))
 
 NETLIST ?= $(LATEST_RUN)/netlist/soc_synth.v

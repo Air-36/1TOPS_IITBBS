@@ -169,6 +169,7 @@ set_db syn_opt_effort high
 # Clock gating (gates >=8-bit register banks with ICGs; auto-wires scan_en to TE when DFT is enabled)
 set_db lp_insert_clock_gating true
 set_db design:$TOP .lp_clock_gating_min_flops 8
+set_db design:$TOP .lp_clock_gating_test_signal scan_en
 
 # ------------------------------------------------------------
 # 7. Generic synthesis
