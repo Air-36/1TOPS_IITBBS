@@ -6,15 +6,25 @@
 //   2. 4-chain muxed scan shift (test_mode=1, scan_enable=1):
 //      - Chain 0 (GPIO[0] -> GPIO[4], 995 negedge flops)
 //      - Chains 1..3 (GPIO[3:1] -> GPIO[7:5], posedge flops)
-//      Default shifts 1100 cycles (verifies Chain 0 exact pattern + no-X on all);
-//      pass +FULL_SCAN=1 to shift 36000 cycles and verify exact pattern on all 4 chains.
+//      A 32-bit signature is shifted in once and must come out again unchanged.
+//      The chain length is measured, so no length is hard-coded.
+//      Default: shifts 1100 cycles and checks chain 0 only (chains 1..3 are far longer,
+//      so in 1100 cycles their outputs still show power-up X).
+//      +FULL_SCAN=1 shifts 36000 cycles and checks all 4 chains.
+//
+// Plusargs:
+//   +FULL_SCAN=1          check all 4 chains
+//   +SHIFT_CYCLES=<n>     override the shift length (must exceed the longest chain)
+//   +SCAN_HALF_CLK=<ns>   scan clock half-period (default 10 = 50 MHz; scan shift is
+//                         not timed at 400 MHz in soc.sdc)
 // =============================================================================
 `timescale 1ns/1ps
 
 module tb_gls_dft;
 
     reg clk = 1'b0;
-    always #1.25 clk = ~clk; // 400 MHz
+    real scan_half_ns = 10.0;           // 50 MHz scan clock
+    always #(scan_half_ns) clk = ~clk;
 
     reg tck = 1'b0;
     always #50.0 tck = ~tck; // 10 MHz JTAG TCK
@@ -88,8 +98,12 @@ module tb_gls_dft;
     integer shift_cycles;
     reg [15:0] jtag_rx;
     reg [15:0] jtag_tx = 16'hA55A;
-    reg [15:0] exp_pat = 16'hA55A;
-    reg [15:0] cap0, cap1, cap2, cap3;
+    localparam [31:0] SIG = 32'hA55A_3CC7;
+    reg [31:0] cap [0:3];
+    integer    chain_len [0:3];
+    bit        chain_inv [0:3];   // 1: the chain inverts the data (odd number of QN hookups)
+    integer    n_check;
+    integer    c;
 
     task automatic tck_step(input bit tms_val, input bit tdi_val);
         begin
@@ -105,6 +119,11 @@ module tb_gls_dft;
             shift_cycles = 36000;
         else
             shift_cycles = 1100;
+        n_check = (full_scan != 0) ? 4 : 1;
+        if ($value$plusargs("SHIFT_CYCLES=%d", shift_cycles))
+            $display("[GLS DFT] Shift length overridden to %0d cycles", shift_cycles);
+        if ($value$plusargs("SCAN_HALF_CLK=%f", scan_half_ns))
+            $display("[GLS DFT] Scan half-period overridden to %0.3f ns", scan_half_ns);
 
         // ---------------------------------------------------------------------
         // Part 1: IEEE 1149.1 JTAG TAP BYPASS test
@@ -157,30 +176,48 @@ module tb_gls_dft;
         scan_enable = 1'b1;
         reset       = 1'b0;
 
-        // Flush chains with zeros first
+        // Flush the chains with zeros (also clears the power-up X of unreset flops)
         scan_in_drv = 4'b0000;
         repeat (shift_cycles) @(posedge clk);
 
-        // Shift 16-bit pattern into all 4 chains, then keep shifting to observe
-        // Chain 0 (995 flops) exits after 995 cycles; we sample the last 16 bits
-        // at cycle 995+16 for Chain 0, or full_scan cycles for all 4.
-        for (i = 0; i < shift_cycles; i = i + 1) begin
-            @(negedge clk);
-            scan_in_drv = {4{exp_pat[i % 16]}};
-            @(posedge clk);
-            #0.2;
-            cap0 = {GPIO[4], cap0[15:1]};
-            cap1 = {GPIO[5], cap1[15:1]};
-            cap2 = {GPIO[6], cap2[15:1]};
-            cap3 = {GPIO[7], cap3[15:1]};
+        for (c = 0; c < 4; c = c + 1) begin
+            cap[c]       = 32'h0;
+            chain_len[c] = -1;
+            chain_inv[c] = 1'b0;
         end
 
-        if (^GPIO[7:4] === 1'bx) begin
-            $display("[GLS DFT ERROR] X detected on scan outputs GPIO[7:4]=%b", GPIO[7:4]);
-            fails = fails + 1;
-        end else begin
-            $display("[GLS DFT] Scan outputs valid (no X): GPIO[7:4]=%b after %0d cycles", GPIO[7:4], shift_cycles);
+        // Shift the signature in once (LSB first), then zeros, and look for it at the
+        // outputs. Inputs change in the middle of the low phase and outputs are sampled
+        // late in the high phase, away from both clock edges: chain 0 uses negedge flops.
+        for (i = 0; i < shift_cycles + 32; i = i + 1) begin
+            @(negedge clk);
+            #(scan_half_ns * 0.5);
+            scan_in_drv = (i < 32) ? {4{SIG[i]}} : 4'b0000;
+            @(posedge clk);
+            #(scan_half_ns * 0.9);
+            for (c = 0; c < 4; c = c + 1) begin
+                cap[c] = {GPIO[4+c], cap[c][31:1]};
+                if ((cap[c] === SIG || cap[c] === ~SIG) && chain_len[c] < 0) begin
+                    chain_len[c] = i - 30;   // a 1-flop posedge chain shows bit 0 at i = 0
+                    chain_inv[c] = (cap[c] === ~SIG);
+                end
+            end
         end
+
+        for (c = 0; c < n_check; c = c + 1) begin
+            if (chain_len[c] > 0)
+                if (chain_inv[c])
+                    $display("[GLS DFT] Chain %0d PASS (signature returned after about %0d shifts, inverted: odd number of inversions in the chain)", c, chain_len[c]);
+                else
+                    $display("[GLS DFT] Chain %0d PASS (signature returned after about %0d shifts)", c, chain_len[c]);
+            else begin
+                $display("[GLS DFT ERROR] Chain %0d FAIL (signature not seen in %0d shifts, output=%b)",
+                         c, shift_cycles, GPIO[4+c]);
+                fails = fails + 1;
+            end
+        end
+        if (n_check < 4)
+            $display("[GLS DFT] Chains 1..3 NOT checked in this run; use +FULL_SCAN=1");
 
         if (fails == 0)
             $display("[GLS RESULT] PASSED");
@@ -190,4 +227,3 @@ module tb_gls_dft;
     end
 
 endmodule
-

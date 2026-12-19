@@ -1,103 +1,85 @@
-# ==============================================================================
-# GLS/Makefile - Gate-Level Simulation (QuestaSim)
+# =============================================================================
+# Gate-level simulation of riscv_soc_chip with Synopsys VCS
 #
-# Usage:
-#   make run_zero        # Zero-delay SPI boot GLS (+nospecify +notimingchecks)
-#   make run_dft_zero    # Zero-delay DFT 4-chain scan + JTAG TAP GLS
-#   make run_dbg_zero    # Zero-delay UART ADP debugger + SRAM R/W GLS
-#   make run_all_zero    # Run all 3 zero-delay GLS suites
+#   make check                 are all input files found?
+#   make mem | dbg | boot | accel | periph | dft | soak | jtag   zero-delay (no timing)
+#   make mem_sdf | dbg_sdf | boot_sdf | ...           with SDF timing (do this second)
 #
-#   make run_sdf         # SDF-annotated SPI boot GLS
-#   make run_dft_sdf     # SDF-annotated DFT + JTAG GLS
-#   make run_dbg_sdf     # SDF-annotated debugger GLS
-#   make run_all_sdf     # Run all 3 SDF timing GLS suites
-# ==============================================================================
-
-VLIB ?= vlib
-VLOG ?= vlog
-VSIM ?= vsim
-
+# Edit the paths below once, or pass them: make mem NETLIST=/path/soc_synth.v
+# =============================================================================
 SYNTH_RUNS := ../synthesis/worst_condition/runs
 LATEST_RUN := $(lastword $(sort $(wildcard $(SYNTH_RUNS)/ss_*)))
 
 NETLIST ?= $(LATEST_RUN)/netlist/soc_synth.v
 SDF     ?= $(LATEST_RUN)/netlist/soc_synth.sdf
 
-# PDK & MC2 Verilog simulation models (override on command line if paths differ)
-STD_V  ?= $(firstword $(wildcard /pdks/tsmc28/Standard_Cell/core_cell_library/gate_length_30nm/9-track/tcbn28hpcplusbwp30p140_190a/TSMCHOME/digital/Front_End/verilog/tcbn28hpcplusbwp30p140_*/*.v))
+# TSMC simulation models (Verilog). STD_V may list several files.
+STD_V  ?= /pdks/tsmc28/Standard_Cell/core_cell_library/gate_length_30nm/9-track/tcbn28hpcplusbwp30p140_190a/TSMCHOME/digital/Front_End/verilog/tcbn28hpcplusbwp30p140_110a/tcbn28hpcplusbwp30p140.v
 IO_V   ?= /pdks/tsmc28/Standard_IO/tphn28hpcpgv18_170d/TSMCHOME/digital/Front_End/verilog/tphn28hpcpgv18_110a/tphn28hpcpgv18.v
-SRAM_V ?= $(firstword $(wildcard /home/23EC01043/sram_32kb/ts1n28hpcphvtb8192x32m8swbaso_180a/*.v))
-ROM_V  ?= $(firstword $(wildcard /home/23EC01043/rom_4kb_soc/ts3n28hpcpa1024x32m16fbs_130a/*.v))
+SRAM_D ?= /home/23EC01043/sram_32kb/ts1n28hpcphvtb8192x32m8swbaso_180a
+ROM_D  ?= /home/23EC01043/rom_4kb_soc/ts3n28hpcpa1024x32m16fbs_130a
+SRAM_V ?= /home/23EC01043/sram_32kb/ts1n28hpcphvtb8192x32m8swbaso_180a/VERILOG/ts1n28hpcphvtb8192x32m8swbaso_180a_ssg0p81v125c.v
+ROM_V  ?= /home/23EC01043/rom_4kb_soc/ts3n28hpcpa1024x32m16fbs_130a/VERILOG/ts3n28hpcpa1024x32m16fbs_130a_ssg0p81v125c.v
 
-SPI_DIR := ../rtl_verification/final_tests/09_spi_boot_e2e
-STREAM  ?= $(SPI_DIR)/build/mode0.bin
+ARGS  ?=
+MODELS = $(STD_V) $(IO_V) $(SRAM_V) $(ROM_V)
+TB     = helpers/spi_partner_model.sv helpers/SYNCHRONIZER_EDGES.v helpers/f232h_ft1248_stream.v
+VCS    = vcs -full64 -sverilog -timescale=1ns/1ps -debug_access+r +lint=PCWM
 
-.PHONY: help check_files build_stream compile run_zero run_sdf run_dft_zero run_dft_sdf run_dbg_zero run_dbg_sdf run_all_zero run_all_sdf clean
+TESTS = mem dbg boot accel periph dft soak jtag
+# testbench module and run-time arguments of each test
+TOP_mem    = tb_gls_soc
+TOP_dbg    = tb_gls_soc
+TOP_accel  = tb_gls_soc
+TOP_periph = tb_gls_soc
+TOP_boot   = tb_gls
+TOP_dft    = tb_gls_dft
+TOP_soak   = tb_gls_soak
+TOP_jtag   = tb_gls_jtag
+RUN_mem    = +TEST=mem
+RUN_dbg    = +TEST=dbg    +FW=fw
+RUN_accel  = +TEST=accel  +FW=fw +MODEL=model +CLAUSES=8 +IMAGES=1
+RUN_periph = +TEST=periph +FW=fw
+RUN_boot   = +STREAM=fw/boot.bin
+RUN_dft    =
+RUN_soak   = +FW=fw +MODEL=model +ITER=10 +IMAGES=3
+RUN_jtag   =
 
-help:
-	@echo "Gate-Level Simulation (GLS) Targets:"
-	@echo "  make run_zero      - Zero-delay SPI boot GLS"
-	@echo "  make run_dft_zero  - Zero-delay DFT 4-chain + JTAG TAP GLS"
-	@echo "  make run_dbg_zero  - Zero-delay UART ADP debugger GLS"
-	@echo "  make run_all_zero  - Run all zero-delay GLS tests"
-	@echo "  make run_sdf / run_dft_sdf / run_dbg_sdf / run_all_sdf - SDF timing GLS"
-	@echo "  make clean         - Remove work library and logs"
+.PHONY: check clean $(TESTS) $(TESTS:%=%_sdf)
 
-check_files:
-	@test -f "$(NETLIST)" || { echo "ERROR: NETLIST not found: $(NETLIST)"; exit 1; }
-	@test -f "$(STD_V)"   || { echo "ERROR: STD_V not found (set STD_V=...)"; exit 1; }
-	@test -f "$(IO_V)"    || { echo "ERROR: IO_V not found: $(IO_V)"; exit 1; }
-	@test -f "$(SRAM_V)"  || { echo "ERROR: SRAM_V not found (set SRAM_V=...)"; exit 1; }
-	@test -f "$(ROM_V)"   || { echo "ERROR: ROM_V not found (set ROM_V=...)"; exit 1; }
+check:
+	@ok=1; \
+	for v in "NETLIST=$(NETLIST)" "STD_V=$(STD_V)" "IO_V=$(IO_V)" "SRAM_V=$(SRAM_V)" "ROM_V=$(ROM_V)"; do \
+	  files="$${v#*=}"; found=1; [ -n "$$files" ] || found=0; \
+	  for f in $$files; do [ -f "$$f" ] || found=0; done; \
+	  if [ $$found = 1 ]; then echo "OK       $$v"; else echo "MISSING  $$v"; ok=0; fi; \
+	done; \
+	command -v vcs >/dev/null || { echo "MISSING  vcs is not in PATH (source the Synopsys setup)"; ok=0; }; \
+	[ $$ok = 1 ]
 
-build_stream:
-	@if [ ! -f "$(STREAM)" ]; then $(MAKE) -C $(SPI_DIR) streams; fi
+# ---- zero-delay: path delays and timing checks off
+build/%_zero.simv: $(NETLIST) %.sv $(TB) Makefile
+	@mkdir -p build
+	$(VCS) +nospecify +notimingcheck -top $* -Mdir=build/$*_zero.csrc \
+	  $(MODELS) $(NETLIST) $(TB) $*.sv -o $@ -l build/$*_zero_compile.log
 
-compile: check_files build_stream
-	rm -rf work
-	$(VLIB) work
-	$(VLOG) -sv -timescale 1ns/1ps -work work \
-		"$(STD_V)" "$(IO_V)" "$(SRAM_V)" "$(ROM_V)" \
-		"$(NETLIST)" \
-		$(SPI_DIR)/tb/spi_partner_model.sv \
-		tb_gls.sv tb_gls_dft.sv tb_gls_dbg.sv
+# ---- SDF: maximum delays, timing checks on
+build/%_sdf.simv: $(NETLIST) $(SDF) %.sv $(TB) Makefile
+	@mkdir -p build
+	$(VCS) +maxdelays +neg_tchk -negdelay -sdf max:$*.u_dut:$(SDF) -top $* -Mdir=build/$*_sdf.csrc \
+	  $(MODELS) $(NETLIST) $(TB) $*.sv -o $@ -l build/$*_sdf_compile.log
 
-run_zero: compile
-	$(VSIM) -c +nospecify +notimingchecks +STREAM=$(STREAM) \
-		-do "run -all; quit -f" work.tb_gls | tee gls_zero.log
-	@grep -q "\[GLS RESULT\] PASSED" gls_zero.log
+# ---- one zero-delay and one SDF target per test
+define RULES
+$(1): check build/$(TOP_$(1))_zero.simv
+	./build/$(TOP_$(1))_zero.simv $$(RUN_$(1)) $$(ARGS) 2>&1 | tee $(1)_zero.log
+	@grep -q "\[GLS RESULT\] PASSED" $(1)_zero.log
 
-run_dft_zero: compile
-	$(VSIM) -c +nospecify +notimingchecks \
-		-do "run -all; quit -f" work.tb_gls_dft | tee gls_dft_zero.log
-	@grep -q "\[GLS RESULT\] PASSED" gls_dft_zero.log
-
-run_dbg_zero: compile
-	$(VSIM) -c +nospecify +notimingchecks \
-		-do "run -all; quit -f" work.tb_gls_dbg | tee gls_dbg_zero.log
-	@grep -q "\[GLS RESULT\] PASSED" gls_dbg_zero.log
-
-run_all_zero: run_zero run_dft_zero run_dbg_zero
-
-run_sdf: compile
-	@test -f "$(SDF)" || { echo "ERROR: SDF not found: $(SDF) (re-run Genus with write_sdf)"; exit 1; }
-	$(VSIM) -c -sdftyp /tb_gls/u_dut=$(SDF) +STREAM=$(STREAM) \
-		-do "run -all; quit -f" work.tb_gls | tee gls_sdf.log
-	@grep -q "\[GLS RESULT\] PASSED" gls_sdf.log
-
-run_dft_sdf: compile
-	@test -f "$(SDF)" || { echo "ERROR: SDF not found: $(SDF) (re-run Genus with write_sdf)"; exit 1; }
-	$(VSIM) -c -sdftyp /tb_gls_dft/u_dut=$(SDF) \
-		-do "run -all; quit -f" work.tb_gls_dft | tee gls_dft_sdf.log
-	@grep -q "\[GLS RESULT\] PASSED" gls_dft_sdf.log
-
-run_dbg_sdf: compile
-	@test -f "$(SDF)" || { echo "ERROR: SDF not found: $(SDF) (re-run Genus with write_sdf)"; exit 1; }
-	$(VSIM) -c -sdftyp /tb_gls_dbg/u_dut=$(SDF) \
-		-do "run -all; quit -f" work.tb_gls_dbg | tee gls_dbg_sdf.log
-	@grep -q "\[GLS RESULT\] PASSED" gls_dbg_sdf.log
-
-run_all_sdf: run_sdf run_dft_sdf run_dbg_sdf
+$(1)_sdf: check build/$(TOP_$(1))_sdf.simv
+	./build/$(TOP_$(1))_sdf.simv $$(RUN_$(1)) $$(ARGS) 2>&1 | tee $(1)_sdf.log
+	@grep -q "\[GLS RESULT\] PASSED" $(1)_sdf.log
+endef
+$(foreach t,$(TESTS),$(eval $(call RULES,$(t))))
 
 clean:
-	rm -rf work gls_*.log transcript vsim.wlf
+	rm -rf build csrc simv* ucli.key *.log
