@@ -232,8 +232,9 @@ source/final_tests/02_pipeline_hazard_stress/testbench/compile_af.log
 
 # Synthesis finalised netlists & GLS simulation outputs
 synthesis/finalised_netlists/
+GLS/build/
 GLS/work/
-GLS/gls_*.log
+GLS/*.log
 genus_*.out
 rtl_verification/final_tests/02_pipeline_hazard_stress/testbench/work_af/
 rtl_verification/final_tests/02_pipeline_hazard_stress/testbench/compile_af.log
