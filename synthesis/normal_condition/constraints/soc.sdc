@@ -22,8 +22,12 @@ puts "INFO: Clock period = $CLK_PERIOD ns"
 create_clock -name clk -period $CLK_PERIOD     -waveform [list 0 $HALF_PERIOD] [get_ports clk]
 
 set_clock_transition 0.1 [get_clocks clk]
-set_clock_uncertainty 0.1 [get_clocks clk]
+set_clock_uncertainty -setup 0.1 [get_clocks clk]
+set_clock_uncertainty -hold  0.05 [get_clocks clk]
 set_clock_latency 0.05 [get_clocks clk]
+
+# Enforce >=150 ps min-delay into SRAM macros to satisfy 100 ps SRAM hold in pre-P&R SDF GLS
+set_min_delay 0.15 -from [get_clocks clk] -to [get_cells -hier *u_sram]
 
 # JTAG TAP clock (10 MHz)
 create_clock -name tck -period 100.0 -waveform {0 50.0} [get_ports tck]

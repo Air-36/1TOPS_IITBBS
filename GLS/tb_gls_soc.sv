@@ -140,6 +140,8 @@ module tb_gls_soc;
                 @(negedge clk); ft_rx_valid = 1'b0;
                 repeat (4) @(posedge clk);
             end else begin
+                @(negedge clk);             // start the frame mid-cycle: every bit edge then falls on a falling clk edge,
+                                            // away from the rising edge the input synchronizer samples on
                 uart_rx = 1'b0; #(bit_ns);
                 for (i = 0; i < 8; i = i + 1) begin uart_rx = b[i]; #(bit_ns); end
                 uart_rx = 1'b1; #(bit_ns * 2);

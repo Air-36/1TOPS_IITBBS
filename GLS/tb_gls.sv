@@ -102,6 +102,7 @@ module tb_gls;
     task automatic send_byte(input [7:0] b);
         integer i;
         begin
+            @(negedge clk);                 // bit edges on falling clk edges, away from the synchronizer sampling edge
             uart_rx = 1'b0;
             #(bit_ns);
             for (i = 0; i < 8; i = i + 1) begin

@@ -228,6 +228,9 @@ report_power \
 report_timing -max_paths 10 \
     > $OUT_DIR/reports/timing.rpt
 
+report_timing -to [get_cells -hier *u_sram] -max_paths 10 \
+    > $OUT_DIR/reports/timing_sram.rpt
+
 report_qor \
     > $OUT_DIR/reports/qor.rpt
 
